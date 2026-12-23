@@ -1,0 +1,14 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "ex11_ml_logreg_unproved",
+    o3 = True,
+    proved = False,
+    deps = ["@rattle//library/std"],
+)
+
+rattle_binary(
+    name = "ex11_ml_logreg",
+    o3 = True,
+    deps = ["@rattle//library/std"],
+)

@@ -1,0 +1,10 @@
+# Artefacts de compilation & caches
+**/target/
+**/bazel-*
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Etat volatile Obsidian
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json

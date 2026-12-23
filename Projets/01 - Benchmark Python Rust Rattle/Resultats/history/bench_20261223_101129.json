@@ -1,0 +1,387 @@
+{
+  "metadata": {
+    "date": "2026-12-23",
+    "timestamp": "2026-12-23 10:11:29",
+    "environment": "Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)",
+    "cpu": "Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz",
+    "runs": 1,
+    "warmup": 0,
+    "rattle_mode": "proved-o3",
+    "versions": {
+      "python": "3.14.4",
+      "rust": "1.100.1 (20ddd0171 2026-11-25)",
+      "rattle": "bootstrapped (proved-o3)"
+    },
+    "build_times_s": {
+      "rust": 5.39,
+      "rattle": 33.287
+    }
+  },
+  "exercises": {
+    "ex16_ml_svm_rbf": {
+      "id": "EX16",
+      "title": "ML — SVM à Noyau RBF (SMO de Platt)",
+      "params": "N=320, D=8, RBF SMO",
+      "checksum": "304:306:28658",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "304:306:28658",
+          "compute_ms": {
+            "median": 215.021,
+            "min": 215.021,
+            "max": 215.021,
+            "mean": 215.021,
+            "stdev": 0.0,
+            "samples": [
+              215.021
+            ]
+          },
+          "wall_ms": {
+            "median": 250.481,
+            "min": 250.481,
+            "max": 250.481
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "304:306:28658",
+          "compute_ms": {
+            "median": 3.577,
+            "min": 3.577,
+            "max": 3.577,
+            "mean": 3.577,
+            "stdev": 0.0,
+            "samples": [
+              3.577
+            ]
+          },
+          "wall_ms": {
+            "median": 4.574,
+            "min": 4.574,
+            "max": 4.574
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "304:306:28658",
+          "compute_ms": {
+            "median": 3.077,
+            "min": 3.077,
+            "max": 3.077,
+            "mean": 3.077,
+            "stdev": 0.0,
+            "samples": [
+              3.077
+            ]
+          },
+          "wall_ms": {
+            "median": 3.635,
+            "min": 3.635,
+            "max": 3.635
+          }
+        }
+      }
+    },
+    "ex17_ml_pca_svd": {
+      "id": "EX17",
+      "title": "ML — PCA / SVD Spectrale (Power + Déflation)",
+      "params": "2400×40 → K=8 comp.",
+      "checksum": "1:9998:596",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "1:9998:596",
+          "compute_ms": {
+            "median": 260.149,
+            "min": 260.149,
+            "max": 260.149,
+            "mean": 260.149,
+            "stdev": 0.0,
+            "samples": [
+              260.149
+            ]
+          },
+          "wall_ms": {
+            "median": 397.215,
+            "min": 397.215,
+            "max": 397.215
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "1:9998:596",
+          "compute_ms": {
+            "median": 1.731,
+            "min": 1.731,
+            "max": 1.731,
+            "mean": 1.731,
+            "stdev": 0.0,
+            "samples": [
+              1.731
+            ]
+          },
+          "wall_ms": {
+            "median": 3.397,
+            "min": 3.397,
+            "max": 3.397
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "1:9998:596",
+          "compute_ms": {
+            "median": 2.072,
+            "min": 2.072,
+            "max": 2.072,
+            "mean": 2.072,
+            "stdev": 0.0,
+            "samples": [
+              2.072
+            ]
+          },
+          "wall_ms": {
+            "median": 3.256,
+            "min": 3.256,
+            "max": 3.256
+          }
+        }
+      }
+    },
+    "ex18_ml_kdtree_knn": {
+      "id": "EX18",
+      "title": "ML — KD-Tree Spatial + 5-NN Exact",
+      "params": "8192 réf. × 2000 req.",
+      "checksum": "2000:1351092:3247041",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "2000:1351092:3247041",
+          "compute_ms": {
+            "median": 1352.825,
+            "min": 1352.825,
+            "max": 1352.825,
+            "mean": 1352.825,
+            "stdev": 0.0,
+            "samples": [
+              1352.825
+            ]
+          },
+          "wall_ms": {
+            "median": 1431.367,
+            "min": 1431.367,
+            "max": 1431.367
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "2000:1351092:3247041",
+          "compute_ms": {
+            "median": 31.347,
+            "min": 31.347,
+            "max": 31.347,
+            "mean": 31.347,
+            "stdev": 0.0,
+            "samples": [
+              31.347
+            ]
+          },
+          "wall_ms": {
+            "median": 32.761,
+            "min": 32.761,
+            "max": 32.761
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "2000:1351092:3247041",
+          "compute_ms": {
+            "median": 28.743,
+            "min": 28.743,
+            "max": 28.743,
+            "mean": 28.743,
+            "stdev": 0.0,
+            "samples": [
+              28.743
+            ]
+          },
+          "wall_ms": {
+            "median": 29.794,
+            "min": 29.794,
+            "max": 29.794
+          }
+        }
+      }
+    },
+    "ex19_ml_hmm_viterbi": {
+      "id": "EX19",
+      "title": "ML — Hidden Markov Model (Forward + Viterbi)",
+      "params": "180×T=100, S=20 états",
+      "checksum": "13686:421680:9a2e0810d91deae6",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "13686:421680:9a2e0810d91deae6",
+          "compute_ms": {
+            "median": 1054.52,
+            "min": 1054.52,
+            "max": 1054.52,
+            "mean": 1054.52,
+            "stdev": 0.0,
+            "samples": [
+              1054.52
+            ]
+          },
+          "wall_ms": {
+            "median": 1117.041,
+            "min": 1117.041,
+            "max": 1117.041
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "13686:421680:9a2e0810d91deae6",
+          "compute_ms": {
+            "median": 48.434,
+            "min": 48.434,
+            "max": 48.434,
+            "mean": 48.434,
+            "stdev": 0.0,
+            "samples": [
+              48.434
+            ]
+          },
+          "wall_ms": {
+            "median": 50.364,
+            "min": 50.364,
+            "max": 50.364
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "13686:421680:9a2e0810d91deae6",
+          "compute_ms": {
+            "median": 37.304,
+            "min": 37.304,
+            "max": 37.304,
+            "mean": 37.304,
+            "stdev": 0.0,
+            "samples": [
+              37.304
+            ]
+          },
+          "wall_ms": {
+            "median": 38.62,
+            "min": 38.62,
+            "max": 38.62
+          }
+        }
+      }
+    },
+    "ex20_ml_cnn_int8": {
+      "id": "EX20",
+      "title": "ML — Vision CNN 2D + Dense Quantifié INT8",
+      "params": "96×28×28 + INT8→INT32",
+      "checksum": "1:94831d0ec16d0417:71753",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "1:94831d0ec16d0417:71753",
+          "compute_ms": {
+            "median": 4154.231,
+            "min": 4154.231,
+            "max": 4154.231,
+            "mean": 4154.231,
+            "stdev": 0.0,
+            "samples": [
+              4154.231
+            ]
+          },
+          "wall_ms": {
+            "median": 4241.588,
+            "min": 4241.588,
+            "max": 4241.588
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "1:94831d0ec16d0417:71753",
+          "compute_ms": {
+            "median": 25.446,
+            "min": 25.446,
+            "max": 25.446,
+            "mean": 25.446,
+            "stdev": 0.0,
+            "samples": [
+              25.446
+            ]
+          },
+          "wall_ms": {
+            "median": 27.144,
+            "min": 27.144,
+            "max": 27.144
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "1:94831d0ec16d0417:71753",
+          "compute_ms": {
+            "median": 45.352,
+            "min": 45.352,
+            "max": 45.352,
+            "mean": 45.352,
+            "stdev": 0.0,
+            "samples": [
+              45.352
+            ]
+          },
+          "wall_ms": {
+            "median": 46.429,
+            "min": 46.429,
+            "max": 46.429
+          }
+        }
+      }
+    }
+  }
+}

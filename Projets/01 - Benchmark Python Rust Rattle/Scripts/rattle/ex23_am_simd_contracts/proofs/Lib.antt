@@ -1,0 +1,2 @@
+-- Preuve automatique AnTT pour les contrats `requires` du module `verified` (EX23)
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic

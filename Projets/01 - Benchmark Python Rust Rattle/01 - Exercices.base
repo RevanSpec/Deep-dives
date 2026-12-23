@@ -1,0 +1,259 @@
+filters:
+  and:
+    - 'file.ext == "md"'
+    - 'type == "exercice-benchmark"'
+    - 'projet == "LAB-01"'
+
+formulas:
+  ratio_rust_vs_py: 'if(python_ms && rust_ms, (python_ms / rust_ms).toFixed(1) + "×", "—")'
+  ratio_rattle_vs_py: 'if(python_ms && rattle_ms, (python_ms / rattle_ms).toFixed(1) + "×", "—")'
+  ratio_rattle_vs_rust: 'if(rust_ms && rattle_ms, (rust_ms / rattle_ms).toFixed(2) + "×", "—")'
+
+properties:
+  note.exercice_id:
+    displayName: "ID"
+  note.serie:
+    displayName: "Série"
+  file.name:
+    displayName: "Exercice"
+  note.categorie:
+    displayName: "Catégorie"
+  note.python_ms:
+    displayName: "Python (ms)"
+  note.rust_ms:
+    displayName: "Rust (ms)"
+  note.rattle_ms:
+    displayName: "Rattle (ms)"
+  note.python_rss_mb:
+    displayName: "Py RSS (Mo)"
+  note.rust_rss_mb:
+    displayName: "Rust RSS (Mo)"
+  note.rattle_rss_mb:
+    displayName: "Rattle RSS (Mo)"
+  formula.ratio_rust_vs_py:
+    displayName: "Rust vs Py"
+  formula.ratio_rattle_vs_py:
+    displayName: "Rattle vs Py"
+  formula.ratio_rattle_vs_rust:
+    displayName: "Rattle vs Rust"
+  note.gagnant:
+    displayName: "Plus rapide"
+  note.checksum_valide:
+    displayName: "Checksum OK"
+  note.statut:
+    displayName: "Statut"
+
+views:
+  - type: table
+    name: "Tous les exercices (EX01–EX28)"
+    sort:
+      - property: note.exercice_id
+        direction: ASC
+    order:
+      - note.exercice_id
+      - note.serie
+      - file.name
+      - note.categorie
+      - note.python_ms
+      - note.rust_ms
+      - note.rattle_ms
+      - formula.ratio_rust_vs_py
+      - formula.ratio_rattle_vs_py
+      - formula.ratio_rattle_vs_rust
+      - note.gagnant
+      - note.checksum_valide
+    summaries:
+      note.python_ms: Average
+      note.rust_ms: Average
+      note.rattle_ms: Average
+
+  - type: table
+    name: "Série 5 — Angles Morts (EX21–EX28)"
+    filters:
+      and:
+        - 'serie == "Série 5 — Angles Morts"'
+    sort:
+      - property: note.exercice_id
+        direction: ASC
+    order:
+      - note.exercice_id
+      - file.name
+      - note.categorie
+      - note.python_ms
+      - note.rust_ms
+      - note.rattle_ms
+      - formula.ratio_rattle_vs_rust
+      - note.python_rss_mb
+      - note.rust_rss_mb
+      - note.rattle_rss_mb
+      - note.gagnant
+      - note.checksum_valide
+    summaries:
+      note.python_ms: Average
+      note.rust_ms: Average
+      note.rattle_ms: Average
+
+  - type: table
+    name: "Empreinte RAM (Max RSS Mo)"
+    sort:
+      - property: note.exercice_id
+        direction: ASC
+    order:
+      - note.exercice_id
+      - note.serie
+      - file.name
+      - note.python_rss_mb
+      - note.rust_rss_mb
+      - note.rattle_rss_mb
+      - note.gagnant
+    summaries:
+      note.python_rss_mb: Average
+      note.rust_rss_mb: Average
+      note.rattle_rss_mb: Average
+
+  - type: table
+    name: "Tous les exos ML (EX11–EX20, EX28)"
+    filters:
+      or:
+        - 'serie == "Série 3 — Machine Learning"'
+        - 'serie == "Série 4 — ML Avancé"'
+        - 'exercice_id == "EX28"'
+    sort:
+      - property: note.exercice_id
+        direction: ASC
+    order:
+      - note.exercice_id
+      - note.serie
+      - file.name
+      - note.categorie
+      - note.python_ms
+      - note.rust_ms
+      - note.rattle_ms
+      - formula.ratio_rust_vs_py
+      - formula.ratio_rattle_vs_py
+      - formula.ratio_rattle_vs_rust
+      - note.gagnant
+      - note.checksum_valide
+    summaries:
+      note.python_ms: Average
+      note.rust_ms: Average
+      note.rattle_ms: Average
+
+  - type: table
+    name: "Série 4 — ML Avancé"
+    filters:
+      and:
+        - 'serie == "Série 4 — ML Avancé"'
+    sort:
+      - property: note.exercice_id
+        direction: ASC
+    order:
+      - note.exercice_id
+      - file.name
+      - note.categorie
+      - note.python_ms
+      - note.rust_ms
+      - note.rattle_ms
+      - formula.ratio_rust_vs_py
+      - formula.ratio_rattle_vs_py
+      - formula.ratio_rattle_vs_rust
+      - note.gagnant
+      - note.checksum_valide
+    summaries:
+      note.python_ms: Average
+      note.rust_ms: Average
+      note.rattle_ms: Average
+
+  - type: table
+    name: "Série 3 — Machine Learning"
+    filters:
+      and:
+        - 'serie == "Série 3 — Machine Learning"'
+    sort:
+      - property: note.exercice_id
+        direction: ASC
+    order:
+      - note.exercice_id
+      - file.name
+      - note.categorie
+      - note.python_ms
+      - note.rust_ms
+      - note.rattle_ms
+      - formula.ratio_rust_vs_py
+      - formula.ratio_rattle_vs_py
+      - formula.ratio_rattle_vs_rust
+      - note.gagnant
+      - note.checksum_valide
+    summaries:
+      note.python_ms: Average
+      note.rust_ms: Average
+      note.rattle_ms: Average
+
+  - type: table
+    name: "Série 2 — Complexes & Cas limites"
+    filters:
+      and:
+        - 'serie == "Série 2 — Complexes & Cas limites"'
+    sort:
+      - property: note.exercice_id
+        direction: ASC
+    order:
+      - note.exercice_id
+      - file.name
+      - note.categorie
+      - note.python_ms
+      - note.rust_ms
+      - note.rattle_ms
+      - formula.ratio_rust_vs_py
+      - formula.ratio_rattle_vs_py
+      - formula.ratio_rattle_vs_rust
+      - note.gagnant
+      - note.checksum_valide
+    summaries:
+      note.python_ms: Average
+      note.rust_ms: Average
+      note.rattle_ms: Average
+
+  - type: table
+    name: "Série 1 — Fondamentaux"
+    filters:
+      and:
+        - 'serie == "Série 1 — Fondamentaux"'
+    sort:
+      - property: note.exercice_id
+        direction: ASC
+    order:
+      - note.exercice_id
+      - file.name
+      - note.categorie
+      - note.python_ms
+      - note.rust_ms
+      - note.rattle_ms
+      - formula.ratio_rust_vs_py
+      - formula.ratio_rattle_vs_py
+      - formula.ratio_rattle_vs_rust
+      - note.gagnant
+      - note.checksum_valide
+    summaries:
+      note.python_ms: Average
+      note.rust_ms: Average
+      note.rattle_ms: Average
+
+  - type: table
+    name: "Par série (groupé)"
+    groupBy:
+      property: note.serie
+      direction: ASC
+    sort:
+      - property: note.exercice_id
+        direction: ASC
+    order:
+      - note.exercice_id
+      - file.name
+      - note.categorie
+      - note.python_ms
+      - note.rust_ms
+      - note.rattle_ms
+      - formula.ratio_rattle_vs_rust
+      - note.gagnant
+      - note.checksum_valide

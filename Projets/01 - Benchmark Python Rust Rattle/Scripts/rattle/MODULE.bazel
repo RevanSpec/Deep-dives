@@ -1,0 +1,10 @@
+"""Module Bazel pour les benchmarks Rattle du projet LAB-01."""
+
+module(name = "lab01_rattle_benchmarks")
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    # Chemin par defaut sous WSL2 (surchargeable par --override_module=rattle=/chemin/vers/rattle/rattle)
+    path = "/home/odin/rattle/rattle",
+)

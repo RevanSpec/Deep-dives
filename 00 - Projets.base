@@ -1,0 +1,118 @@
+filters:
+  and:
+    - 'file.ext == "md"'
+    - 'type == "projet-lab"'
+
+properties:
+  note.id:
+    displayName: "ID"
+  file.name:
+    displayName: "Projet"
+  note.statut:
+    displayName: "Statut"
+  note.priorite:
+    displayName: "Priorité"
+  note.avancement:
+    displayName: "Avancement (%)"
+  note.categorie:
+    displayName: "Catégorie"
+  note.date_creation:
+    displayName: "Créé le"
+  note.date_maj:
+    displayName: "Mis à jour"
+  note.resume:
+    displayName: "Résumé"
+
+views:
+  - type: table
+    name: "Vue globale"
+    groupBy:
+      property: note.statut
+      direction: ASC
+    sort:
+      - property: note.id
+        direction: ASC
+    order:
+      - note.id
+      - file.name
+      - note.statut
+      - note.priorite
+      - note.avancement
+      - note.categorie
+      - note.date_maj
+      - note.resume
+
+  - type: kanban
+    name: "Kanban"
+    groupBy:
+      property: note.statut
+      direction: ASC
+    groupOrder:
+      - a-faire
+      - en-cours
+      - termine
+      - en-pause
+    order:
+      - note.id
+      - file.name
+      - note.priorite
+      - note.avancement
+
+  - type: table
+    name: "En cours"
+    filters:
+      and:
+        - 'statut == "en-cours"'
+    sort:
+      - property: note.id
+        direction: ASC
+    order:
+      - note.id
+      - file.name
+      - note.priorite
+      - note.avancement
+      - note.date_maj
+      - note.resume
+
+  - type: table
+    name: "À faire"
+    filters:
+      and:
+        - 'statut == "a-faire"'
+    sort:
+      - property: note.id
+        direction: ASC
+    order:
+      - note.id
+      - file.name
+      - note.priorite
+      - note.categorie
+      - note.resume
+
+  - type: table
+    name: "Terminés"
+    filters:
+      and:
+        - 'statut == "termine"'
+    sort:
+      - property: note.date_maj
+        direction: DESC
+    order:
+      - note.id
+      - file.name
+      - note.categorie
+      - note.date_maj
+      - note.resume
+
+  - type: table
+    name: "En pause & Archivés"
+    filters:
+      or:
+        - 'statut == "en-pause"'
+        - 'statut == "archive"'
+    order:
+      - note.id
+      - file.name
+      - note.statut
+      - note.date_maj
+      - note.resume

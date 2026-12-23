@@ -1,0 +1,387 @@
+{
+  "metadata": {
+    "date": "2026-12-23",
+    "timestamp": "2026-12-23 09:45:58",
+    "environment": "Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)",
+    "cpu": "Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz",
+    "runs": 1,
+    "warmup": 0,
+    "rattle_mode": "unproved-o3",
+    "versions": {
+      "python": "3.14.4",
+      "rust": "1.100.1 (20ddd0171 2026-11-25)",
+      "rattle": "bootstrapped (unproved-o3)"
+    },
+    "build_times_s": {
+      "rust": 5.328,
+      "rattle": 7.919
+    }
+  },
+  "exercises": {
+    "ex11_ml_logreg": {
+      "id": "EX11",
+      "title": "ML — Régression Logistique (SGD L2)",
+      "params": "4k×32 × 120 ép.",
+      "checksum": "3937:103156:749926",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "3937:103156:749926",
+          "compute_ms": {
+            "median": 1530.541,
+            "min": 1530.541,
+            "max": 1530.541,
+            "mean": 1530.541,
+            "stdev": 0.0,
+            "samples": [
+              1530.541
+            ]
+          },
+          "wall_ms": {
+            "median": 1644.568,
+            "min": 1644.568,
+            "max": 1644.568
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "3937:103156:749926",
+          "compute_ms": {
+            "median": 28.469,
+            "min": 28.469,
+            "max": 28.469,
+            "mean": 28.469,
+            "stdev": 0.0,
+            "samples": [
+              28.469
+            ]
+          },
+          "wall_ms": {
+            "median": 30.246,
+            "min": 30.246,
+            "max": 30.246
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "3937:103156:749926",
+          "compute_ms": {
+            "median": 27.233,
+            "min": 27.233,
+            "max": 27.233,
+            "mean": 27.233,
+            "stdev": 0.0,
+            "samples": [
+              27.233
+            ]
+          },
+          "wall_ms": {
+            "median": 28.316,
+            "min": 28.316,
+            "max": 28.316
+          }
+        }
+      }
+    },
+    "ex12_ml_kmeans": {
+      "id": "EX12",
+      "title": "ML — Clustering K-Means++",
+      "params": "3200×32, K=16",
+      "checksum": "2:488338:4f9fa78ee6a1af65",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "2:488338:4f9fa78ee6a1af65",
+          "compute_ms": {
+            "median": 381.493,
+            "min": 381.493,
+            "max": 381.493,
+            "mean": 381.493,
+            "stdev": 0.0,
+            "samples": [
+              381.493
+            ]
+          },
+          "wall_ms": {
+            "median": 466.384,
+            "min": 466.384,
+            "max": 466.384
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "2:488338:4f9fa78ee6a1af65",
+          "compute_ms": {
+            "median": 2.939,
+            "min": 2.939,
+            "max": 2.939,
+            "mean": 2.939,
+            "stdev": 0.0,
+            "samples": [
+              2.939
+            ]
+          },
+          "wall_ms": {
+            "median": 4.218,
+            "min": 4.218,
+            "max": 4.218
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "2:488338:4f9fa78ee6a1af65",
+          "compute_ms": {
+            "median": 3.685,
+            "min": 3.685,
+            "max": 3.685,
+            "mean": 3.685,
+            "stdev": 0.0,
+            "samples": [
+              3.685
+            ]
+          },
+          "wall_ms": {
+            "median": 4.552,
+            "min": 4.552,
+            "max": 4.552
+          }
+        }
+      }
+    },
+    "ex13_ml_gbdt": {
+      "id": "EX13",
+      "title": "ML — Gradient Boosted Trees (GBDT)",
+      "params": "2500×12, 40 arbres",
+      "checksum": "557:272047:52939",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "557:272047:52939",
+          "compute_ms": {
+            "median": 468.168,
+            "min": 468.168,
+            "max": 468.168,
+            "mean": 468.168,
+            "stdev": 0.0,
+            "samples": [
+              468.168
+            ]
+          },
+          "wall_ms": {
+            "median": 516.867,
+            "min": 516.867,
+            "max": 516.867
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "557:272047:52939",
+          "compute_ms": {
+            "median": 11.793,
+            "min": 11.793,
+            "max": 11.793,
+            "mean": 11.793,
+            "stdev": 0.0,
+            "samples": [
+              11.793
+            ]
+          },
+          "wall_ms": {
+            "median": 12.924,
+            "min": 12.924,
+            "max": 12.924
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "557:272047:52939",
+          "compute_ms": {
+            "median": 12.383,
+            "min": 12.383,
+            "max": 12.383,
+            "mean": 12.383,
+            "stdev": 0.0,
+            "samples": [
+              12.383
+            ]
+          },
+          "wall_ms": {
+            "median": 13.166,
+            "min": 13.166,
+            "max": 13.166
+          }
+        }
+      }
+    },
+    "ex14_ml_mlp_adam": {
+      "id": "EX14",
+      "title": "ML — Réseau MLP + Backprop + Adam",
+      "params": "16→48→4 × 300 ép.",
+      "checksum": "512:14999:126:207392",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "512:14999:126:207392",
+          "compute_ms": {
+            "median": 22286.845,
+            "min": 22286.845,
+            "max": 22286.845,
+            "mean": 22286.845,
+            "stdev": 0.0,
+            "samples": [
+              22286.845
+            ]
+          },
+          "wall_ms": {
+            "median": 22325.776,
+            "min": 22325.776,
+            "max": 22325.776
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "512:14999:126:207392",
+          "compute_ms": {
+            "median": 93.032,
+            "min": 93.032,
+            "max": 93.032,
+            "mean": 93.032,
+            "stdev": 0.0,
+            "samples": [
+              93.032
+            ]
+          },
+          "wall_ms": {
+            "median": 94.581,
+            "min": 94.581,
+            "max": 94.581
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "512:14999:126:207392",
+          "compute_ms": {
+            "median": 70.702,
+            "min": 70.702,
+            "max": 70.702,
+            "mean": 70.702,
+            "stdev": 0.0,
+            "samples": [
+              70.702
+            ]
+          },
+          "wall_ms": {
+            "median": 71.345,
+            "min": 71.345,
+            "max": 71.345
+          }
+        }
+      }
+    },
+    "ex15_ml_attention": {
+      "id": "EX15",
+      "title": "ML — Transformer Causal Self-Attention",
+      "params": "16×(T=96, d=64, 4H)",
+      "checksum": "1:983011:11235",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "1:983011:11235",
+          "compute_ms": {
+            "median": 2225.083,
+            "min": 2225.083,
+            "max": 2225.083,
+            "mean": 2225.083,
+            "stdev": 0.0,
+            "samples": [
+              2225.083
+            ]
+          },
+          "wall_ms": {
+            "median": 2318.115,
+            "min": 2318.115,
+            "max": 2318.115
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "1:983011:11235",
+          "compute_ms": {
+            "median": 15.186,
+            "min": 15.186,
+            "max": 15.186,
+            "mean": 15.186,
+            "stdev": 0.0,
+            "samples": [
+              15.186
+            ]
+          },
+          "wall_ms": {
+            "median": 17.064,
+            "min": 17.064,
+            "max": 17.064
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "1:983011:11235",
+          "compute_ms": {
+            "median": 11.837,
+            "min": 11.837,
+            "max": 11.837,
+            "mean": 11.837,
+            "stdev": 0.0,
+            "samples": [
+              11.837
+            ]
+          },
+          "wall_ms": {
+            "median": 12.997,
+            "min": 12.997,
+            "max": 12.997
+          }
+        }
+      }
+    }
+  }
+}

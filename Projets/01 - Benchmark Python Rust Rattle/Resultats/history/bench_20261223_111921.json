@@ -1,0 +1,648 @@
+{
+  "metadata": {
+    "date": "2026-12-23",
+    "timestamp": "2026-12-23 11:19:21",
+    "environment": "Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)",
+    "cpu": "Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz",
+    "runs": 1,
+    "warmup": 0,
+    "rattle_mode": "proved-o3",
+    "versions": {
+      "python": "3.14.4",
+      "rust": "1.100.1 (20ddd0171 2026-11-25)",
+      "rattle": "bootstrapped (proved-o3)"
+    },
+    "build_times_s": {
+      "rust": 0.238,
+      "rattle": 8.897
+    }
+  },
+  "exercises": {
+    "ex21_am_multithread": {
+      "id": "EX21",
+      "title": "AM #1 — Multi-Thread, Atomiques & Contention Mutex",
+      "params": "8 threads · 4M CPU + 200k locks",
+      "checksum": "3140744:200000:1000000:1000000:1000000:1000000:1cbd0611fe951537",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "3140744:200000:1000000:1000000:1000000:1000000:1cbd0611fe951537",
+          "compute_ms": {
+            "median": 5383.66,
+            "min": 5383.66,
+            "max": 5383.66,
+            "mean": 5383.66,
+            "stdev": 0.0,
+            "samples": [
+              5383.66
+            ]
+          },
+          "wall_ms": {
+            "median": 5559.779,
+            "min": 5559.779,
+            "max": 5559.779
+          },
+          "max_rss_mb": 20.6
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "3140744:200000:1000000:1000000:1000000:1000000:1cbd0611fe951537",
+          "compute_ms": {
+            "median": 21.112,
+            "min": 21.112,
+            "max": 21.112,
+            "mean": 21.112,
+            "stdev": 0.0,
+            "samples": [
+              21.112
+            ]
+          },
+          "wall_ms": {
+            "median": 23.505,
+            "min": 23.505,
+            "max": 23.505
+          },
+          "max_rss_mb": 20.74
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "3140744:200000:1000000:1000000:1000000:1000000:1cbd0611fe951537",
+          "compute_ms": {
+            "median": 10.901,
+            "min": 10.901,
+            "max": 10.901,
+            "mean": 10.901,
+            "stdev": 0.0,
+            "samples": [
+              10.901
+            ]
+          },
+          "wall_ms": {
+            "median": 11.539,
+            "min": 11.539,
+            "max": 11.539
+          },
+          "max_rss_mb": 20.74
+        }
+      }
+    },
+    "ex22_am_async_pin": {
+      "id": "EX22",
+      "title": "AM #2 — Async, Coroutines & Pinning",
+      "params": "6 000 coroutines · 17 tours + cancel",
+      "checksum": "3900:2100:ac9d10e934992064:fea01fedf7e68630",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "3900:2100:ac9d10e934992064:fea01fedf7e68630",
+          "compute_ms": {
+            "median": 125.873,
+            "min": 125.873,
+            "max": 125.873,
+            "mean": 125.873,
+            "stdev": 0.0,
+            "samples": [
+              125.873
+            ]
+          },
+          "wall_ms": {
+            "median": 293.439,
+            "min": 293.439,
+            "max": 293.439
+          },
+          "max_rss_mb": 28.1
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "3900:2100:ac9d10e934992064:fea01fedf7e68630",
+          "compute_ms": {
+            "median": 0.933,
+            "min": 0.933,
+            "max": 0.933,
+            "mean": 0.933,
+            "stdev": 0.0,
+            "samples": [
+              0.933
+            ]
+          },
+          "wall_ms": {
+            "median": 3.325,
+            "min": 3.325,
+            "max": 3.325
+          },
+          "max_rss_mb": 20.74
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "3900:2100:ac9d10e934992064:fea01fedf7e68630",
+          "compute_ms": {
+            "median": 0.777,
+            "min": 0.777,
+            "max": 0.777,
+            "mean": 0.777,
+            "stdev": 0.0,
+            "samples": [
+              0.777
+            ]
+          },
+          "wall_ms": {
+            "median": 1.28,
+            "min": 1.28,
+            "max": 1.28
+          },
+          "max_rss_mb": 20.74
+        }
+      }
+    },
+    "ex23_am_simd_contracts": {
+      "id": "EX23",
+      "title": "AM #3 — Rattle Pur : Contrats AnTT & SIMD Explicite",
+      "params": "2048×32×16 · Simd<f64,4> + exp_faithful",
+      "checksum": "222870:1154161",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "222870:1154161",
+          "compute_ms": {
+            "median": 1193.605,
+            "min": 1193.605,
+            "max": 1193.605,
+            "mean": 1193.605,
+            "stdev": 0.0,
+            "samples": [
+              1193.605
+            ]
+          },
+          "wall_ms": {
+            "median": 1224.545,
+            "min": 1224.545,
+            "max": 1224.545
+          },
+          "max_rss_mb": 20.74
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "222870:1154161",
+          "compute_ms": {
+            "median": 8.764,
+            "min": 8.764,
+            "max": 8.764,
+            "mean": 8.764,
+            "stdev": 0.0,
+            "samples": [
+              8.764
+            ]
+          },
+          "wall_ms": {
+            "median": 11.271,
+            "min": 11.271,
+            "max": 11.271
+          },
+          "max_rss_mb": 20.74
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "222870:1154161",
+          "compute_ms": {
+            "median": 3.53,
+            "min": 3.53,
+            "max": 3.53,
+            "mean": 3.53,
+            "stdev": 0.0,
+            "samples": [
+              3.53
+            ]
+          },
+          "wall_ms": {
+            "median": 4.138,
+            "min": 4.138,
+            "max": 4.138
+          },
+          "max_rss_mb": 20.74
+        }
+      }
+    },
+    "ex24_am_io_compression": {
+      "id": "EX24",
+      "title": "AM #4 — OS I/O Disque sans glibc & Compression LZ77",
+      "params": "150k CSV + 1 MiB LZ77 disque",
+      "checksum": "150000:217718220136:274848:dec3bb148a682605:dec3bb148a682605",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "150000:217718220136:274848:dec3bb148a682605:dec3bb148a682605",
+          "compute_ms": {
+            "median": 577.501,
+            "min": 577.501,
+            "max": 577.501,
+            "mean": 577.501,
+            "stdev": 0.0,
+            "samples": [
+              577.501
+            ]
+          },
+          "wall_ms": {
+            "median": 665.914,
+            "min": 665.914,
+            "max": 665.914
+          },
+          "max_rss_mb": 20.74
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "150000:217718220136:274848:dec3bb148a682605:dec3bb148a682605",
+          "compute_ms": {
+            "median": 17.843,
+            "min": 17.843,
+            "max": 17.843,
+            "mean": 17.843,
+            "stdev": 0.0,
+            "samples": [
+              17.843
+            ]
+          },
+          "wall_ms": {
+            "median": 20.086,
+            "min": 20.086,
+            "max": 20.086
+          },
+          "max_rss_mb": 20.74
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "150000:217718220136:274848:dec3bb148a682605:dec3bb148a682605",
+          "compute_ms": {
+            "median": 16.905,
+            "min": 16.905,
+            "max": 16.905,
+            "mean": 16.905,
+            "stdev": 0.0,
+            "samples": [
+              16.905
+            ]
+          },
+          "wall_ms": {
+            "median": 17.677,
+            "min": 17.677,
+            "max": 17.677
+          },
+          "max_rss_mb": 20.74
+        }
+      }
+    },
+    "ex25_am_memory_p99": {
+      "id": "EX25",
+      "title": "AM #5 — Empreinte RAM (Max RSS), Fragmentation & P99",
+      "params": "12k objets · 1 500 ticks + purges",
+      "checksum": "12403456:497cb715e7c32b0c",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "12403456:497cb715e7c32b0c",
+          "compute_ms": {
+            "median": 172.695,
+            "min": 172.695,
+            "max": 172.695,
+            "mean": 172.695,
+            "stdev": 0.0,
+            "samples": [
+              172.695
+            ]
+          },
+          "wall_ms": {
+            "median": 203.625,
+            "min": 203.625,
+            "max": 203.625
+          },
+          "max_rss_mb": 23.78,
+          "extra_median": {
+            "p50_us": 72.8,
+            "p95_us": 114.8,
+            "p99_us": 178.4,
+            "max_us": 4535.6
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "12403456:497cb715e7c32b0c",
+          "compute_ms": {
+            "median": 19.322,
+            "min": 19.322,
+            "max": 19.322,
+            "mean": 19.322,
+            "stdev": 0.0,
+            "samples": [
+              19.322
+            ]
+          },
+          "wall_ms": {
+            "median": 22.436,
+            "min": 22.436,
+            "max": 22.436
+          },
+          "max_rss_mb": 20.74,
+          "extra_median": {
+            "p50_us": 6.5,
+            "p95_us": 12.6,
+            "p99_us": 25.3,
+            "max_us": 421.9
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "12403456:497cb715e7c32b0c",
+          "compute_ms": {
+            "median": 11.141,
+            "min": 11.141,
+            "max": 11.141,
+            "mean": 11.141,
+            "stdev": 0.0,
+            "samples": [
+              11.141
+            ]
+          },
+          "wall_ms": {
+            "median": 11.983,
+            "min": 11.983,
+            "max": 11.983
+          },
+          "max_rss_mb": 20.74,
+          "extra_median": {
+            "p50_us": 3.7,
+            "p95_us": 5.5,
+            "p99_us": 88.0,
+            "max_us": 237.6
+          }
+        }
+      }
+    },
+    "ex26_am_polymorphism_dyn": {
+      "id": "EX26",
+      "title": "AM #6 — Polymorphisme dyn Trait & Génériques Swift-Style",
+      "params": "1,23M Box<dyn> + 600k génériques",
+      "checksum": "82965bfb0e216e82:6640cbf02579ad66",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "82965bfb0e216e82:6640cbf02579ad66",
+          "compute_ms": {
+            "median": 635.601,
+            "min": 635.601,
+            "max": 635.601,
+            "mean": 635.601,
+            "stdev": 0.0,
+            "samples": [
+              635.601
+            ]
+          },
+          "wall_ms": {
+            "median": 666.019,
+            "min": 666.019,
+            "max": 666.019
+          },
+          "max_rss_mb": 20.74
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "82965bfb0e216e82:6640cbf02579ad66",
+          "compute_ms": {
+            "median": 10.372,
+            "min": 10.372,
+            "max": 10.372,
+            "mean": 10.372,
+            "stdev": 0.0,
+            "samples": [
+              10.372
+            ]
+          },
+          "wall_ms": {
+            "median": 12.965,
+            "min": 12.965,
+            "max": 12.965
+          },
+          "max_rss_mb": 20.74
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "82965bfb0e216e82:6640cbf02579ad66",
+          "compute_ms": {
+            "median": 13.4,
+            "min": 13.4,
+            "max": 13.4,
+            "mean": 13.4,
+            "stdev": 0.0,
+            "samples": [
+              13.4
+            ]
+          },
+          "wall_ms": {
+            "median": 14.152,
+            "min": 14.152,
+            "max": 14.152
+          },
+          "max_rss_mb": 20.74
+        }
+      }
+    },
+    "ex27_am_error_parser": {
+      "id": "EX27",
+      "title": "AM #7 — Gestion d'Erreurs Result/? & Parseur Adversarial",
+      "params": "150k paquets TLV/UTF-8 (50% fuzz)",
+      "checksum": "75000:12500:12500:12500:12500:12500:12500:000000000072d9f0",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "75000:12500:12500:12500:12500:12500:12500:000000000072d9f0",
+          "compute_ms": {
+            "median": 690.239,
+            "min": 690.239,
+            "max": 690.239,
+            "mean": 690.239,
+            "stdev": 0.0,
+            "samples": [
+              690.239
+            ]
+          },
+          "wall_ms": {
+            "median": 1208.659,
+            "min": 1208.659,
+            "max": 1208.659
+          },
+          "max_rss_mb": 20.74
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "75000:12500:12500:12500:12500:12500:12500:000000000072d9f0",
+          "compute_ms": {
+            "median": 6.597,
+            "min": 6.597,
+            "max": 6.597,
+            "mean": 6.597,
+            "stdev": 0.0,
+            "samples": [
+              6.597
+            ]
+          },
+          "wall_ms": {
+            "median": 22.879,
+            "min": 22.879,
+            "max": 22.879
+          },
+          "max_rss_mb": 20.74
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "75000:12500:12500:12500:12500:12500:12500:000000000072d9f0",
+          "compute_ms": {
+            "median": 7.788,
+            "min": 7.788,
+            "max": 7.788,
+            "mean": 7.788,
+            "stdev": 0.0,
+            "samples": [
+              7.788
+            ]
+          },
+          "wall_ms": {
+            "median": 20.745,
+            "min": 20.745,
+            "max": 20.745
+          },
+          "max_rss_mb": 20.74
+        }
+      }
+    },
+    "ex28_am_ml_sparse_mcmc_int4": {
+      "id": "EX28",
+      "title": "AM #8 — ML Niches : GNN Creux CSR, MCMC & INT4 Q4_0",
+      "params": "GNN 2k + MCMC 48k + INT4 2M MAC",
+      "checksum": "27522:28968:633:1158",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "27522:28968:633:1158",
+          "compute_ms": {
+            "median": 560.648,
+            "min": 560.648,
+            "max": 560.648,
+            "mean": 560.648,
+            "stdev": 0.0,
+            "samples": [
+              560.648
+            ]
+          },
+          "wall_ms": {
+            "median": 600.906,
+            "min": 600.906,
+            "max": 600.906
+          },
+          "max_rss_mb": 20.74
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "27522:28968:633:1158",
+          "compute_ms": {
+            "median": 6.74,
+            "min": 6.74,
+            "max": 6.74,
+            "mean": 6.74,
+            "stdev": 0.0,
+            "samples": [
+              6.74
+            ]
+          },
+          "wall_ms": {
+            "median": 9.268,
+            "min": 9.268,
+            "max": 9.268
+          },
+          "max_rss_mb": 20.74
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "27522:28968:633:1158",
+          "compute_ms": {
+            "median": 5.177,
+            "min": 5.177,
+            "max": 5.177,
+            "mean": 5.177,
+            "stdev": 0.0,
+            "samples": [
+              5.177
+            ]
+          },
+          "wall_ms": {
+            "median": 5.813,
+            "min": 5.813,
+            "max": 5.813
+          },
+          "max_rss_mb": 20.74
+        }
+      }
+    }
+  }
+}

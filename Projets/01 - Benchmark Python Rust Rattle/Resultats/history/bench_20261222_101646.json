@@ -1,0 +1,342 @@
+{
+  "metadata": {
+    "date": "2026-12-22",
+    "timestamp": "2026-12-22 10:16:46",
+    "environment": "Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)",
+    "cpu": "Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz",
+    "runs": 5,
+    "warmup": 1,
+    "rattle_mode": "unproved-o3",
+    "versions": {
+      "python": "3.14.4",
+      "rust": "1.100.1 (20ddd0171 2026-11-25)",
+      "rattle": "non installé (WSL2 requis)"
+    },
+    "build_times_s": {
+      "rust": 13.414,
+      "rattle": 0.0
+    }
+  },
+  "exercises": {
+    "ex01_sieve": {
+      "id": "EX01",
+      "title": "Crible d'Ératosthène",
+      "params": "N = 5 000 000",
+      "checksum": "348513:838596693108",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "348513:838596693108",
+          "compute_ms": {
+            "median": 1653.564,
+            "min": 1302.738,
+            "max": 1967.1,
+            "mean": 1662.112,
+            "stdev": 285.426,
+            "samples": [
+              1653.564,
+              1468.134,
+              1919.026,
+              1302.738,
+              1967.1
+            ]
+          },
+          "wall_ms": {
+            "median": 1739.86,
+            "min": 1401.014,
+            "max": 2259.081
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "348513:838596693108",
+          "compute_ms": {
+            "median": 52.366,
+            "min": 32.799,
+            "max": 57.813,
+            "mean": 49.499,
+            "stdev": 10.31,
+            "samples": [
+              57.443,
+              57.813,
+              47.073,
+              52.366,
+              32.799
+            ]
+          },
+          "wall_ms": {
+            "median": 54.754,
+            "min": 34.703,
+            "max": 59.819
+          }
+        },
+        "rattle": {
+          "status": "skipped",
+          "reason": "Rattle non installé (bootstrap WSL2 requis)"
+        }
+      }
+    },
+    "ex02_matmul": {
+      "id": "EX02",
+      "title": "Multiplication de Matrices (f64)",
+      "params": "256 × 256 f64",
+      "checksum": "14173191297",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "14173191297",
+          "compute_ms": {
+            "median": 1963.271,
+            "min": 1549.891,
+            "max": 3603.509,
+            "mean": 2397.071,
+            "stdev": 948.749,
+            "samples": [
+              1648.105,
+              1549.891,
+              1963.271,
+              3220.577,
+              3603.509
+            ]
+          },
+          "wall_ms": {
+            "median": 2067.496,
+            "min": 1635.012,
+            "max": 3761.512
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "14173191297",
+          "compute_ms": {
+            "median": 22.267,
+            "min": 13.017,
+            "max": 22.972,
+            "mean": 19.79,
+            "stdev": 4.302,
+            "samples": [
+              17.974,
+              22.718,
+              22.972,
+              13.017,
+              22.267
+            ]
+          },
+          "wall_ms": {
+            "median": 28.737,
+            "min": 24.881,
+            "max": 30.095
+          }
+        },
+        "rattle": {
+          "status": "skipped",
+          "reason": "Rattle non installé (bootstrap WSL2 requis)"
+        }
+      }
+    },
+    "ex03_sort": {
+      "id": "EX03",
+      "title": "Tri Quicksort itératif",
+      "params": "N = 300 000 u64",
+      "checksum": "1:6d1fb7a6b7f550e3",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:6d1fb7a6b7f550e3",
+          "compute_ms": {
+            "median": 1330.853,
+            "min": 1187.137,
+            "max": 1565.59,
+            "mean": 1357.427,
+            "stdev": 148.712,
+            "samples": [
+              1439.415,
+              1565.59,
+              1264.138,
+              1187.137,
+              1330.853
+            ]
+          },
+          "wall_ms": {
+            "median": 2274.818,
+            "min": 1958.529,
+            "max": 2402.815
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:6d1fb7a6b7f550e3",
+          "compute_ms": {
+            "median": 52.46,
+            "min": 31.901,
+            "max": 56.442,
+            "mean": 46.753,
+            "stdev": 11.613,
+            "samples": [
+              52.46,
+              56.442,
+              56.287,
+              36.675,
+              31.901
+            ]
+          },
+          "wall_ms": {
+            "median": 65.656,
+            "min": 43.992,
+            "max": 70.913
+          }
+        },
+        "rattle": {
+          "status": "skipped",
+          "reason": "Rattle non installé (bootstrap WSL2 requis)"
+        }
+      }
+    },
+    "ex04_montecarlo": {
+      "id": "EX04",
+      "title": "Simulation Monte Carlo Pi",
+      "params": "N = 5 000 000",
+      "checksum": "3926861:3.141489",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3926861:3.141489",
+          "compute_ms": {
+            "median": 10972.566,
+            "min": 7355.581,
+            "max": 11577.623,
+            "mean": 10428.939,
+            "stdev": 1753.49,
+            "samples": [
+              10742.148,
+              11496.776,
+              7355.581,
+              11577.623,
+              10972.566
+            ]
+          },
+          "wall_ms": {
+            "median": 11210.401,
+            "min": 7452.67,
+            "max": 11669.368
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3926861:3.141489",
+          "compute_ms": {
+            "median": 65.906,
+            "min": 58.231,
+            "max": 85.006,
+            "mean": 71.225,
+            "stdev": 11.369,
+            "samples": [
+              58.231,
+              65.755,
+              85.006,
+              65.906,
+              81.225
+            ]
+          },
+          "wall_ms": {
+            "median": 76.346,
+            "min": 67.733,
+            "max": 90.756
+          }
+        },
+        "rattle": {
+          "status": "skipped",
+          "reason": "Rattle non installé (bootstrap WSL2 requis)"
+        }
+      }
+    },
+    "ex05_wordfreq": {
+      "id": "EX05",
+      "title": "Fréquence de Mots & HashMap",
+      "params": "300 000 mots",
+      "checksum": "2039:300000:a735d117bf69816b",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "2039:300000:a735d117bf69816b",
+          "compute_ms": {
+            "median": 586.307,
+            "min": 496.411,
+            "max": 657.455,
+            "mean": 579.459,
+            "stdev": 74.135,
+            "samples": [
+              645.475,
+              511.646,
+              657.455,
+              496.411,
+              586.307
+            ]
+          },
+          "wall_ms": {
+            "median": 1262.658,
+            "min": 1023.432,
+            "max": 1337.076
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "2039:300000:a735d117bf69816b",
+          "compute_ms": {
+            "median": 33.545,
+            "min": 31.579,
+            "max": 43.07,
+            "mean": 35.766,
+            "stdev": 4.642,
+            "samples": [
+              31.579,
+              33.545,
+              37.551,
+              33.087,
+              43.07
+            ]
+          },
+          "wall_ms": {
+            "median": 52.98,
+            "min": 46.911,
+            "max": 57.909
+          }
+        },
+        "rattle": {
+          "status": "skipped",
+          "reason": "Rattle non installé (bootstrap WSL2 requis)"
+        }
+      }
+    }
+  }
+}

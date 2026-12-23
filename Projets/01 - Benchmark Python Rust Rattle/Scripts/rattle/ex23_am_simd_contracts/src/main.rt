@@ -1,0 +1,129 @@
+#![dialect(Rust)]
+
+use std::time::Instant;
+
+/// Sous-module en Rattle PUR (`#![dialect(Rattle)]`) :
+/// - Élimination statique de 100 % des vérifications de bornes via contrat `requires` AnTT (zéro `unsafe`)
+/// - Vectorisation AVX2 explicite via `std::simd::Simd<f64, 4>` et `.exp_faithful()`
+mod verified {
+    #![dialect(Rattle)]
+
+    use std::simd::prelude::*;
+
+    #[inline(always)]
+    pub fn dist2_32_simd(x: &[f64], bx: usize, c: &[f64], bc: usize) -> f64
+        requires { bx + 32 ≤ length x.now × bc + 32 ≤ length c.now }
+    {
+        let mut acc0 = Simd::<f64, 4>::splat(0.0);
+        let mut acc1 = Simd::<f64, 4>::splat(0.0);
+
+        let d0 = Simd::from_array([x[bx], x[bx + 1], x[bx + 2], x[bx + 3]])
+            - Simd::from_array([c[bc], c[bc + 1], c[bc + 2], c[bc + 3]]);
+        acc0 = acc0 + d0 * d0;
+        let d1 = Simd::from_array([x[bx + 4], x[bx + 5], x[bx + 6], x[bx + 7]])
+            - Simd::from_array([c[bc + 4], c[bc + 5], c[bc + 6], c[bc + 7]]);
+        acc1 = acc1 + d1 * d1;
+
+        let d2 = Simd::from_array([x[bx + 8], x[bx + 9], x[bx + 10], x[bx + 11]])
+            - Simd::from_array([c[bc + 8], c[bc + 9], c[bc + 10], c[bc + 11]]);
+        acc0 = acc0 + d2 * d2;
+        let d3 = Simd::from_array([x[bx + 12], x[bx + 13], x[bx + 14], x[bx + 15]])
+            - Simd::from_array([c[bc + 12], c[bc + 13], c[bc + 14], c[bc + 15]]);
+        acc1 = acc1 + d3 * d3;
+
+        let d4 = Simd::from_array([x[bx + 16], x[bx + 17], x[bx + 18], x[bx + 19]])
+            - Simd::from_array([c[bc + 16], c[bc + 17], c[bc + 18], c[bc + 19]]);
+        acc0 = acc0 + d4 * d4;
+        let d5 = Simd::from_array([x[bx + 20], x[bx + 21], x[bx + 22], x[bx + 23]])
+            - Simd::from_array([c[bc + 20], c[bc + 21], c[bc + 22], c[bc + 23]]);
+        acc1 = acc1 + d5 * d5;
+
+        let d6 = Simd::from_array([x[bx + 24], x[bx + 25], x[bx + 26], x[bx + 27]])
+            - Simd::from_array([c[bc + 24], c[bc + 25], c[bc + 26], c[bc + 27]]);
+        acc0 = acc0 + d6 * d6;
+        let d7 = Simd::from_array([x[bx + 28], x[bx + 29], x[bx + 30], x[bx + 31]])
+            - Simd::from_array([c[bc + 28], c[bc + 29], c[bc + 30], c[bc + 31]]);
+        acc1 = acc1 + d7 * d7;
+
+        (acc0 + acc1).reduce_sum()
+    }
+
+    #[inline(always)]
+    pub fn rbf_sum_16_simd(d_buf: &[f64; 16], neg_gamma: f64) -> f64 {
+        let g = Simd::<f64, 4>::splat(neg_gamma);
+        let v0 = (Simd::from_array([d_buf[0], d_buf[1], d_buf[2], d_buf[3]]) * g).exp_faithful();
+        let v1 = (Simd::from_array([d_buf[4], d_buf[5], d_buf[6], d_buf[7]]) * g).exp_faithful();
+        let v2 = (Simd::from_array([d_buf[8], d_buf[9], d_buf[10], d_buf[11]]) * g).exp_faithful();
+        let v3 = (Simd::from_array([d_buf[12], d_buf[13], d_buf[14], d_buf[15]]) * g).exp_faithful();
+        ((v0 + v1) + (v2 + v3)).reduce_sum()
+    }
+}
+
+const N: usize = 2_048;
+const D: usize = 32;
+const K: usize = 16;
+const ITERS: usize = 15;
+const SCALE: f64 = 1.0 / 9007199254740992.0;
+
+#[inline(always)]
+fn next_f64(state: &mut u64) -> f64 {
+    *state = state.wrapping_add(0x9E3779B97F4A7C15);
+    let mut z = *state;
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
+    let u = z ^ (z >> 31);
+    ((u >> 11) as f64 * SCALE) * 3.0 - 1.5
+}
+
+fn run_benchmark() -> String {
+    let mut state: u64 = 0x2323232323232323;
+    let mut x_data = vec![0.0_f64; N * D];
+    for v in &mut x_data {
+        *v = next_f64(&mut state);
+    }
+    let mut c_data = vec![0.0_f64; K * D];
+    for v in &mut c_data {
+        *v = next_f64(&mut state);
+    }
+
+    let mut argmin_sum: u64 = 0;
+    let mut total_score: f64 = 0.0;
+
+    for it in 0..ITERS {
+        let neg_gamma = -(0.08 + (it as f64) * 0.0003);
+        for i in 0..N {
+            let bx = i * D;
+            let mut best_k: usize = 0;
+            let mut best_d: f64 = 1e300;
+            let mut d_buf = [0.0_f64; K];
+            for k in 0..K {
+                let bc = k * D;
+                let d2 = if bx + D <= x_data.len() && bc + D <= c_data.len() {
+                    verified::dist2_32_simd(&x_data, bx, &c_data, bc)
+                } else {
+                    panic!("bounds")
+                };
+                d_buf[k] = d2;
+                if d2 < best_d {
+                    best_d = d2;
+                    best_k = k;
+                }
+            }
+            argmin_sum += best_k as u64;
+            total_score += verified::rbf_sum_16_simd(&d_buf, neg_gamma);
+        }
+    }
+
+    let quant = (total_score * 100.0 + 0.5) as i64;
+    format!("{argmin_sum}:{quant}")
+}
+
+fn main() {
+    let t0 = Instant::now();
+    let checksum = run_benchmark();
+    let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    println!(
+        "RESULT|exercise=ex23_am_simd_contracts|lang=rattle|elapsed_ms={:.3}|checksum={}",
+        elapsed_ms, checksum
+    );
+}

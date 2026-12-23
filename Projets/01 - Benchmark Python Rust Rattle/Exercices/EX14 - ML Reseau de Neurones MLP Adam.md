@@ -1,0 +1,85 @@
+---
+type: exercice-benchmark
+projet: LAB-01
+serie: Série 3 — Machine Learning
+exercice_id: EX14
+titre: Réseau de Neurones MLP + Backprop + Adam
+categorie: ML — Deep Learning
+statut: complet
+parametres: "MLP 16→48→4, 512 ex. × 120 époques"
+python_ms: 8062.608
+rust_ms: 34.69
+rattle_ms: 28.624
+python_min_ms: 7978.784
+rust_min_ms: 34.249
+rattle_min_ms: 28.062
+speedup_rust_vs_python: 232.42
+speedup_rattle_vs_python: 281.67
+speedup_rattle_vs_rust: 1.21
+gagnant: Rattle
+checksum: "510:14999:667:140692"
+checksum_valide: true
+environnement: Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)
+date_mesure: 2026-12-23
+tags:
+  - exo/s3-ml
+  - lab
+  - benchmark
+  - exercice
+  - serie3
+  - machine-learning
+  - deep-learning
+  - mlp
+python_rss_mb: 12.95
+rust_rss_mb: 3.07
+rattle_rss_mb: 0.64
+---
+
+# 🧠 EX14 — Machine Learning : Réseau de Neurones MLP (`Backprop + Adam`)
+
+← Retour au [[00 - Dashboard Projet|Dashboard Projet LAB-01]] | [[03 - Analyse Rattle pour le Machine Learning|Analyse Rattle & ML]]
+
+---
+
+## 🎯 Algorithme ML & Ce qu'il teste sur Rattle
+
+- **Algorithme (1 exo = 1 algo)** : Entraînement complet *from scratch* d'un **Perceptron Multi-Couches (`16 → 48 → 4`)** avec initialisation Xavier, activation **LeakyReLU**, sortie **Softmax stable + Cross-Entropy**, **rétropropagation analytique des gradients** sur les deux couches et optimiseur adaptatif **Adam** ($\beta_1 = 0.9, \beta_2 = 0.999, \epsilon = 10^{-8}$ avec correction de biais) pendant `120` époques sur un problème non-linéaire `Anneau × XOR` à 4 classes (`N = 512`).
+- **Ce que cela vérifie sur Rattle** :
+  1. **Performance brute d'entraînement CPU** : enchaînement de propagations avant/arrière matricielles, dérivées conditionnelles LeakyReLU, `exp`/`ln` du Softmax et racines carrées d'Adam.
+  2. **Limitation ergonomique ML** : Rattle ne disposant ni de macros procédurales ni de framework d'autodifférentiation (*autograd*), la rétropropagation des gradients doit être écrite explicitement (ou générée par un agent IA).
+- **Checksum déterministe** : `<nb_correct_sur_512>:<loss_init_x1e4>:<loss_finale_x1e4>:<norme_poids_x1e4>`.
+
+---
+
+## 📊 Résultats mesurés
+
+<!-- BENCH_TABLE_START -->
+| Langage | Statut | Médiane calcul (ms) | Min (ms) | Max (ms) | Écart-type (ms) | Max RSS (Mo) | Gain vs Python |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **Python (`3.14.4`)** | ✅ Mesuré | **8 062.6** | 7 978.8 | 8 685.4 | 285.6 | 12.95 | 1.0× (réf.) |
+| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **34.69** | 34.25 | 35.82 | 0.604 | 3.07 | **232.4×** |
+| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **28.62** | 28.06 | 30.16 | 0.853 | 0.64 | **281.7×** |
+
+> [!check] Validation déterministe
+> **✅ Checksums strictement identiques** — Empreinte : `510:14999:667:140692`  
+> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-23)
+<!-- BENCH_TABLE_END -->
+
+---
+
+## 🔍 Synthèse & Analyse
+
+<!-- BENCH_ANALYSIS_START -->
+- **Python vs Rust (`-O3`)** : Rust exécute **ML — Réseau MLP + Backprop + Adam** en **34.69 ms** contre **8 062.6 ms** pour Python — soit un facteur d'accélération de **232.4×** en temps de calcul pur.
+- **Python vs Rattle (`-O3`)** : Rattle termine en **28.62 ms**, soit **281.7×** plus rapide que Python.
+- **Rust vs Rattle** : Rattle devance Rust de **1.21×** (28.62 ms vs 34.69 ms).
+- **Explication technique** : Entraînement complet *from scratch* (Forward + Backpropagation analytique + Adam avec `sqrt` et correction de biais) : teste l'enchaînement de petits noyaux matriciels denses et met en évidence l'absence d'autograd natif dans Rattle.
+<!-- BENCH_ANALYSIS_END -->
+
+---
+
+## 💻 Scripts de l'exercice
+
+- **Python** : `Scripts/python/ex14_ml_mlp_adam.py`
+- **Rust** : `Scripts/rust/src/bin/ex14_ml_mlp_adam.rs`
+- **Rattle** : `Scripts/rattle/ex14_ml_mlp_adam/src/main.rt` (`BUILD.bazel`)

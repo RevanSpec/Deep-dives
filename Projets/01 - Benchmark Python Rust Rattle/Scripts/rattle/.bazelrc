@@ -1,0 +1,2 @@
+# Configuration Bazel pour les benchmarks Rattle (LAB-01)
+build --enable_bzlmod

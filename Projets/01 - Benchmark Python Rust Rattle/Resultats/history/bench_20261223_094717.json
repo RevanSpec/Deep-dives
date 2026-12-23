@@ -1,0 +1,177 @@
+{
+  "metadata": {
+    "date": "2026-12-23",
+    "timestamp": "2026-12-23 09:47:17",
+    "environment": "Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)",
+    "cpu": "Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz",
+    "runs": 1,
+    "warmup": 0,
+    "rattle_mode": "proved-o3",
+    "versions": {
+      "python": "3.14.4",
+      "rust": "1.100.1 (20ddd0171 2026-11-25)",
+      "rattle": "bootstrapped (proved-o3)"
+    },
+    "build_times_s": {
+      "rust": 0.0,
+      "rattle": 416.537
+    }
+  },
+  "exercises": {
+    "ex11_ml_logreg": {
+      "id": "EX11",
+      "title": "ML — Régression Logistique (SGD L2)",
+      "params": "4k×32 × 120 ép.",
+      "checksum": "3937:103156:749926",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "3937:103156:749926",
+          "compute_ms": {
+            "median": 25.658,
+            "min": 25.658,
+            "max": 25.658,
+            "mean": 25.658,
+            "stdev": 0.0,
+            "samples": [
+              25.658
+            ]
+          },
+          "wall_ms": {
+            "median": 27.296,
+            "min": 27.296,
+            "max": 27.296
+          }
+        }
+      }
+    },
+    "ex12_ml_kmeans": {
+      "id": "EX12",
+      "title": "ML — Clustering K-Means++",
+      "params": "3200×32, K=16",
+      "checksum": "5:6867249:4f9fa78ee6a1af65",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "5:6867249:4f9fa78ee6a1af65",
+          "compute_ms": {
+            "median": 7.719,
+            "min": 7.719,
+            "max": 7.719,
+            "mean": 7.719,
+            "stdev": 0.0,
+            "samples": [
+              7.719
+            ]
+          },
+          "wall_ms": {
+            "median": 8.725,
+            "min": 8.725,
+            "max": 8.725
+          }
+        }
+      }
+    },
+    "ex13_ml_gbdt": {
+      "id": "EX13",
+      "title": "ML — Gradient Boosted Trees (GBDT)",
+      "params": "2500×12, 40 arbres",
+      "checksum": "557:272047:52939",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "557:272047:52939",
+          "compute_ms": {
+            "median": 12.368,
+            "min": 12.368,
+            "max": 12.368,
+            "mean": 12.368,
+            "stdev": 0.0,
+            "samples": [
+              12.368
+            ]
+          },
+          "wall_ms": {
+            "median": 13.089,
+            "min": 13.089,
+            "max": 13.089
+          }
+        }
+      }
+    },
+    "ex14_ml_mlp_adam": {
+      "id": "EX14",
+      "title": "ML — Réseau MLP + Backprop + Adam",
+      "params": "16→48→4 × 120 ép.",
+      "checksum": "510:14999:667:140692",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "510:14999:667:140692",
+          "compute_ms": {
+            "median": 30.131,
+            "min": 30.131,
+            "max": 30.131,
+            "mean": 30.131,
+            "stdev": 0.0,
+            "samples": [
+              30.131
+            ]
+          },
+          "wall_ms": {
+            "median": 30.781,
+            "min": 30.781,
+            "max": 30.781
+          }
+        }
+      }
+    },
+    "ex15_ml_attention": {
+      "id": "EX15",
+      "title": "ML — Transformer Causal Self-Attention",
+      "params": "16×(T=96, d=64, 4H)",
+      "checksum": "1:983011:11235",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "rattle": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 0,
+          "checksum": "1:983011:11235",
+          "compute_ms": {
+            "median": 9.742,
+            "min": 9.742,
+            "max": 9.742,
+            "mean": 9.742,
+            "stdev": 0.0,
+            "samples": [
+              9.742
+            ]
+          },
+          "wall_ms": {
+            "median": 10.829,
+            "min": 10.829,
+            "max": 10.829
+          }
+        }
+      }
+    }
+  }
+}
