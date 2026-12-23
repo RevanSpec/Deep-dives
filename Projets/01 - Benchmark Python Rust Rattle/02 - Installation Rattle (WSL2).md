@@ -3,7 +3,7 @@ type: guide-projet
 projet: LAB-01
 titre: Installation & Bootstrap de Rattle sous WSL2
 date_creation: 2026-12-22
-date_maj: 2026-12-22
+date_maj: 2026-12-23
 tags:
   - cat/documentation
   - lab
@@ -31,7 +31,7 @@ Points techniques vérifiés sur cette machine :
 | **32 GiB RAM** pour le bootstrap (16 GiB pour exécuter) | 31,9 GiB RAM hôte (`memory=24GB` + 6 GiB swap dans `.wslconfig`) | ✅ OK avec `JOBS=4` (ajustable à `swap=12GB` si besoin) |
 | **~15-20 Go disque libre** | **891 Go libres** sur `/` (`ext4`) dans Ubuntu-26.04 | ✅ Large marge |
 | **Binaires précompilés** | Aucune release binaire officielle sur GitHub | ⚠️ Bootstrap depuis les sources requis (~4 à 6 h) |
-| **Dépendances WSL2** | `python 3.14.4`, `gcc 15.2`, `rustup` (`stable 1.100.1` + `nightly-2026-08-15` + `musl`), `bazel 9.3.1`, `~/rattle`, `~/lab` | ✅ Déjà installées dans `Ubuntu-26.04` |
+| **Dépendances WSL2** | `python 3.14.4`, `gcc 15.2`, `rustup` (`stable 1.100.1` + `nightly-2026-08-15` + `musl`), `bazel 9.3.1`, `~/rattle` | ✅ Déjà installées dans `Ubuntu-26.04` |
 
 ---
 
@@ -53,19 +53,19 @@ networkingMode=nat
 
 ## 🚀 Étape 2 — Lancer le bootstrap complet de Rattle en arrière-plan (`tmux`)
 
-L'environnement `Ubuntu-26.04` est **déjà préparé** (`rustup`, `nightly-2026-08-15` + `musl`, `Bazel 9.3.1`, `~/rattle`, lien `~/lab -> /mnt/c/Lab`).
+L'environnement `Ubuntu-26.04` est **déjà préparé** (`rustup`, `nightly-2026-08-15` + `musl`, `Bazel 9.3.1`, `~/rattle`, dépôt monté sous `/mnt/c/Deep-dives`).
 
 Pour lancer les 4 à 6 heures de compilation du compilateur Rattle dans une session `tmux` persistante (`rattle-bootstrap`, qui continue même si le terminal est fermé) :
 
 ```powershell
-wsl -d Ubuntu-26.04 -- bash "/mnt/c/Lab/Projets/01 - Benchmark Python Rust Rattle/Scripts/setup_rattle_wsl.sh" --tmux
+wsl -d Ubuntu-26.04 -- bash "/mnt/c/Deep-dives/Projets/01 - Benchmark Python Rust Rattle/Scripts/setup_rattle_wsl.sh" --tmux
 ```
 
 Commandes utiles pour suivre l'avancement :
 
 ```powershell
 # Tableau de bord visuel en direct (barres de progression Stages 0->5, fichiers écrits, RAM/CPU)
-wsl -d Ubuntu-26.04 -- python3 "/mnt/c/Lab/Projets/01 - Benchmark Python Rust Rattle/Scripts/monitor_rattle.py" --watch
+wsl -d Ubuntu-26.04 -- python3 "/mnt/c/Deep-dives/Projets/01 - Benchmark Python Rust Rattle/Scripts/monitor_rattle.py" --watch
 
 # Suivre la session brute dans tmux (détacher avec Ctrl+B puis D)
 wsl -d Ubuntu-26.04 -- tmux attach -t rattle-bootstrap
@@ -91,17 +91,17 @@ echo hello | bazel run //tests/programs/cat
 Puis lancez le benchmark complet **Python + Rust + Rattle** dans le même environnement Linux x86-64 :
 
 ```bash
-python3 "/mnt/c/Lab/Projets/01 - Benchmark Python Rust Rattle/Scripts/run_benchmarks.py" --rattle-repo ~/rattle
+python3 "/mnt/c/Deep-dives/Projets/01 - Benchmark Python Rust Rattle/Scripts/run_benchmarks.py" --rattle-repo ~/rattle
 ```
 
 ### Modes de compilation Rattle supportés par le runner
 
 Le runner supporte deux modes pour Rattle :
-- **Par défaut (`--rattle-mode unproved-o3`)** : utilise `bazel build` avec `proved = False, o3 = True` sur les cibles `*_fast` (compilation rapide en quelques secondes avec le **même backend optimiseur O3**, idéal pour itérer sur les benchmarks).
+- **Par défaut (`--rattle-mode unproved-o3`)** : utilise `bazel build` avec `proved = False, o3 = True` sur les cibles `*_unproved` (compilation rapide en quelques secondes avec le **même backend optimiseur O3**, idéal pour itérer sur les benchmarks).
 - **Mode formellement prouvé (`--rattle-mode proved-o3`)** : utilise `bazel build` avec `proved = True, o3 = True` sur les cibles vérifiées (prouve la sûreté mémoire jusqu'aux octets x86-64 émis !).
 
 ```bash
 # Exemple en mode formellement vérifié (O3 + preuves AnTT) :
-python3 "/mnt/c/Lab/Projets/01 - Benchmark Python Rust Rattle/Scripts/run_benchmarks.py" \
+python3 "/mnt/c/Deep-dives/Projets/01 - Benchmark Python Rust Rattle/Scripts/run_benchmarks.py" \
   --rattle-repo ~/rattle --rattle-mode proved-o3
 ```

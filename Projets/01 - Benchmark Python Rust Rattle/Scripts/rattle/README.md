@@ -18,12 +18,12 @@ Chaque dossier `ex0X_*/BUILD.bazel` expose deux cibles :
 ## Exemple de lancement manuel sous WSL2
 
 ```bash
-cd "/mnt/c/Lab/Projets/01 - Benchmark Python Rust Rattle/Scripts/rattle"
+cd "/mnt/c/Deep-dives/Projets/01 - Benchmark Python Rust Rattle/Scripts/rattle"
 bazel run --override_module=rattle=$HOME/rattle/rattle //ex01_sieve:ex01_sieve_unproved
 ```
 
 Ou via l'orchestrateur unifié (recommandé) :
 
 ```bash
-python3 "/mnt/c/Lab/Projets/01 - Benchmark Python Rust Rattle/Scripts/run_benchmarks.py" --rattle-repo ~/rattle
+python3 "/mnt/c/Deep-dives/Projets/01 - Benchmark Python Rust Rattle/Scripts/run_benchmarks.py" --rattle-repo ~/rattle
 ```

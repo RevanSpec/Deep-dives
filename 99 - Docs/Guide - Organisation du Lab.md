@@ -1,8 +1,8 @@
 ---
 type: doc-lab
-titre: Guide d'organisation du Lab
+titre: Guide d'organisation du Lab (Deep-dives)
 date_creation: 2026-12-22
-date_maj: 2026-12-22
+date_maj: 2026-12-23
 tags:
   - cat/documentation
   - lab
@@ -18,18 +18,20 @@ tags:
 ## 🗂️ Arborescence du Vault
 
 ```text
-c:\Lab\
-├── 00 - Dashboard Lab.md            # Point d'entrée global (activité, statuts, liens)
+C:\Deep-dives\
+├── README.md                        # Miroir GitHub du Dashboard général
+├── 00 - Dashboard Lab.md            # Point d'entrée global Obsidian (activité, statuts, liens)
 ├── 00 - Projets.base                # Base Obsidian dynamique filtrée par statut
 ├── 90 - Templates/                  # Modèles Obsidian pour nouveaux projets / exercices
 ├── 99 - Docs/                       # Conventions et documentation du vault
 └── Projets/
     ├── 01 - Benchmark Python Rust Rattle/
     │   ├── 00 - Dashboard Projet.md # Dashboard spécifique du projet (type: projet-lab)
-    │   ├── 01 - Exercices.base      # Base Obsidian des scores par exercice
-    │   ├── Exercices/               # Synthèses individuelles (EX01..EX05)
-    │   ├── Resultats/               # Exports JSON bruts des runs
-    │   └── Scripts/                 # Code source reproductible + orchestrateur
+    │   ├── 01 - Exercices.base      # Base Obsidian des scores & Max RSS par exercice
+    │   ├── 02..05 - *.md            # Guide WSL2, Analyse ML, Cartographie, Synthèse Globale
+    │   ├── Exercices/               # Synthèses individuelles (EX01..EX28)
+    │   ├── Resultats/               # Exports JSON bruts des runs (latest_results.json + history/)
+    │   └── Scripts/                 # Code source Python, Python+, Rust, Rattle + orchestrateur
     └── 02 - <Prochain Projet>/
 ```
 

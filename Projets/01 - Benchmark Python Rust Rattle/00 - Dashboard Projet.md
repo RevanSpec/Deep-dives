@@ -183,7 +183,7 @@ xychart-beta
 ### Sous Windows (Python + Rust)
 
 ```powershell
-python "c:\Lab\Projets\01 - Benchmark Python Rust Rattle\Scripts\run_benchmarks.py"
+python "C:\Deep-dives\Projets\01 - Benchmark Python Rust Rattle\Scripts\run_benchmarks.py"
 ```
 
 ### Sous WSL2 Ubuntu-26.04 (Comparatif complet Python + Rust + Rattle)
@@ -192,7 +192,7 @@ python "c:\Lab\Projets\01 - Benchmark Python Rust Rattle\Scripts\run_benchmarks.
 2. Lancer l'orchestrateur depuis WSL2 :
 
 ```bash
-python3 "/mnt/c/Lab/Projets/01 - Benchmark Python Rust Rattle/Scripts/run_benchmarks.py" --rattle-repo ~/rattle
+python3 "/mnt/c/Deep-dives/Projets/01 - Benchmark Python Rust Rattle/Scripts/run_benchmarks.py" --rattle-repo ~/rattle
 ```
 
 Le script met automatiquement à jour :

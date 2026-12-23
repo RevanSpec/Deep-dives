@@ -1,6 +1,6 @@
 ---
 type: dashboard-lab
-titre: Dashboard Général du Lab
+titre: Dashboard Général — Deep-dives (Lab)
 date_creation: 2026-12-22
 date_maj: 2026-12-23
 tags:
@@ -9,10 +9,11 @@ tags:
   - dashboard
 ---
 
-# 🧪 Dashboard Général — Lab
+# 🧪 Dashboard Général — Deep-dives (Lab)
 
-> [!abstract] Objectif du Vault
-> Ce vault Obsidian centralise mes expérimentations techniques, benchmarks, prototypes et comparatifs. Chaque projet vit dans son propre dossier sous `Projets/` avec son dashboard dédié, ses scripts reproductibles et ses synthèses.
+> [!abstract] Objectif du Vault (`Deep-dives`)
+> Ce vault Obsidian / dépôt GitHub (`Deep-dives`) centralise mes expérimentations techniques, benchmarks reproductibles, prototypes et études empiriques. Chaque projet vit dans son propre dossier sous `Projets/` avec son dashboard dédié, ses scripts reproductibles et ses synthèses.
+> *(Miroir GitHub public : [[README|README.md]].)*
 
 ---
 
@@ -28,10 +29,11 @@ tags:
 ## 🚦 Suivi rapide par statut
 
 > [!info] 🔵 En cours
-> - *Aucun projet en cours — prêt pour **LAB-02** !*
+> - **Extension LAB-01 — Variante `Python+` (NumPy / SciPy / Numba)** (`10 %`) : environnement WSL2 prêt, protocole (`Scripts/python_plus/PROTOCOLE.md`) et `EX01` initialisés.
 
 > [!todo] 🟡 À faire
-> - *Aucun projet planifié en attente pour le moment.*
+> - Finaliser les 28 scripts `Python+` pour la campagne à 4 colonnes (`Python pur`, `Python+`, `Rust`, `Rattle`).
+> - **LAB-02** — Calcul sur GPU (`CUDA` / `Triton` / `wgpu`).
 > - Ajouter de nouvelles fiches projets dans `Projets/` à partir de [[90 - Templates/Template - Projet Lab|Template - Projet Lab]] avec `statut: a-faire`.
 
 > [!success] 🟢 Terminés / Traités
@@ -73,6 +75,7 @@ Les couleurs ci-dessous sont configurées dans `.obsidian/graph.json` et appliqu
 
 | Ressource | Rôle |
 |---|---|
+| [[README\|README.md]] | Miroir GitHub du Dashboard général (vue d'ensemble publique du dépôt `Deep-dives`) |
 | [[00 - Projets.base]] | Base de données interactive de tous les projets du Lab |
 | [[99 - Docs/Guide - Organisation du Lab\|Guide - Organisation du Lab]] | Conventions de nommage, statuts, propriétés YAML et workflow |
 | [[90 - Templates/Template - Projet Lab\|Template - Projet Lab]] | Modèle prêt à l'emploi pour démarrer un nouveau projet |
@@ -94,3 +97,4 @@ Les couleurs ci-dessous sont configurées dans `.obsidian/graph.json` et appliqu
 | 2026-12-23 | **LAB-01** | Ajout de la **Série 4 — ML Avancé (`EX16`→`EX20`)** portant le banc à **20 exercices prouvés `proved-o3`** (**60/60 checksums identiques**, score `10 – 10` Rattle vs Rust, `6 – 4` sur le ML) + [[Projets/01 - Benchmark Python Rust Rattle/04 - Cartographie des Secteurs & Angles Morts (20 Exercices)\|Cartographie complète des secteurs & angles morts]] |
 | 2026-12-23 | **Lab & LAB-01** | Allocation des **9 couleurs du Graphe Obsidian** (`.obsidian/graph.json` + tags sémantiques + légende dans les dashboards) + ajout et exécution de la **Série 5 — 8 Angles Morts (`EX21`→`EX28`)** portant le banc à **28 exercices prouvés `proved-o3`** (**504 runs**, **84/84 checksums**, **Rattle `16 – 12` Rust**, `Max RSS` moyen `2,45 Mo` vs `4,15 Mo` vs `16,39 Mo`) |
 | 2026-12-23 | **LAB-01** | Rédaction de la [[Projets/01 - Benchmark Python Rust Rattle/05 - Synthese Globale LAB-01\|Synthèse Globale LAB-01]] consolidant les 5 séries, la mémoire, la latence `P99`, les temps de build et la matrice de décision |
+| 2026-12-23 | **Deep-dives** | Renommage en dépôt GitHub public `Deep-dives` (`C:\Deep-dives`), mise en place du [[README\|README.md]] miroir du Dashboard et mise à jour de tous les chemins internes |

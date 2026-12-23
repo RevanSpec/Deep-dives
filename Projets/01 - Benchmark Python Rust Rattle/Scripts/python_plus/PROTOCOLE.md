@@ -32,7 +32,7 @@ Variante « Python haute performance » des 28 exercices, mesurée comme **4e co
 ## Vérification
 
 ```bash
-python3 "/mnt/c/Lab/Projets/01 - Benchmark Python Rust Rattle/Scripts/python_plus/check_pyplus.py" ex01_sieve ex02_matmul
+python3 "/mnt/c/Deep-dives/Projets/01 - Benchmark Python Rust Rattle/Scripts/python_plus/check_pyplus.py" ex01_sieve ex02_matmul
 ```
 
 Le script lance chaque exercice 3 fois avec le venv et les variables ci-dessus, compare le checksum à la référence et affiche la médiane face à Python pur, Rust et Rattle.

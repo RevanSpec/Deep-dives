@@ -95,7 +95,7 @@ if [[ "$MODE" == "prepare-only" ]]; then
   echo ""
   echo "Environnement Ubuntu pret a 100% !"
   echo "Pour lancer les 4-6h de bootstrap complet en arriere-plan (tmux) :"
-  echo "  bash \"/mnt/c/Lab/Projets/01 - Benchmark Python Rust Rattle/Scripts/setup_rattle_wsl.sh\" --tmux"
+  echo "  bash \"/mnt/c/Deep-dives/Projets/01 - Benchmark Python Rust Rattle/Scripts/setup_rattle_wsl.sh\" --tmux"
   exit 0
 fi
 

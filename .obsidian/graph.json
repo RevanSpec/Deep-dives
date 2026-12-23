@@ -22,7 +22,7 @@
       }
     },
     {
-      "query": "tag:#cat/documentation OR path:\"Scripts/\"",
+      "query": "tag:#cat/documentation OR path:\"Scripts/\" OR path:\"README.md\"",
       "color": {
         "a": 1,
         "rgb": 440020
