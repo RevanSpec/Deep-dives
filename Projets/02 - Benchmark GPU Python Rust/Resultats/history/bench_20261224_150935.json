@@ -1,0 +1,787 @@
+{
+  "metadata": {
+    "date": "2026-12-24",
+    "timestamp": "2026-12-24 15:09:35",
+    "environment": "Linux 7.3.10-200.fc44.x86_64 (x86_64)",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13700H",
+    "gpu": {
+      "name": "NVIDIA RTX A1000 6GB Laptop GPU",
+      "compute_cap": "8.6",
+      "vram_total": "6144 MiB",
+      "driver": "620.85.02",
+      "max_sm_clock": "2100 MHz",
+      "max_mem_clock": "5501 MHz"
+    },
+    "runs": 1,
+    "warmup": 1,
+    "versions": {
+      "pytorch": "PyTorch 2.16.0+cu132",
+      "triton": "Triton 3.9.0",
+      "rust": "1.99.1 (58cf8f9c3 2026-10-13)"
+    },
+    "build_times_s": {
+      "rust_cpu": 0.013,
+      "rust_cuda": 0.019,
+      "rust_wgpu": 18.192
+    }
+  },
+  "exercises": {
+    "ex13_am_launch_overhead": {
+      "id": "EX13",
+      "title": "AM #1 — Kernel Launch Overhead (10 000 Micro-Kernels)",
+      "params": "10 000 lancements × 4 096 f32 (16 KiB)",
+      "checksum": "fp:237.4095:14662.2493:1.98991:3.57909:4.97169",
+      "validation_ok": true,
+      "max_rel_err": 4.522817614874317e-05,
+      "winner_kernel": "Rust CPU",
+      "winner_e2e": "Rust CPU",
+      "best_metric": "475.73 kLaunches/s",
+      "languages": {
+        "rust_cpu": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:237.4095:14662.2493:1.98991:3.57909:4.97169",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 21.0201,
+            "min": 21.0201,
+            "max": 21.0201,
+            "stdev": 0.0,
+            "samples": [
+              21.0201
+            ]
+          },
+          "e2e_ms": {
+            "median": 21.02,
+            "min": 21.02,
+            "max": 21.02
+          },
+          "wall_ms": {
+            "median": 22.81
+          },
+          "vram_mb": 0.0,
+          "metric_name": "kLaunches/s",
+          "metric_val": 475.73,
+          "max_rss_mb": 1.93,
+          "extra_median": {
+            "us_per_launch": 2.102
+          }
+        },
+        "python_torch": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:237.4081:14662.1658:1.98982:3.57898:4.97158",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 24.7882,
+            "min": 24.7882,
+            "max": 24.7882,
+            "stdev": 0.0,
+            "samples": [
+              24.7882
+            ]
+          },
+          "e2e_ms": {
+            "median": 24.96,
+            "min": 24.96,
+            "max": 24.96
+          },
+          "wall_ms": {
+            "median": 1243.87
+          },
+          "vram_mb": 0.06,
+          "metric_name": "kLaunches/s",
+          "metric_val": 403.42,
+          "max_rss_mb": 908.45,
+          "extra_median": {
+            "us_per_launch": 2.479
+          },
+          "telemetry": {
+            "temp_c": 42.6,
+            "sm_mhz": 1297.0,
+            "power_w": 11.8
+          }
+        },
+        "python_triton": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:237.4081:14662.1658:1.98982:3.57898:4.97158",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 75.8207,
+            "min": 75.8207,
+            "max": 75.8207,
+            "stdev": 0.0,
+            "samples": [
+              75.8207
+            ]
+          },
+          "e2e_ms": {
+            "median": 76.111,
+            "min": 76.111,
+            "max": 76.111
+          },
+          "wall_ms": {
+            "median": 1630.75
+          },
+          "vram_mb": 0.06,
+          "metric_name": "kLaunches/s",
+          "metric_val": 131.89,
+          "max_rss_mb": 956.86,
+          "extra_median": {
+            "us_per_launch": 7.582
+          },
+          "telemetry": {
+            "temp_c": 42.8,
+            "sm_mhz": 1297.0,
+            "power_w": 11.9
+          }
+        },
+        "rust_cuda": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:237.4081:14662.1659:1.98982:3.57898:4.97158",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 21.0607,
+            "min": 21.0607,
+            "max": 21.0607,
+            "stdev": 0.0,
+            "samples": [
+              21.0607
+            ]
+          },
+          "e2e_ms": {
+            "median": 21.088,
+            "min": 21.088,
+            "max": 21.088
+          },
+          "wall_ms": {
+            "median": 285.83
+          },
+          "vram_mb": 0.06,
+          "metric_name": "kLaunches/s",
+          "metric_val": 474.82,
+          "max_rss_mb": 257.49,
+          "extra_median": {
+            "us_per_launch": 2.106
+          },
+          "telemetry": {
+            "temp_c": 43.1,
+            "sm_mhz": 1297.0,
+            "power_w": 12.4
+          }
+        },
+        "rust_wgpu": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:237.4081:14662.1659:1.98982:3.57898:4.97158",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 24.9268,
+            "min": 24.9268,
+            "max": 24.9268,
+            "stdev": 0.0,
+            "samples": [
+              24.9268
+            ]
+          },
+          "e2e_ms": {
+            "median": 25.17,
+            "min": 25.17,
+            "max": 25.17
+          },
+          "wall_ms": {
+            "median": 195.76
+          },
+          "vram_mb": 0.06,
+          "metric_name": "kLaunches/s",
+          "metric_val": 401.17,
+          "max_rss_mb": 280.72,
+          "extra_median": {
+            "us_per_launch": 2.493
+          },
+          "telemetry": {
+            "temp_c": 43.2,
+            "sm_mhz": 1297.0,
+            "power_w": 12.6
+          }
+        }
+      }
+    },
+    "ex14_am_pcie_streams": {
+      "id": "EX14",
+      "title": "AM #2 — PCIe Gen4, Pinned Memory & Streams Asynchrones",
+      "params": "64 MiB H2D + 16×sin + 64 MiB D2H · 4 streams",
+      "checksum": "fp:3975.2428:1005686.5216:-1.26628:1.06549:-1.23242",
+      "validation_ok": true,
+      "max_rel_err": 2.728484414390153e-07,
+      "winner_kernel": "Triton",
+      "winner_e2e": "Triton",
+      "best_metric": "20.20 GB/s",
+      "languages": {
+        "rust_cpu": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:3975.2428:1005686.5216:-1.26628:1.06549:-1.23242",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 104.3221,
+            "min": 104.3221,
+            "max": 104.3221,
+            "stdev": 0.0,
+            "samples": [
+              104.3221
+            ]
+          },
+          "e2e_ms": {
+            "median": 104.322,
+            "min": 104.322,
+            "max": 104.322
+          },
+          "wall_ms": {
+            "median": 137.1
+          },
+          "vram_mb": 0.0,
+          "metric_name": "GB/s",
+          "metric_val": 1.287,
+          "max_rss_mb": 129.41
+        },
+        "python_torch": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:3975.2428:1005686.4884:-1.26628:1.06549:-1.23242",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 116.4598,
+            "min": 116.4598,
+            "max": 116.4598,
+            "stdev": 0.0,
+            "samples": [
+              116.4598
+            ]
+          },
+          "e2e_ms": {
+            "median": 116.46,
+            "min": 116.46,
+            "max": 116.46
+          },
+          "wall_ms": {
+            "median": 1748.44
+          },
+          "vram_mb": 24.0,
+          "metric_name": "GB/s",
+          "metric_val": 1.152,
+          "max_rss_mb": 1245.49,
+          "extra_median": {
+            "sync_pageable_ms": 141.812,
+            "pipelined_ms": 116.46,
+            "overlap_gain_x": 1.22
+          },
+          "telemetry": {
+            "temp_c": 45.2,
+            "sm_mhz": 1762.0,
+            "power_w": 20.5
+          }
+        },
+        "python_triton": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:3975.2428:1005686.4136:-1.26628:1.06549:-1.23242",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 6.6433,
+            "min": 6.6433,
+            "max": 6.6433,
+            "stdev": 0.0,
+            "samples": [
+              6.6433
+            ]
+          },
+          "e2e_ms": {
+            "median": 6.643,
+            "min": 6.643,
+            "max": 6.643
+          },
+          "wall_ms": {
+            "median": 1822.55
+          },
+          "vram_mb": 32.0,
+          "metric_name": "GB/s",
+          "metric_val": 20.204,
+          "max_rss_mb": 1288.66,
+          "extra_median": {
+            "sync_pageable_ms": 31.713,
+            "pipelined_ms": 6.643,
+            "overlap_gain_x": 4.77
+          },
+          "telemetry": {
+            "temp_c": 44.5,
+            "sm_mhz": 1297.0,
+            "power_w": 12.2
+          }
+        },
+        "rust_cuda": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:3975.2428:1005686.2472:-1.26628:1.06549:-1.23242",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 6.7016,
+            "min": 6.7016,
+            "max": 6.7016,
+            "stdev": 0.0,
+            "samples": [
+              6.7016
+            ]
+          },
+          "e2e_ms": {
+            "median": 6.702,
+            "min": 6.702,
+            "max": 6.702
+          },
+          "wall_ms": {
+            "median": 396.66
+          },
+          "vram_mb": 32.0,
+          "metric_name": "GB/s",
+          "metric_val": 20.028,
+          "max_rss_mb": 513.8,
+          "extra_median": {
+            "sync_pageable_ms": 30.973,
+            "pipelined_ms": 6.702,
+            "overlap_gain_x": 4.62
+          },
+          "telemetry": {
+            "temp_c": 44.7,
+            "sm_mhz": 1297.0,
+            "power_w": 12.9
+          }
+        },
+        "rust_wgpu": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:3975.2427:1005686.3077:-1.26628:1.06549:-1.23242",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 31.8557,
+            "min": 31.8557,
+            "max": 31.8557,
+            "stdev": 0.0,
+            "samples": [
+              31.8557
+            ]
+          },
+          "e2e_ms": {
+            "median": 31.856,
+            "min": 31.856,
+            "max": 31.856
+          },
+          "wall_ms": {
+            "median": 286.9
+          },
+          "vram_mb": 32.0,
+          "metric_name": "GB/s",
+          "metric_val": 4.213,
+          "max_rss_mb": 650.14,
+          "extra_median": {
+            "sync_pageable_ms": 24.207,
+            "pipelined_ms": 31.856,
+            "overlap_gain_x": 0.76
+          },
+          "telemetry": {
+            "temp_c": 45.0,
+            "sm_mhz": 1297.0,
+            "power_w": 13.2
+          }
+        }
+      }
+    },
+    "ex15_am_vram_pressure_p99": {
+      "id": "EX15",
+      "title": "AM #3 — Pression VRAM (6 GiB), Fragmentation & P99",
+      "params": "2.0 GiB résident + 120 cycles 8–128 MiB · P50/P99",
+      "checksum": "fp:98.4750:24740.0454:0.31400:0.50200:0.40500",
+      "validation_ok": true,
+      "max_rel_err": 0.0,
+      "winner_kernel": "Triton",
+      "winner_e2e": "Triton",
+      "best_metric": "2050.57 ops/s",
+      "languages": {
+        "rust_cpu": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:98.4750:24740.0454:0.31400:0.50200:0.40500",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 629.7697,
+            "min": 629.7697,
+            "max": 629.7697,
+            "stdev": 0.0,
+            "samples": [
+              629.7697
+            ]
+          },
+          "e2e_ms": {
+            "median": 629.77,
+            "min": 629.77,
+            "max": 629.77
+          },
+          "wall_ms": {
+            "median": 666.65
+          },
+          "vram_mb": 0.0,
+          "metric_name": "ops/s",
+          "metric_val": 190.55,
+          "max_rss_mb": 785.13,
+          "extra_median": {
+            "p50_ms": 4.324,
+            "p99_ms": 9.2,
+            "max_ms": 12.099
+          }
+        },
+        "python_torch": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:98.4750:24740.0454:0.31400:0.50200:0.40500",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 766.5735,
+            "min": 766.5735,
+            "max": 766.5735,
+            "stdev": 0.0,
+            "samples": [
+              766.5735
+            ]
+          },
+          "e2e_ms": {
+            "median": 766.875,
+            "min": 766.875,
+            "max": 766.875
+          },
+          "wall_ms": {
+            "median": 2042.77
+          },
+          "vram_mb": 3192.0,
+          "metric_name": "ops/s",
+          "metric_val": 156.54,
+          "max_rss_mb": 1026.71,
+          "extra_median": {
+            "p50_ms": 5.727,
+            "p99_ms": 15.374,
+            "max_ms": 22.331
+          },
+          "telemetry": {
+            "temp_c": 47.5,
+            "sm_mhz": 1755.0,
+            "power_w": 29.5
+          }
+        },
+        "python_triton": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:98.4750:24740.0454:0.31400:0.50200:0.40500",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 58.5203,
+            "min": 58.5203,
+            "max": 58.5203,
+            "stdev": 0.0,
+            "samples": [
+              58.5203
+            ]
+          },
+          "e2e_ms": {
+            "median": 58.733,
+            "min": 58.733,
+            "max": 58.733
+          },
+          "wall_ms": {
+            "median": 1669.28
+          },
+          "vram_mb": 2768.0,
+          "metric_name": "ops/s",
+          "metric_val": 2050.57,
+          "max_rss_mb": 968.58,
+          "extra_median": {
+            "p50_ms": 0.404,
+            "p99_ms": 1.17,
+            "max_ms": 1.19
+          },
+          "telemetry": {
+            "temp_c": 46.3,
+            "sm_mhz": 1297.0,
+            "power_w": 13.0
+          }
+        },
+        "rust_cuda": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:98.4750:24740.0454:0.31400:0.50200:0.40500",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 108.6959,
+            "min": 108.6959,
+            "max": 108.6959,
+            "stdev": 0.0,
+            "samples": [
+              108.6959
+            ]
+          },
+          "e2e_ms": {
+            "median": 108.761,
+            "min": 108.761,
+            "max": 108.761
+          },
+          "wall_ms": {
+            "median": 434.4
+          },
+          "vram_mb": 2768.0,
+          "metric_name": "ops/s",
+          "metric_val": 1104.0,
+          "max_rss_mb": 257.73,
+          "extra_median": {
+            "p50_ms": 0.619,
+            "p99_ms": 3.464,
+            "max_ms": 3.793
+          },
+          "telemetry": {
+            "temp_c": 47.7,
+            "sm_mhz": 1755.0,
+            "power_w": 19.3
+          }
+        },
+        "rust_wgpu": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:98.4750:24740.0454:0.31400:0.50200:0.40500",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 175.9145,
+            "min": 175.9145,
+            "max": 175.9145,
+            "stdev": 0.0,
+            "samples": [
+              175.9145
+            ]
+          },
+          "e2e_ms": {
+            "median": 176.108,
+            "min": 176.108,
+            "max": 176.108
+          },
+          "wall_ms": {
+            "median": 387.69
+          },
+          "vram_mb": 2768.0,
+          "metric_name": "ops/s",
+          "metric_val": 682.15,
+          "max_rss_mb": 261.43,
+          "extra_median": {
+            "p50_ms": 0.958,
+            "p99_ms": 5.31,
+            "max_ms": 5.607
+          },
+          "telemetry": {
+            "temp_c": 48.8,
+            "sm_mhz": 1755.0,
+            "power_w": 23.2
+          }
+        }
+      }
+    },
+    "ex16_am_multi_gpu_portability": {
+      "id": "EX16",
+      "title": "AM #4 — Portabilité Multi-GPU (RTX A1000 vs Intel UHD)",
+      "params": "4096×2048 3 passes (Blur H/V + ACES) · Dual-GPU",
+      "checksum": "fp:2780.5439:8053236.1338:0.91061:0.95249:0.95079",
+      "validation_ok": true,
+      "max_rel_err": 3.596418662820762e-08,
+      "winner_kernel": "Rust CUDA",
+      "winner_e2e": "Rust CPU",
+      "best_metric": "124.09 GB/s",
+      "languages": {
+        "rust_cpu": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:2780.5439:8053236.1338:0.91061:0.95249:0.95079",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 11.82,
+            "min": 11.82,
+            "max": 11.82,
+            "stdev": 0.0,
+            "samples": [
+              11.82
+            ]
+          },
+          "e2e_ms": {
+            "median": 11.82,
+            "min": 11.82,
+            "max": 11.82
+          },
+          "wall_ms": {
+            "median": 32.92
+          },
+          "vram_mb": 0.0,
+          "metric_name": "GB/s",
+          "metric_val": 17.033,
+          "max_rss_mb": 128.85
+        },
+        "python_torch": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:2780.5439:8053236.1334:0.91061:0.95249:0.95079",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 9.3086,
+            "min": 9.3086,
+            "max": 9.3086,
+            "stdev": 0.0,
+            "samples": [
+              9.3086
+            ]
+          },
+          "e2e_ms": {
+            "median": 23.072,
+            "min": 23.072,
+            "max": 23.072
+          },
+          "wall_ms": {
+            "median": 1378.73
+          },
+          "vram_mb": 224.0,
+          "metric_name": "GB/s",
+          "metric_val": 21.628,
+          "max_rss_mb": 1166.78,
+          "telemetry": {
+            "temp_c": 46.6,
+            "sm_mhz": 1297.0,
+            "power_w": 12.4
+          }
+        },
+        "python_triton": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:2780.5439:8053236.1686:0.91061:0.95249:0.95079",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 1.692,
+            "min": 1.692,
+            "max": 1.692,
+            "stdev": 0.0,
+            "samples": [
+              1.692
+            ]
+          },
+          "e2e_ms": {
+            "median": 16.907,
+            "min": 16.907,
+            "max": 16.907
+          },
+          "wall_ms": {
+            "median": 1706.36
+          },
+          "vram_mb": 96.0,
+          "metric_name": "GB/s",
+          "metric_val": 118.99,
+          "max_rss_mb": 965.29,
+          "telemetry": {
+            "temp_c": 46.2,
+            "sm_mhz": 1297.0,
+            "power_w": 12.2
+          }
+        },
+        "rust_cuda": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:2780.5439:8053236.2140:0.91061:0.95249:0.95079",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 1.6225,
+            "min": 1.6225,
+            "max": 1.6225,
+            "stdev": 0.0,
+            "samples": [
+              1.6225
+            ]
+          },
+          "e2e_ms": {
+            "median": 17.133,
+            "min": 17.133,
+            "max": 17.133
+          },
+          "wall_ms": {
+            "median": 311.59
+          },
+          "vram_mb": 96.0,
+          "metric_name": "GB/s",
+          "metric_val": 124.087,
+          "max_rss_mb": 321.71,
+          "telemetry": {
+            "temp_c": 46.4,
+            "sm_mhz": 1297.0,
+            "power_w": 12.7
+          }
+        },
+        "rust_wgpu": {
+          "status": "ok",
+          "runs": 1,
+          "warmup": 1,
+          "checksum": "fp:2780.5440:8053236.3277:0.91061:0.95249:0.95079",
+          "deterministic": true,
+          "kernel_ms": {
+            "median": 1.6253,
+            "min": 1.6253,
+            "max": 1.6253,
+            "stdev": 0.0,
+            "samples": [
+              1.6253
+            ]
+          },
+          "e2e_ms": {
+            "median": 19.052,
+            "min": 19.052,
+            "max": 19.052
+          },
+          "wall_ms": {
+            "median": 353.9
+          },
+          "vram_mb": 96.0,
+          "metric_name": "GB/s",
+          "metric_val": 123.872,
+          "max_rss_mb": 358.68,
+          "extra_median": {
+            "igpu_kernel_ms": 16.337,
+            "igpu_e2e_ms": 35.803,
+            "dgpu_vs_igpu_x": 10.05
+          },
+          "telemetry": {
+            "temp_c": 46.3,
+            "sm_mhz": 1297.0,
+            "power_w": 12.8
+          }
+        }
+      }
+    }
+  }
+}

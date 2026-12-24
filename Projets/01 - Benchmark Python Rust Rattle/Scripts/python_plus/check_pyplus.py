@@ -43,6 +43,8 @@ def main() -> int:
         if str(runs) in args:
             args.remove(str(runs))
     ref = json.loads(RESULTS.read_text(encoding="utf-8"))["exercises"]
+    if not args or "--all" in sys.argv:
+        args = list(ref.keys())
     all_ok = True
     for key in args:
         script = HERE / f"{key}.py"

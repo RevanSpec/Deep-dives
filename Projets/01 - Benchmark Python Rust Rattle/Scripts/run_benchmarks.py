@@ -395,6 +395,61 @@ def detect_rattle_repo(user_arg: str | None) -> Path | None:
     return None
 
 
+def pyplus_env() -> dict[str, str]:
+    cache_dir = Path.home() / ".cache" / "lab01_numba"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env.update(
+        {
+            "OPENBLAS_NUM_THREADS": "1",
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1",
+            "NUMBA_NUM_THREADS": "8",
+            "NUMBA_CACHE_DIR": str(cache_dir),
+        }
+    )
+    return env
+
+
+def get_pyplus_version(py_exe: Path) -> str | None:
+    try:
+        out = subprocess.check_output(
+            [
+                str(py_exe),
+                "-c",
+                "import numpy, scipy, numba; print(f'NumPy {numpy.__version__} · SciPy {scipy.__version__} · Numba {numba.__version__}')",
+            ],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            env=pyplus_env(),
+        ).strip()
+        return out.splitlines()[0].strip() if out else None
+    except Exception:
+        return None
+
+
+def detect_pyplus_python(user_arg: str | None) -> tuple[Path | None, str | None]:
+    candidates: list[Path] = []
+    if user_arg:
+        candidates.append(Path(user_arg).expanduser())
+    env_py = os.environ.get("LAB01_PYPLUS_PYTHON")
+    if env_py:
+        candidates.append(Path(env_py).expanduser())
+    candidates.extend(
+        [
+            Path.home() / ".venvs" / "lab01_pyplus" / "bin" / "python",
+            Path.home() / ".venvs" / "lab01_pyplus" / "Scripts" / "python.exe",
+            Path(sys.executable),
+        ]
+    )
+    for cand in candidates:
+        if cand.is_file():
+            ver = get_pyplus_version(cand)
+            if ver:
+                return cand, ver
+    return None, None
+
+
 def ensure_linux_user_paths() -> None:
     if platform.system() != "Linux":
         return
@@ -496,7 +551,7 @@ def build_rattle(
     return True, elapsed, bin_paths, "OK"
 
 
-def run_single(cmd: list[str]) -> tuple[float, float, str, float | None, dict[str, float]]:
+def run_single(cmd: list[str], env: dict[str, str] | None = None) -> tuple[float, float, str, float | None, dict[str, float]]:
     t0 = time.perf_counter_ns()
     max_rss_mb: float | None = None
     if platform.system() == "Linux" and Path("/usr/bin/time").is_file():
@@ -505,6 +560,7 @@ def run_single(cmd: list[str]) -> tuple[float, float, str, float | None, dict[st
             capture_output=True,
             text=True,
             check=True,
+            env=env,
         )
         wall_ms = (time.perf_counter_ns() - t0) / 1_000_000.0
         stdout = proc_res.stdout
@@ -513,7 +569,7 @@ def run_single(cmd: list[str]) -> tuple[float, float, str, float | None, dict[st
         if rm:
             max_rss_mb = int(rm.group(1)) / 1024.0
     else:
-        proc_res = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        proc_res = subprocess.run(cmd, capture_output=True, text=True, check=True, env=env)
         wall_ms = (time.perf_counter_ns() - t0) / 1_000_000.0
         stdout = proc_res.stdout
         stderr = proc_res.stderr
@@ -537,9 +593,9 @@ def run_single(cmd: list[str]) -> tuple[float, float, str, float | None, dict[st
     return compute_ms, wall_ms, checksum, max_rss_mb, extra
 
 
-def benchmark_cmd(cmd: list[str], warmup: int, runs: int) -> dict[str, Any]:
+def benchmark_cmd(cmd: list[str], warmup: int, runs: int, env: dict[str, str] | None = None) -> dict[str, Any]:
     for _ in range(warmup):
-        run_single(cmd)
+        run_single(cmd, env=env)
 
     compute_samples: list[float] = []
     wall_samples: list[float] = []
@@ -548,7 +604,7 @@ def benchmark_cmd(cmd: list[str], warmup: int, runs: int) -> dict[str, Any]:
     checksums: set[str] = set()
 
     for _ in range(runs):
-        c_ms, w_ms, chk, rss_mb, extra = run_single(cmd)
+        c_ms, w_ms, chk, rss_mb, extra = run_single(cmd, env=env)
         compute_samples.append(c_ms)
         wall_samples.append(w_ms)
         if rss_mb is not None:
@@ -662,7 +718,12 @@ def replace_block(text: str, start_marker: str, end_marker: str, new_body: str) 
 def build_exercise_table(ex_res: dict[str, Any], meta: dict[str, Any]) -> str:
     langs = ex_res["languages"]
     py_med = langs.get("python", {}).get("compute_ms", {}).get("median")
-    has_rss = any("max_rss_mb" in langs.get(l, {}) for l in ("python", "rust", "rattle"))
+    lang_order = (
+        ("python", "python_plus", "rust", "rattle")
+        if "python_plus" in langs
+        else ("python", "rust", "rattle")
+    )
+    has_rss = any("max_rss_mb" in langs.get(l, {}) for l in lang_order)
     if has_rss:
         rows = [
             "| Langage | Statut | Médiane calcul (ms) | Min (ms) | Max (ms) | Écart-type (ms) | Max RSS (Mo) | Gain vs Python |",
@@ -675,10 +736,12 @@ def build_exercise_table(ex_res: dict[str, Any], meta: dict[str, Any]) -> str:
         ]
     labels = {
         "python": f"Python (`{meta['versions'].get('python', 'N/A')}`)",
+        "python_plus": f"Python+ (`{meta['versions'].get('python_plus', 'N/A')}`)",
         "rust": f"Rust (`{meta['versions'].get('rust', 'N/A')}`, `-O3 LTO`)",
         "rattle": f"Rattle (`{meta['versions'].get('rattle', 'non installé')}`)",
     }
-    for lang in ("python", "rust", "rattle"):
+    display_names = {"python": "Python", "python_plus": "Python+", "rust": "Rust", "rattle": "Rattle"}
+    for lang in lang_order:
         info = langs.get(lang, {})
         if info.get("status") == "ok":
             c = info["compute_ms"]
@@ -693,17 +756,17 @@ def build_exercise_table(ex_res: dict[str, Any], meta: dict[str, Any]) -> str:
             rows.append(f"| {labels[lang]} | ⏳ En attente | — | — | — | — | — | *{reason}* |")
 
     extra_lines: list[str] = []
-    if any("extra_median" in langs.get(l, {}) for l in ("python", "rust", "rattle")):
+    if any("extra_median" in langs.get(l, {}) for l in lang_order):
         extra_lines.append("")
         extra_lines.append("| Langage | P50 (µs) | P95 (µs) | P99 (µs) | Max (µs) | Max RSS (Mo) |")
         extra_lines.append("|---|---:|---:|---:|---:|---:|")
-        for lang in ("python", "rust", "rattle"):
+        for lang in lang_order:
             info = langs.get(lang, {})
             em = info.get("extra_median")
             if em:
                 rss = f"{info.get('max_rss_mb', 0.0):.2f}" if "max_rss_mb" in info else "—"
                 extra_lines.append(
-                    f"| **{lang.capitalize()}** | {em.get('p50_us', 0.0):.2f} | {em.get('p95_us', 0.0):.2f} | **{em.get('p99_us', 0.0):.2f}** | {em.get('max_us', 0.0):.2f} | {rss} |"
+                    f"| **{display_names[lang]}** | {em.get('p50_us', 0.0):.2f} | {em.get('p95_us', 0.0):.2f} | **{em.get('p99_us', 0.0):.2f}** | {em.get('max_us', 0.0):.2f} | {rss} |"
                 )
 
     chk_badge = "✅ Checksums strictement identiques" if ex_res["checksum_valid"] else "❌ Divergence de checksum détectée !"
@@ -719,15 +782,30 @@ def build_exercise_table(ex_res: dict[str, Any], meta: dict[str, Any]) -> str:
 def build_exercise_analysis(ex_cfg: dict[str, str], ex_res: dict[str, Any]) -> str:
     langs = ex_res["languages"]
     py = langs.get("python", {}).get("compute_ms", {}).get("median")
+    pp = langs.get("python_plus", {}).get("compute_ms", {}).get("median")
     rs = langs.get("rust", {}).get("compute_ms", {}).get("median")
     rt = langs.get("rattle", {}).get("compute_ms", {}).get("median")
 
     lines: list[str] = []
+    if py is not None and pp is not None and pp > 0:
+        ratio = py / pp
+        lines.append(
+            f"- **Python pur vs Python+ (NumPy/SciPy/Numba)** : Python+ exécute **{ex_cfg['title']}** en **{fmt_ms(pp)} ms** contre **{fmt_ms(py)} ms** pour Python pur — soit un gain de **{ratio:.1f}×**."
+        )
     if py is not None and rs is not None and rs > 0:
         ratio = py / rs
         lines.append(
             f"- **Python vs Rust (`-O3`)** : Rust exécute **{ex_cfg['title']}** en **{fmt_ms(rs)} ms** contre **{fmt_ms(py)} ms** pour Python — soit un facteur d'accélération de **{ratio:.1f}×** en temps de calcul pur."
         )
+    if pp is not None and rs is not None and pp > 0 and rs > 0:
+        if pp < rs:
+            lines.append(
+                f"- **Python+ vs Rust (`-O3`)** : Python+ devance Rust de **{rs / pp:.2f}×** ({fmt_ms(pp)} ms vs {fmt_ms(rs)} ms)."
+            )
+        else:
+            lines.append(
+                f"- **Python+ vs Rust (`-O3`)** : Rust devance Python+ de **{pp / rs:.2f}×** ({fmt_ms(rs)} ms vs {fmt_ms(pp)} ms)."
+            )
     if py is not None and rt is not None and rt > 0:
         ratio = py / rt
         lines.append(
@@ -744,7 +822,7 @@ def build_exercise_analysis(ex_cfg: dict[str, str], ex_res: dict[str, Any]) -> s
             )
     else:
         lines.append(
-            "- **Rust vs Rattle** : ⏳ En attente du bootstrap Rattle sous WSL2 Ubuntu-26.04 ([[02 - Installation Rattle (WSL2)|voir guide]]). Une fois compilé, relancer `run_benchmarks.py` sous WSL2 pour obtenir la comparaison native Linux x86-64 des 3 langages."
+            "- **Rust vs Rattle** : ⏳ En attente du bootstrap Rattle sous WSL2 Ubuntu-26.04 ([[02 - Installation Rattle (WSL2)|voir guide]]). Une fois compilé, relancer `run_benchmarks.py` sous WSL2 pour obtenir la comparaison native Linux x86-64 des 4 colonnes."
         )
 
     specific_notes = {
@@ -786,9 +864,17 @@ def build_dashboard_block(results: dict[str, Any]) -> str:
     meta = results["metadata"]
     ex_map = results["exercises"]
 
+    has_pyplus = any(
+        ex_map[k]["languages"].get("python_plus", {}).get("status") == "ok"
+        for k in ex_map
+    )
+
+    py_pyplus_ratios: list[float] = []
     py_rust_ratios: list[float] = []
     py_rattle_ratios: list[float] = []
     rust_rattle_ratios: list[float] = []
+    rust_pyplus_ratios: list[float] = []
+    rattle_pyplus_ratios: list[float] = []
     s1_rt_rs: list[float] = []
     s2_rt_rs: list[float] = []
     s3_rt_rs: list[float] = []
@@ -797,12 +883,19 @@ def build_dashboard_block(results: dict[str, Any]) -> str:
     all_chk_ok = True
     rattle_measured = 0
 
-    rows = [
-        "| ID | Série | Exercice | Paramètres | Python (ms) | Rust (ms) | Rattle (ms) | Rust vs Py | Rattle vs Py | Rattle vs Rust | Plus rapide | Checksum |",
-        "|---|---|---|---|---:|---:|---:|---:|---:|---:|---|---|",
-    ]
+    if has_pyplus:
+        rows = [
+            "| ID | Série | Exercice | Paramètres | Python (ms) | Python+ (ms) | Rust (ms) | Rattle (ms) | Py+ vs Py | Rust vs Py+ | Rattle vs Rust | Plus rapide | Checksum |",
+            "|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|",
+        ]
+    else:
+        rows = [
+            "| ID | Série | Exercice | Paramètres | Python (ms) | Rust (ms) | Rattle (ms) | Rust vs Py | Rattle vs Py | Rattle vs Rust | Plus rapide | Checksum |",
+            "|---|---|---|---|---:|---:|---:|---:|---:|---:|---|---|",
+        ]
 
     chart_labels: list[str] = []
+    chart_pyplus_speedups: list[float] = []
     chart_rust_speedups: list[float] = []
     chart_rattle_speedups: list[float] = []
 
@@ -813,16 +906,23 @@ def build_dashboard_block(results: dict[str, Any]) -> str:
         r = ex_map[k]
         langs = r["languages"]
         py = langs.get("python", {}).get("compute_ms", {}).get("median")
+        pp = langs.get("python_plus", {}).get("compute_ms", {}).get("median")
         rs = langs.get("rust", {}).get("compute_ms", {}).get("median")
         rt = langs.get("rattle", {}).get("compute_ms", {}).get("median")
 
         if not r["checksum_valid"]:
             all_chk_ok = False
+        if py and pp and pp > 0:
+            py_pyplus_ratios.append(py / pp)
         if py and rs and rs > 0:
             py_rust_ratios.append(py / rs)
         if py and rt and rt > 0:
             py_rattle_ratios.append(py / rt)
             rattle_measured += 1
+        if pp and rs and rs > 0:
+            rust_pyplus_ratios.append(pp / rs)
+        if pp and rt and rt > 0:
+            rattle_pyplus_ratios.append(pp / rt)
         if rs and rt and rt > 0:
             rust_rattle_ratios.append(rs / rt)
             if ex["serie"].startswith("Série 1"):
@@ -848,12 +948,19 @@ def build_dashboard_block(results: dict[str, Any]) -> str:
             serie_short = "S4 ML+"
         else:
             serie_short = "S5 Angles Morts"
-        rows.append(
-            f"| **{ex['id']}** | {serie_short} | {ex['wiki_link']} | `{ex['params']}` | {fmt_ms(py)} | {fmt_ms(rs)} | {fmt_ms(rt)} | "
-            f"{fmt_speedup(py, rs)} | {fmt_speedup(py, rt)} | {fmt_speedup(rs, rt)} | **{winner}** | {chk_icon} |"
-        )
+        if has_pyplus:
+            rows.append(
+                f"| **{ex['id']}** | {serie_short} | {ex['wiki_link']} | `{ex['params']}` | {fmt_ms(py)} | {fmt_ms(pp)} | {fmt_ms(rs)} | {fmt_ms(rt)} | "
+                f"{fmt_speedup(py, pp)} | {fmt_speedup(pp, rs)} | {fmt_speedup(rs, rt)} | **{winner}** | {chk_icon} |"
+            )
+        else:
+            rows.append(
+                f"| **{ex['id']}** | {serie_short} | {ex['wiki_link']} | `{ex['params']}` | {fmt_ms(py)} | {fmt_ms(rs)} | {fmt_ms(rt)} | "
+                f"{fmt_speedup(py, rs)} | {fmt_speedup(py, rt)} | {fmt_speedup(rs, rt)} | **{winner}** | {chk_icon} |"
+            )
 
         chart_labels.append(f'"{ex["short"]}"')
+        chart_pyplus_speedups.append(round(py / pp, 1) if (py and pp and pp > 0) else 0.0)
         chart_rust_speedups.append(round(py / rs, 1) if (py and rs and rs > 0) else 0.0)
         chart_rattle_speedups.append(round(py / rt, 1) if (py and rt and rt > 0) else 0.0)
 
@@ -865,21 +972,31 @@ def build_dashboard_block(results: dict[str, Any]) -> str:
             prod *= v
         return prod ** (1.0 / len(vals))
 
+    gm_pp_py = geom_mean(py_pyplus_ratios)
     gm_rs_py = geom_mean(py_rust_ratios)
     gm_rt_py = geom_mean(py_rattle_ratios)
     gm_rt_rs = geom_mean(rust_rattle_ratios)
+    gm_rs_pp = geom_mean(rust_pyplus_ratios)
+    gm_rt_pp = geom_mean(rattle_pyplus_ratios)
 
+    pp_ver_txt = f" · Python+ `{meta['versions'].get('python_plus')}`" if has_pyplus else ""
     kpi_lines = [
         f"> [!summary] Synthèse globale — Run du `{meta['timestamp']}`",
         f"> - **Environnement** : `{meta['environment']}` (`{meta['cpu']}`)",
-        f"> - **Versions** : Python `{meta['versions'].get('python', 'N/A')}` · Rust `{meta['versions'].get('rust', 'N/A')}` · Rattle `{meta['versions'].get('rattle', 'en attente WSL2')}`",
+        f"> - **Versions** : Python `{meta['versions'].get('python', 'N/A')}`{pp_ver_txt} · Rust `{meta['versions'].get('rust', 'N/A')}` · Rattle `{meta['versions'].get('rattle', 'en attente WSL2')}`",
         f"> - **Protocole** : `{meta['runs']}` runs mesurés + `{meta['warmup']}` warmup (score = médiane temps de calcul pur)",
         f"> - **Validation checksums** : {'✅ 100 % identiques sur tous les exercices' if all_chk_ok else '❌ Divergence détectée'}",
     ]
+    if gm_pp_py is not None:
+        kpi_lines.append(f"> - **Accélération moyenne (moyenne géométrique) Python+ vs Python pur** : **{gm_pp_py:.1f}×**")
     if gm_rs_py is not None:
         kpi_lines.append(f"> - **Accélération moyenne (moyenne géométrique) Rust vs Python** : **{gm_rs_py:.1f}×**")
     if gm_rt_py is not None:
         kpi_lines.append(f"> - **Accélération moyenne (moyenne géométrique) Rattle vs Python** : **{gm_rt_py:.1f}×**")
+    if gm_rs_pp is not None:
+        kpi_lines.append(f"> - **Ratio moyen Rust vs Python+** : **{gm_rs_pp:.2f}×**")
+    if gm_rt_pp is not None:
+        kpi_lines.append(f"> - **Ratio moyen Rattle vs Python+** : **{gm_rt_pp:.2f}×**")
     if gm_rt_rs is not None:
         s1_txt = f" · S1 = **{geom_mean(s1_rt_rs):.2f}×**" if s1_rt_rs else ""
         s2_txt = f" · S2 = **{geom_mean(s2_rt_rs):.2f}×**" if s2_rt_rs else ""
@@ -891,7 +1008,10 @@ def build_dashboard_block(results: dict[str, Any]) -> str:
         kpi_lines.append("> - **Rattle** : ⏳ *Colonne prête — exécuter le runner dans WSL2 après bootstrap ([[02 - Installation Rattle (WSL2)|Guide WSL2]]).*")
 
     # Mermaid xychart-beta for speedup vs Python
-    max_y = max([10.0, *chart_rust_speedups, *chart_rattle_speedups])
+    all_chart_vals = [10.0, *chart_rust_speedups, *chart_rattle_speedups]
+    if has_pyplus:
+        all_chart_vals.extend(chart_pyplus_speedups)
+    max_y = max(all_chart_vals)
     y_ceil = int(((max_y * 1.15) // 10 + 1) * 10)
     mermaid_lines = [
         "### 📈 Facteur d'accélération vs Python (plus haut = plus rapide)",
@@ -903,7 +1023,16 @@ def build_dashboard_block(results: dict[str, Any]) -> str:
         f'    y-axis "Facteur (× plus rapide que Python)" 0 --> {y_ceil}',
         f"    bar [{', '.join(str(x) for x in chart_rust_speedups)}]",
     ]
-    if rattle_measured > 0:
+    if has_pyplus and rattle_measured > 0:
+        mermaid_lines.append(f"    line [{', '.join(str(x) for x in chart_rattle_speedups)}]")
+        mermaid_lines.append(f"    line [{', '.join(str(x) for x in chart_pyplus_speedups)}]")
+        mermaid_lines.append("```")
+        mermaid_lines.append("*Barres = Rust (`-O3`) vs Python · 1ʳᵉ courbe = Rattle (`-O3`) vs Python · 2ᵉ courbe = Python+ vs Python.*")
+    elif has_pyplus:
+        mermaid_lines.append(f"    line [{', '.join(str(x) for x in chart_pyplus_speedups)}]")
+        mermaid_lines.append("```")
+        mermaid_lines.append("*Barres = Rust (`-O3`) vs Python · Courbe = Python+ (NumPy/SciPy/Numba) vs Python.*")
+    elif rattle_measured > 0:
         mermaid_lines.append(f"    line [{', '.join(str(x) for x in chart_rattle_speedups)}]")
         mermaid_lines.append("```")
         mermaid_lines.append("*Barres = Rust (`-O3`) vs Python · Courbe = Rattle (`-O3`) vs Python.*")
@@ -918,7 +1047,7 @@ def update_markdown_files(project_dir: Path, results: dict[str, Any]) -> None:
     meta = results["metadata"]
     ex_map = results["exercises"]
 
-    all_three_complete = True
+    all_complete = True
 
     for ex in EXERCISES:
         k = ex["key"]
@@ -927,22 +1056,25 @@ def update_markdown_files(project_dir: Path, results: dict[str, Any]) -> None:
         r = ex_map[k]
         langs = r["languages"]
         py_info = langs.get("python", {})
+        pp_info = langs.get("python_plus", {})
         rs_info = langs.get("rust", {})
         rt_info = langs.get("rattle", {})
 
         py_med = py_info.get("compute_ms", {}).get("median")
+        pp_med = pp_info.get("compute_ms", {}).get("median")
         rs_med = rs_info.get("compute_ms", {}).get("median")
         rt_med = rt_info.get("compute_ms", {}).get("median")
 
         py_min = py_info.get("compute_ms", {}).get("min")
+        pp_min = pp_info.get("compute_ms", {}).get("min")
         rs_min = rs_info.get("compute_ms", {}).get("min")
         rt_min = rt_info.get("compute_ms", {}).get("min")
 
         statut = "complet" if (py_med is not None and rs_med is not None and rt_med is not None) else "partiel-py-rust"
         if statut != "complet":
-            all_three_complete = False
+            all_complete = False
 
-        fm_updates = {
+        fm_updates: dict[str, Any] = {
             "serie": ex["serie"],
             "statut": statut,
             "python_ms": py_med,
@@ -963,6 +1095,17 @@ def update_markdown_files(project_dir: Path, results: dict[str, Any]) -> None:
             "environnement": meta["environment"],
             "date_mesure": meta["date"],
         }
+        if pp_med is not None:
+            fm_updates.update(
+                {
+                    "python_plus_ms": pp_med,
+                    "python_plus_min_ms": pp_min,
+                    "python_plus_rss_mb": pp_info.get("max_rss_mb"),
+                    "speedup_pyplus_vs_python": round(py_med / pp_med, 2) if py_med else None,
+                    "speedup_rust_vs_pyplus": round(pp_med / rs_med, 2) if rs_med else None,
+                    "speedup_rattle_vs_pyplus": round(pp_med / rt_med, 2) if rt_med else None,
+                }
+            )
 
         ex_md = project_dir / "Exercices" / ex["md_file"]
         if ex_md.is_file():
@@ -990,8 +1133,8 @@ def update_markdown_files(project_dir: Path, results: dict[str, Any]) -> None:
             content,
             {
                 "date_maj": meta["date"],
-                "avancement": 100 if all_three_complete else 75,
-                "statut": "termine" if all_three_complete else "en-cours",
+                "avancement": 100 if all_complete else 75,
+                "statut": "termine" if all_complete else "en-cours",
             },
         )
         content = replace_block(
@@ -1004,11 +1147,17 @@ def update_markdown_files(project_dir: Path, results: dict[str, Any]) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Runner de benchmarks LAB-01 (Python / Rust / Rattle)")
+    parser = argparse.ArgumentParser(description="Runner de benchmarks LAB-01 (Python / Python+ / Rust / Rattle)")
     parser.add_argument("--runs", type=int, default=5, help="Nombre d'iterations mesurees par exercice (defaut: 5)")
     parser.add_argument("--warmup", type=int, default=1, help="Nombre d'iterations de chauffe (defaut: 1)")
     parser.add_argument("--exercises", nargs="*", help="Filtrer sur certains exercices (ex: ex01_sieve ex02_matmul)")
-    parser.add_argument("--langs", nargs="*", choices=["python", "rust", "rattle"], default=["python", "rust", "rattle"])
+    parser.add_argument(
+        "--langs",
+        nargs="*",
+        choices=["python", "python_plus", "rust", "rattle"],
+        default=["python", "python_plus", "rust", "rattle"],
+    )
+    parser.add_argument("--pyplus-python", type=str, default=None, help="Chemin vers l'interpreteur Python+ (NumPy/SciPy/Numba)")
     parser.add_argument("--rattle-repo", type=str, default=None, help="Chemin vers le depot anthropics/rattle")
     parser.add_argument(
         "--rattle-mode",
@@ -1016,6 +1165,7 @@ def main() -> int:
         default="unproved-o3",
         help="Mode Bazel pour Rattle (defaut: unproved-o3)",
     )
+    parser.add_argument("--output-json", type=str, default=None, help="Chemin JSON alternatif (n'ecrase pas latest_results.json)")
     parser.add_argument("--no-update-md", action="store_true", help="Ne pas mettre a jour les notes Obsidian")
     args = parser.parse_args()
 
@@ -1037,6 +1187,7 @@ def main() -> int:
     cpu_name = get_cpu_name()
     env_label = f"{platform.system()} {platform.release()} ({platform.machine()})"
     py_ver = platform.python_version()
+    pyplus_exe, pyplus_ver = detect_pyplus_python(args.pyplus_python) if "python_plus" in args.langs else (None, None)
     rs_ver = get_cmd_version(["rustc", "--version"]) or "non installé"
 
     rattle_inner = detect_rattle_repo(args.rattle_repo)
@@ -1049,7 +1200,7 @@ def main() -> int:
 
     print("=" * 72)
     print(f"LAB-01 Benchmark Runner | {env_label} | {cpu_name}")
-    print(f"Python: {py_ver} | Rust: {rs_ver} | Rattle: {rattle_ver}")
+    print(f"Python: {py_ver} | Python+: {pyplus_ver or 'non installé'} | Rust: {rs_ver} | Rattle: {rattle_ver}")
     print(f"Runs: {args.runs} (+ {args.warmup} warmup) | Exercices: {len(selected_exercises)}")
     print("=" * 72)
 
@@ -1082,6 +1233,14 @@ def main() -> int:
             if not rattle_ok:
                 print(f"     Détail: {rattle_msg[:400]}")
 
+    versions_meta: dict[str, str] = {
+        "python": py_ver,
+        "rust": rs_ver.replace("rustc ", "") if rs_ver else "N/A",
+        "rattle": rattle_ver,
+    }
+    if "python_plus" in args.langs:
+        versions_meta["python_plus"] = pyplus_ver or "non installé"
+
     results: dict[str, Any] = {
         "metadata": {
             "date": now.strftime("%Y-%m-%d"),
@@ -1091,11 +1250,7 @@ def main() -> int:
             "runs": args.runs,
             "warmup": args.warmup,
             "rattle_mode": args.rattle_mode,
-            "versions": {
-                "python": py_ver,
-                "rust": rs_ver.replace("rustc ", "") if rs_ver else "N/A",
-                "rattle": rattle_ver,
-            },
+            "versions": versions_meta,
             "build_times_s": {
                 "rust": round(rust_build_s, 3),
                 "rattle": round(rattle_build_s, 3),
@@ -1106,6 +1261,7 @@ def main() -> int:
 
     exe_ext = ".exe" if platform.system() == "Windows" else ""
     any_checksum_error = False
+    pp_env = pyplus_env() if pyplus_exe is not None else None
 
     for ex in selected_exercises:
         k = ex["key"]
@@ -1118,9 +1274,23 @@ def main() -> int:
             res = benchmark_cmd([sys.executable, str(py_script)], args.warmup, args.runs)
             lang_results["python"] = res
             print(
-                f"  Python : median={res['compute_ms']['median']:8.3f} ms "
+                f"  Python  : median={res['compute_ms']['median']:8.3f} ms "
                 f"(min={res['compute_ms']['min']:.3f}, wall={res['wall_ms']['median']:.1f} ms) | chk={res['checksum']}"
             )
+
+        # Python+ (NumPy / SciPy / Numba)
+        if "python_plus" in args.langs:
+            pp_script = scripts_dir / "python_plus" / f"{k}.py"
+            if pyplus_exe is not None and pp_script.is_file():
+                res = benchmark_cmd([str(pyplus_exe), str(pp_script)], max(1, args.warmup), args.runs, env=pp_env)
+                lang_results["python_plus"] = res
+                print(
+                    f"  Python+ : median={res['compute_ms']['median']:8.3f} ms "
+                    f"(min={res['compute_ms']['min']:.3f}, wall={res['wall_ms']['median']:.1f} ms) | chk={res['checksum']}"
+                )
+            else:
+                reason = "venv lab01_pyplus introuvable" if pyplus_exe is None else "script python_plus manquant"
+                lang_results["python_plus"] = {"status": "skipped", "reason": reason}
 
         # Rust
         if "rust" in args.langs:
@@ -1129,7 +1299,7 @@ def main() -> int:
                 res = benchmark_cmd([str(rs_bin)], args.warmup, args.runs)
                 lang_results["rust"] = res
                 print(
-                    f"  Rust   : median={res['compute_ms']['median']:8.3f} ms "
+                    f"  Rust    : median={res['compute_ms']['median']:8.3f} ms "
                     f"(min={res['compute_ms']['min']:.3f}, wall={res['wall_ms']['median']:.1f} ms) | chk={res['checksum']}"
                 )
             else:
@@ -1141,7 +1311,7 @@ def main() -> int:
                 res = benchmark_cmd([str(rattle_bins[k])], args.warmup, args.runs)
                 lang_results["rattle"] = res
                 print(
-                    f"  Rattle : median={res['compute_ms']['median']:8.3f} ms "
+                    f"  Rattle  : median={res['compute_ms']['median']:8.3f} ms "
                     f"(min={res['compute_ms']['min']:.3f}, wall={res['wall_ms']['median']:.1f} ms) | chk={res['checksum']}"
                 )
             else:
@@ -1165,7 +1335,7 @@ def main() -> int:
             for lang, info in lang_results.items()
             if info.get("status") == "ok"
         }
-        winner_map = {"python": "Python", "rust": "Rust", "rattle": "Rattle"}
+        winner_map = {"python": "Python", "python_plus": "Python+", "rust": "Rust", "rattle": "Rattle"}
         winner = winner_map[min(measured_times, key=measured_times.get)] if measured_times else "—"
 
         results["exercises"][k] = {
@@ -1179,12 +1349,18 @@ def main() -> int:
         }
 
     # Save JSON outputs
-    latest_path = results_dir / "latest_results.json"
-    hist_path = history_dir / f"bench_{now.strftime('%Y%m%d_%H%M%S')}.json"
     json_str = json.dumps(results, indent=2, ensure_ascii=False)
-    latest_path.write_text(json_str, encoding="utf-8")
-    hist_path.write_text(json_str, encoding="utf-8")
-    print(f"\n[JSON] Sauvegardé : {latest_path}")
+    if args.output_json:
+        out_path = Path(args.output_json).expanduser().resolve()
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json_str, encoding="utf-8")
+        print(f"\n[JSON] Sauvegardé (mode isolé, latest_results.json préservé) : {out_path}")
+    else:
+        latest_path = results_dir / "latest_results.json"
+        hist_path = history_dir / f"bench_{now.strftime('%Y%m%d_%H%M%S')}.json"
+        latest_path.write_text(json_str, encoding="utf-8")
+        hist_path.write_text(json_str, encoding="utf-8")
+        print(f"\n[JSON] Sauvegardé : {latest_path}")
 
     if not args.no_update_md:
         update_markdown_files(project_dir, results)

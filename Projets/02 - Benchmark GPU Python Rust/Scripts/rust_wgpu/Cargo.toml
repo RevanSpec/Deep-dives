@@ -1,0 +1,15 @@
+[package]
+name = "lab02_rust_wgpu"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+wgpu = "31.0.1"
+pollster = "1.0.3"
+bytemuck = { version = "1.25.2", features = ["derive"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"

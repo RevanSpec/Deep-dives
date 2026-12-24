@@ -1,0 +1,166 @@
+filters:
+  and:
+    - file.ext == "md"
+    - type == "exercice-gpu"
+    - projet == "LAB-02"
+formulas:
+  speedup_torch_vs_cpu: if(cpu_ms && torch_kernel_ms, (cpu_ms / torch_kernel_ms).toFixed(1) + "×", "—")
+  speedup_triton_vs_cpu: if(cpu_ms && triton_kernel_ms, (cpu_ms / triton_kernel_ms).toFixed(1) + "×", "—")
+  speedup_cuda_vs_cpu: if(cpu_ms && rust_cuda_kernel_ms, (cpu_ms / rust_cuda_kernel_ms).toFixed(1) + "×", "—")
+  speedup_wgpu_vs_cpu: if(cpu_ms && rust_wgpu_kernel_ms, (cpu_ms / rust_wgpu_kernel_ms).toFixed(1) + "×", "—")
+  ratio_cuda_vs_triton: if(triton_kernel_ms && rust_cuda_kernel_ms, (triton_kernel_ms / rust_cuda_kernel_ms).toFixed(2) + "×", "—")
+properties:
+  note.exercice_id:
+    displayName: ID
+  note.serie:
+    displayName: Série
+  file.name:
+    displayName: Exercice
+  note.regime:
+    displayName: Régime Roofline
+  note.cpu_ms:
+    displayName: Rust CPU (ms)
+  note.torch_kernel_ms:
+    displayName: PyTorch Kernel (ms)
+  note.triton_kernel_ms:
+    displayName: Triton Kernel (ms)
+  note.rust_cuda_kernel_ms:
+    displayName: Rust CUDA Kernel (ms)
+  note.rust_wgpu_kernel_ms:
+    displayName: Rust wgpu Kernel (ms)
+  note.torch_e2e_ms:
+    displayName: PyTorch E2E (ms)
+  note.triton_e2e_ms:
+    displayName: Triton E2E (ms)
+  note.rust_cuda_e2e_ms:
+    displayName: Rust CUDA E2E (ms)
+  note.rust_wgpu_e2e_ms:
+    displayName: Rust wgpu E2E (ms)
+  note.best_metric:
+    displayName: Débit max
+  formula.speedup_cuda_vs_cpu:
+    displayName: CUDA vs CPU
+  formula.ratio_cuda_vs_triton:
+    displayName: Rust CUDA / Triton
+  note.gagnant_kernel:
+    displayName: Plus rapide (Kernel)
+  note.gagnant_e2e:
+    displayName: Plus rapide (E2E)
+  note.validation_ok:
+    displayName: Validé
+views:
+  - type: table
+    name: Tous les exercices GPU (Kernel ms)
+    order:
+      - exercice_id
+      - serie
+      - file.name
+      - regime
+      - cpu_ms
+      - torch_kernel_ms
+      - triton_kernel_ms
+      - rust_cuda_kernel_ms
+      - rust_wgpu_kernel_ms
+      - formula.speedup_cuda_vs_cpu
+      - formula.ratio_cuda_vs_triton
+      - best_metric
+      - gagnant_kernel
+      - validation_ok
+    sort:
+      - property: exercice_id
+        direction: ASC
+  - type: table
+    name: Comparatif End-to-End (PCIe inclus)
+    order:
+      - exercice_id
+      - file.name
+      - cpu_ms
+      - torch_e2e_ms
+      - triton_e2e_ms
+      - rust_cuda_e2e_ms
+      - rust_wgpu_e2e_ms
+      - gagnant_e2e
+      - validation_ok
+    sort:
+      - property: exercice_id
+        direction: ASC
+  - type: table
+    name: Série 1 — Fondamentaux & Roofline
+    filters:
+      and:
+        - serie == "Série 1 — Fondamentaux & Roofline"
+    order:
+      - exercice_id
+      - file.name
+      - regime
+      - cpu_ms
+      - torch_kernel_ms
+      - triton_kernel_ms
+      - rust_cuda_kernel_ms
+      - rust_wgpu_kernel_ms
+      - best_metric
+      - gagnant_kernel
+      - validation_ok
+    sort:
+      - property: exercice_id
+        direction: ASC
+  - type: table
+    name: Série 2 — Calcul Scientifique & Irrégulier
+    filters:
+      and:
+        - serie == "Série 2 — Calcul Scientifique & Irrégulier"
+    order:
+      - exercice_id
+      - file.name
+      - regime
+      - cpu_ms
+      - torch_kernel_ms
+      - triton_kernel_ms
+      - rust_cuda_kernel_ms
+      - rust_wgpu_kernel_ms
+      - best_metric
+      - gagnant_kernel
+      - validation_ok
+    sort:
+      - property: exercice_id
+        direction: ASC
+  - type: table
+    name: Série 3 — Deep Learning & LLM
+    filters:
+      and:
+        - serie == "Série 3 — Deep Learning & LLM"
+    order:
+      - exercice_id
+      - file.name
+      - regime
+      - cpu_ms
+      - torch_kernel_ms
+      - triton_kernel_ms
+      - rust_cuda_kernel_ms
+      - rust_wgpu_kernel_ms
+      - best_metric
+      - gagnant_kernel
+      - validation_ok
+    sort:
+      - property: exercice_id
+        direction: ASC
+  - type: table
+    name: Série 4 — Angles Morts GPU
+    filters:
+      and:
+        - serie == "Série 4 — Angles Morts GPU"
+    order:
+      - exercice_id
+      - file.name
+      - regime
+      - cpu_ms
+      - torch_kernel_ms
+      - triton_kernel_ms
+      - rust_cuda_kernel_ms
+      - rust_wgpu_kernel_ms
+      - best_metric
+      - gagnant_kernel
+      - validation_ok
+    sort:
+      - property: exercice_id
+        direction: ASC

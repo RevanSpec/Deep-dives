@@ -1,0 +1,113 @@
+filters:
+  and:
+    - file.ext == "md"
+    - type == "exercice-lab03"
+    - projet == "LAB-03"
+properties:
+  note.exercice_id:
+    displayName: ID
+  note.piste:
+    displayName: Piste
+  note.serie:
+    displayName: Série
+  file.name:
+    displayName: Exercice
+  note.sollicite_gpu:
+    displayName: Matériel
+  note.regime:
+    displayName: Régime / Goulot
+  note.metrique_cle:
+    displayName: Métrique clé
+  note.statut:
+    displayName: Statut
+  note.meilleur_score:
+    displayName: Meilleur score
+  note.gagnant:
+    displayName: Plus rapide
+  note.validation_ok:
+    displayName: Validé
+views:
+  - type: table
+    name: Tous les exercices LAB-03 (16 exos)
+    order:
+      - exercice_id
+      - piste
+      - file.name
+      - sollicite_gpu
+      - regime
+      - metrique_cle
+      - statut
+      - meilleur_score
+      - gagnant
+      - validation_ok
+    sort:
+      - property: exercice_id
+        direction: ASC
+  - type: table
+    name: Piste A — Compilation DL & CUDA Graphs
+    filters:
+      and:
+        - piste == "Piste A"
+    order:
+      - exercice_id
+      - file.name
+      - regime
+      - metrique_cle
+      - statut
+      - meilleur_score
+      - gagnant
+      - validation_ok
+    sort:
+      - property: exercice_id
+        direction: ASC
+  - type: table
+    name: Piste B — Systèmes, Réseau & Stockage Async
+    filters:
+      and:
+        - piste == "Piste B"
+    order:
+      - exercice_id
+      - file.name
+      - regime
+      - metrique_cle
+      - statut
+      - meilleur_score
+      - gagnant
+      - validation_ok
+    sort:
+      - property: exercice_id
+        direction: ASC
+  - type: table
+    name: Piste C — Inférence LLM Bout-en-Bout
+    filters:
+      and:
+        - piste == "Piste C"
+    order:
+      - exercice_id
+      - file.name
+      - regime
+      - metrique_cle
+      - statut
+      - meilleur_score
+      - gagnant
+      - validation_ok
+    sort:
+      - property: exercice_id
+        direction: ASC
+  - type: table
+    name: Piste D — Rendu 3D & Simulation Physique
+    filters:
+      and:
+        - piste == "Piste D"
+    order:
+      - exercice_id
+      - file.name
+      - regime
+      - metrique_cle
+      - statut
+      - meilleur_score
+      - gagnant
+      - validation_ok
+    sort:
+      - property: exercice_id
+        direction: ASC

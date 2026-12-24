@@ -112,6 +112,7 @@ xychart-beta
 
 > [!important] Rapports d'analyse transversaux du projet
 > - 🏁 **[[05 - Synthese Globale LAB-01|05 - Synthèse Globale LAB-01 (Bilan complet : 28 exercices, 504 runs, RAM/P99 & Recommandations)]]**
+> - 🚀 **[[06 - Analyse Python+ (NumPy SciPy Numba) - Campagne i7-13700H|06 - Analyse Python+ (NumPy / SciPy / Numba) — Campagne i7-13700H (28/28 scripts, 504 runs : Python+ 18–10 Rust en calcul pur, coût démarrage & RAM)]]**
 > - 🧠 **[[03 - Analyse Rattle pour le Machine Learning|03 - Analyse Rattle pour le Machine Learning (Forces mesurées & Vraies limitations)]]**
 > - 🗺️ **[[04 - Cartographie des Secteurs & Angles Morts (20 Exercices)|04 - Cartographie Complète des 20 Secteurs & Résolution des 8 Angles Morts (28 Exercices)]]**
 
@@ -186,13 +187,15 @@ xychart-beta
 python "C:\Deep-dives\Projets\01 - Benchmark Python Rust Rattle\Scripts\run_benchmarks.py"
 ```
 
-### Sous WSL2 Ubuntu-26.04 (Comparatif complet Python + Rust + Rattle)
+### Sous WSL2 Ubuntu-26.04 (Comparatif complet 4 colonnes : Python + Python+ + Rust + Rattle)
 
 1. Installer & bootstrapper Rattle une première fois : [[02 - Installation Rattle (WSL2)|Guide d'installation Rattle (WSL2)]]
-2. Lancer l'orchestrateur depuis WSL2 :
+2. Lancer l'orchestrateur depuis WSL2 (28/28 scripts `Python+` déjà prêts dans `Scripts/python_plus/`) :
 
 ```bash
-python3 "/mnt/c/Deep-dives/Projets/01 - Benchmark Python Rust Rattle/Scripts/run_benchmarks.py" --rattle-repo ~/rattle
+python3 "/mnt/c/Deep-dives/Projets/01 - Benchmark Python Rust Rattle/Scripts/run_benchmarks.py" \
+  --langs python python_plus rust rattle \
+  --rattle-repo ~/rattle --rattle-mode proved-o3
 ```
 
 Le script met automatiquement à jour :

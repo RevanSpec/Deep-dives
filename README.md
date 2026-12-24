@@ -6,6 +6,9 @@
 > [!NOTE]
 > Ce `README.md` reflète le [Dashboard Général du Lab](00%20-%20Dashboard%20Lab.md) dans un format 100 % compatible GitHub afin d'offrir une vue d'ensemble immédiate de l'état des projets et des résultats clés sans avoir à parcourir chaque dossier.
 
+> [!TIP]
+> **🌐 Synthèse Globale Transversale (`LAB-01`, `LAB-01+` & `LAB-02`)** : consultez [**01 - Synthèse Globale — LAB-01, LAB-01+ & LAB-02 (CPU & GPU)**](01%20-%20Synthese%20Globale%20-%20LAB-01%2C%20LAB-01%2B%20%26%20LAB-02.md) — bilan consolidé des **`1 568` runs**, **`44` exercices**, **`8` piles**, **`248/248` validations**, 6 lois transversales et matrice de décision unifiée.
+
 ---
 
 ## 📊 Vue globale de tous les projets
@@ -13,8 +16,9 @@
 | ID | Projet | Statut | Priorité | Avancement | Catégorie | Résumé & Accès rapides |
 |---|---|---|---|---:|---|---|
 | **LAB-01** | [**01 - Benchmark Python vs Rust vs Rattle**](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/00%20-%20Dashboard%20Projet.md) | 🟢 Terminé | Haute | `100 %` | `benchmark` | **28 exercices** (Fondamentaux + Cas limites + 11 algos ML + 8 Angles Morts) · `504` runs · `84/84` checksums · Rattle `proved-o3` **`16 – 12`** Rust `-O3 LTO`. → [Synthèse Globale](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/05%20-%20Synthese%20Globale%20LAB-01.md) · [Analyse ML](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/03%20-%20Analyse%20Rattle%20pour%20le%20Machine%20Learning.md) · [Cartographie](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/04%20-%20Cartographie%20des%20Secteurs%20&%20Angles%20Morts%20%2820%20Exercices%29.md) |
-| **LAB-01+** | **Variante `Python+` (NumPy / SciPy / Numba)** *(extension LAB-01)* | 🔵 En préparation | Haute | `10 %` | `benchmark` | Ajout d'une 4e colonne **Python+ haute performance** sur les 28 exercices avec checksums strictement identiques ([Protocole](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/Scripts/python_plus/PROTOCOLE.md)). |
-| **LAB-02** | **Calcul sur GPU** *(CUDA / Triton / wgpu)* | 🟡 À faire | Moyenne | `0 %` | `gpu` | Comparatif calcul accéléré GPU (hors périmètre CPU Linux x86-64 actuel de Rattle). |
+| **LAB-01+** | **Variante `Python+` (NumPy / SciPy / Numba)** *(extension LAB-01)* | 🔵 En cours | Haute | `85 %` | `benchmark` | **28/28 scripts validés** + runner 4 colonnes + campagne `Python / Python+ / Rust` sur `i7-13700H` (`504` runs, `84/84` checksums) : **`Python+ 18 – 10 Rust`** en calcul pur (`56,6×` vs `54,6×` GM, **`9 – 2`** en ML), mais démarrage `318,7 ms` & RAM `147,2 Mo`. → [Analyse Python+](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/06%20-%20Analyse%20Python%2B%20%28NumPy%20SciPy%20Numba%29%20-%20Campagne%20i7-13700H.md) · [Protocole](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/Scripts/python_plus/PROTOCOLE.md) |
+| **LAB-02** | [**02 - Benchmark GPU Python vs Rust**](Projets/02%20-%20Benchmark%20GPU%20Python%20Rust/00%20-%20Dashboard%20Projet.md) *(PyTorch / Triton / CUDA / wgpu)* | 🟢 Terminé | Haute | `100 %` | `gpu` | **16 exercices (4 séries + 4 Angles Morts GPU)** sur `NVIDIA RTX A1000 6GB` + portabilité `Intel UHD` (`560` runs, **`80/80` validés**). Kernel : **Rust CUDA `8`** (`8,11×`), **Triton `5`** (`6,26×`), **Rust wgpu `2`** (`5,41×`), **PyTorch `1`** (`1,36×`). *Rattle disqualifié.* → [Synthèse Globale](Projets/02%20-%20Benchmark%20GPU%20Python%20Rust/03%20-%20Synthese%20Globale%20LAB-02.md) · [Cartographie](Projets/02%20-%20Benchmark%20GPU%20Python%20Rust/02%20-%20Cartographie%20&%20Protocole%20LAB-02.md) |
+| **LAB-03** | [**03 - Benchmark Systèmes, Moteurs & Architectures Complètes**](Projets/03%20-%20Benchmark%20Systemes%20Moteurs%20&%20Architectures%20Completes/00%20-%20Dashboard%20Projet.md) *(DL, OS/IO, LLM, 3D & Physique)* | 🟡 À faire | Haute | `0 %` | `systemes-moteurs` | **Ossature & 16 fiches spécifiées (4 pistes)** : Piste A `torch.compile`/`CUDA Graphs` (GPU), Piste B `io_uring`/Réseau/Zéro-copie (CPU/OS), Piste C Inférence LLM bout-en-bout (GPU+CPU), Piste D Rendu 3D & Physique (`LBVH`, `GPU-Driven`, `XPBD`, `SPH`, Hybride GPU+CPU). → [Cartographie & Protocole](Projets/03%20-%20Benchmark%20Systemes%20Moteurs%20&%20Architectures%20Completes/02%20-%20Cartographie%20&%20Protocole%20LAB-03.md) |
 
 *(Dans Obsidian, la base interactive [00 - Projets.base](00%20-%20Projets.base) génère automatiquement les onglets filtrés `Vue globale`, `En cours`, `À faire`, `Terminés`, `En pause & Archivés`.)*
 
@@ -45,14 +49,17 @@
 ## 🚦 Suivi détaillé par statut
 
 ### 🔵 En cours
-- **Extension `LAB-01` — Variante `Python+` (NumPy / SciPy / Numba)** : environnement WSL2 installé (`NumPy 2.5.5`, `SciPy 1.18.1`, `Numba 0.68.1`), [protocole](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/Scripts/python_plus/PROTOCOLE.md) et premier exercice (`EX01`) initialisés.
+- **Extension `LAB-01` — Variante `Python+` (NumPy / SciPy / Numba)** (`85 %`) : **28/28 scripts `Python+`** validés (`NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1`), orchestrateur [`run_benchmarks.py`](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/Scripts/run_benchmarks.py) prêt pour les **4 colonnes**, et campagne `Python / Python+ / Rust` (`504` runs, `84/84` checksums) mesurée sur `i7-13700H` ([Analyse complète](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/06%20-%20Analyse%20Python%2B%20%28NumPy%20SciPy%20Numba%29%20-%20Campagne%20i7-13700H.md) · [JSON brut](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/Resultats/results_i7_13700h_pyplus.json)).
 
 ### 🟡 À faire
-- Finaliser les 28 scripts `Python+` et lancer la campagne à 4 colonnes (`Python pur`, `Python+`, `Rust`, `Rattle`).
-- **LAB-02** — Calcul GPU (`CUDA` / `Triton` / `wgpu`).
+- **LAB-03** — [03 - Benchmark Systèmes, Moteurs & Architectures Complètes](Projets/03%20-%20Benchmark%20Systemes%20Moteurs%20&%20Architectures%20Completes/00%20-%20Dashboard%20Projet.md) (`0 %` — **ossature & 16 descriptions d'exercices prêtes**, 12 exos sollicitant le GPU + 4 exos CPU/OS Linux) : [Cartographie & Protocole LAB-03](Projets/03%20-%20Benchmark%20Systemes%20Moteurs%20&%20Architectures%20Completes/02%20-%20Cartographie%20&%20Protocole%20LAB-03.md).
+- Relancer la campagne finale à **4 colonnes (`Python pur`, `Python+`, `Rust`, `Rattle proved-o3`)** sur la machine WSL2 `Ubuntu-26.04` (résultats WSL2 actuels préservés intacts).
 - *(Pour ajouter un nouveau projet, utiliser [Template - Projet Lab.md](90%20-%20Templates/Template%20-%20Projet%20Lab.md) dans `Projets/`.)*
 
 ### 🟢 Terminés / Traités
+- **LAB-02** — [02 - Benchmark GPU Python vs Rust](Projets/02%20-%20Benchmark%20GPU%20Python%20Rust/00%20-%20Dashboard%20Projet.md) (`100 %` — 16 exercices, 4 séries, 5 piles, `560` runs, `80/80` validés sur `NVIDIA RTX A1000 6GB` + portabilité `Intel UHD`) :
+  - **Rapports complets** : [03 - Synthèse Globale LAB-02](Projets/02%20-%20Benchmark%20GPU%20Python%20Rust/03%20-%20Synthese%20Globale%20LAB-02.md) · [02 - Cartographie & Protocole LAB-02](Projets/02%20-%20Benchmark%20GPU%20Python%20Rust/02%20-%20Cartographie%20&%20Protocole%20LAB-02.md)
+  - **Données & Runner** : [latest_results.json](Projets/02%20-%20Benchmark%20GPU%20Python%20Rust/Resultats/latest_results.json) · [run_gpu_benchmarks.py](Projets/02%20-%20Benchmark%20GPU%20Python%20Rust/Scripts/run_gpu_benchmarks.py)
 - **LAB-01** — [01 - Benchmark Python vs Rust vs Rattle](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/00%20-%20Dashboard%20Projet.md) (`100 %` — 28 exercices, 5 séries) :
   - **Rapports complets** : [05 - Synthèse Globale LAB-01](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/05%20-%20Synthese%20Globale%20LAB-01.md) · [03 - Analyse Rattle & ML](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/03%20-%20Analyse%20Rattle%20pour%20le%20Machine%20Learning.md) · [04 - Cartographie & Angles Morts](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/04%20-%20Cartographie%20des%20Secteurs%20&%20Angles%20Morts%20%2820%20Exercices%29.md) · [02 - Guide Installation Rattle WSL2](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/02%20-%20Installation%20Rattle%20%28WSL2%29.md)
   - **Données & Runner** : [latest_results.json](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/Resultats/latest_results.json) · [run_benchmarks.py](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/Scripts/run_benchmarks.py)
@@ -76,23 +83,41 @@ Deep-dives/
 ├── README.md                                        # Vue d'ensemble GitHub (ce fichier)
 ├── 00 - Dashboard Lab.md                            # Dashboard principal dans Obsidian
 ├── 00 - Projets.base                                # Base Obsidian dynamique de tous les projets
+├── 01 - Synthese Globale - LAB-01, LAB-01+ & LAB-02.md # Synthèse transversale CPU & GPU (1 568 runs)
 ├── 90 - Templates/                                  # Modèles de projets et d'exercices
 ├── 99 - Docs/                                       # Guide d'organisation et conventions YAML
 └── Projets/
-    └── 01 - Benchmark Python Rust Rattle/
-        ├── 00 - Dashboard Projet.md                 # Tableau des 28 scores + graphique Mermaid
-        ├── 01 - Exercices.base                      # Base Obsidian interactive (scores + Max RSS)
-        ├── 02 - Installation Rattle (WSL2).md       # Guide complet de bootstrap Rattle
-        ├── 03 - Analyse Rattle pour le Machine Learning.md
-        ├── 04 - Cartographie des Secteurs & Angles Morts (20 Exercices).md
-        ├── 05 - Synthese Globale LAB-01.md          # Rapport de synthèse complet
-        ├── Exercices/                               # 28 fiches individuelles (EX01 → EX28)
-        ├── Resultats/                               # JSON brut (latest_results.json + history/)
-        └── Scripts/                                 # Code source Python, Python+, Rust, Rattle + runner
+    ├── 01 - Benchmark Python Rust Rattle/
+    │   ├── 00 - Dashboard Projet.md                 # Tableau des 28 scores + graphique Mermaid
+    │   ├── 01 - Exercices.base                      # Base Obsidian interactive (scores + Max RSS)
+    │   ├── 02 - Installation Rattle (WSL2).md       # Guide complet de bootstrap Rattle
+    │   ├── 03 - Analyse Rattle pour le Machine Learning.md
+    │   ├── 04 - Cartographie des Secteurs & Angles Morts (20 Exercices).md
+    │   ├── 05 - Synthese Globale LAB-01.md          # Rapport de synthèse complet
+    │   ├── 06 - Analyse Python+ (NumPy SciPy Numba) - Campagne i7-13700H.md
+    │   ├── Exercices/                               # 28 fiches individuelles (EX01 → EX28)
+    │   ├── Resultats/                               # JSON brut (latest_results.json + history/)
+    │   └── Scripts/                                 # Code source Python, Python+, Rust, Rattle + runner
+    ├── 02 - Benchmark GPU Python Rust/
+    │   ├── 00 - Dashboard Projet.md                 # Tableau GPU (Kernel vs E2E) + graphique Mermaid
+    │   ├── 01 - Exercices.base                      # Base Obsidian dynamique des exercices GPU
+    │   ├── 02 - Cartographie & Protocole LAB-02.md  # 16 domaines GPU, 8 cas limites & protocole
+    │   ├── 03 - Synthese Globale LAB-02.md          # Rapport de synthèse complet (16 exos, 560 runs)
+    │   ├── Exercices/                               # 16 fiches individuelles GPU (EX01 → EX16)
+    │   ├── Resultats/                               # JSON brut GPU (latest_results.json + history/)
+    │   └── Scripts/                                 # rust_cpu, python_torch, python_triton, rust_cuda, rust_wgpu + runner
+    └── 03 - Benchmark Systemes Moteurs & Architectures Completes/
+        ├── 00 - Dashboard Projet.md                 # Ossature LAB-03 (4 pistes A/B/C/D, 16 exos)
+        ├── 01 - Exercices.base                      # Base Obsidian dynamique par piste
+        ├── 02 - Cartographie & Protocole LAB-03.md  # Sollicitation GPU/CPU, piles & métriques
+        ├── Exercices/                               # 16 fiches spécifiées (EX01 → EX16, statut a-faire)
+        ├── Resultats/                               # En attente d'exécution
+        └── Scripts/                                 # Ossature en attente d'implémentation
 ```
 
 | Ressource | Rôle |
 |---|---|
+| [01 - Synthèse Globale — LAB-01, LAB-01+ & LAB-02](01%20-%20Synthese%20Globale%20-%20LAB-01%2C%20LAB-01%2B%20%26%20LAB-02.md) | Synthèse transversale consolidant les 3 campagnes (`1 568` runs, `44` exos, `8` piles CPU & GPU) |
 | [00 - Dashboard Lab.md](00%20-%20Dashboard%20Lab.md) | Version Obsidian du Dashboard général |
 | [00 - Projets.base](00%20-%20Projets.base) | Base de données interactive Obsidian de tous les projets |
 | [Guide - Organisation du Lab.md](99%20-%20Docs/Guide%20-%20Organisation%20du%20Lab.md) | Conventions de nommage, statuts, propriétés YAML et workflow |
@@ -103,19 +128,23 @@ Deep-dives/
 
 ## 🎨 Légende des couleurs du Graphe Obsidian
 
-Pour les utilisateurs ouvrant ce dépôt comme vault Obsidian, les 9 catégories ci-dessous sont préconfigurées dans `.obsidian/graph.json` :
+Pour les utilisateurs ouvrant ce dépôt comme vault Obsidian, les **13 catégories** ci-dessous sont préconfigurées dans `.obsidian/graph.json` :
 
 | Couleur | Code Hex | Catégorie de document / exercice | Tag Graphe | Scope |
 |---|---|---|---|---|
 | 🟡 **Or** | `#EAB308` | **Dashboards & Pilotage** | `#cat/dashboard` | Dashboards Lab & Projets |
-| 🩷 **Rose Magenta** | `#EC4899` | **Analyses & Cartographies** | `#cat/analyse` | Rapports d'analyse transversaux (`03`, `04`, `05`) |
-| 🩵 **Cyan** | `#06B6D4` | **Guides & Documentation** | `#cat/documentation` | Guides d'installation, conventions, README |
+| 🩷 **Rose Magenta** | `#EC4899` | **Analyses & Cartographies** | `#cat/analyse` | Synthèses & cartographies transversales |
+| 🩵 **Cyan** | `#06B6D4` | **Guides & Documentation** | `#cat/documentation` | Guides, scripts, conventions, README |
 | 🩶 **Gris Ardoise** | `#94A3B8` | **Templates & Modèles** | `#cat/template` | Modèles dans `90 - Templates/` |
-| 🔵 **Bleu Roi** | `#3B82F6` | **Exercices S1 — Fondamentaux** | `#exo/s1-fondamentaux` | `EX01` → `EX05` |
-| 🟠 **Orange Vif** | `#F97316` | **Exercices S2 — Complexes & Cas limites** | `#exo/s2-complexes` | `EX06` → `EX10` |
-| 🟢 **Vert Émeraude** | `#22C55E` | **Exercices S3 — Machine Learning** | `#exo/s3-ml` | `EX11` → `EX15` |
-| 🟣 **Violet Améthyste** | `#A855F7` | **Exercices S4 — ML Avancé** | `#exo/s4-ml-avance` | `EX16` → `EX20` |
-| 🔴 **Rouge Carmin** | `#EF4444` | **Exercices S5 — Angles Morts (8/8)** | `#exo/s5-angles-morts` | `EX21` → `EX28` |
+| 🔵 **Bleu Roi** | `#3B82F6` | **Exercices S1 — Fondamentaux / Roofline** | `#exo/s1-fondamentaux` | `LAB-01` (`EX01`–`EX05`) · `LAB-02` (`EX01`–`EX04`) |
+| 🟠 **Orange Vif** | `#F97316` | **Exercices S2 — Complexes & Physique** | `#exo/s2-complexes` | `LAB-01` (`EX06`–`EX10`) · `LAB-02` (`EX05`–`EX08`) |
+| 🟢 **Vert Émeraude** | `#22C55E` | **Exercices S3 — Machine Learning & DL** | `#exo/s3-ml` | `LAB-01` (`EX11`–`EX15`) · `LAB-02` (`EX09`–`EX12`) |
+| 🟣 **Violet Améthyste** | `#A855F7` | **Exercices S4 — ML Avancé** | `#exo/s4-ml-avance` | `LAB-01` (`EX16`–`EX20`) |
+| 🔴 **Rouge Carmin** | `#EF4444` | **Exercices Angles Morts (CPU & GPU)** | `#exo/s5-angles-morts` | `LAB-01` (`EX21`–`EX28`) · `LAB-02` (`EX13`–`EX16`) |
+| 🟦 **Indigo** | `#6366F1` | **LAB-03 Piste A — Compilation DL & CUDA Graphs** | `#exo/lab03-piste-a` | `LAB-03` (`EX01`–`EX04`, GPU) |
+| 🟩 **Turquoise** | `#14B8A6` | **LAB-03 Piste B — Systèmes, Réseau & `io_uring`** | `#exo/lab03-piste-b` | `LAB-03` (`EX05`–`EX08`, CPU/OS) |
+| 🍐 **Vert Lime** | `#84CC16` | **LAB-03 Piste C — Inférence LLM Bout-en-Bout** | `#exo/lab03-piste-c` | `LAB-03` (`EX09`–`EX12`, GPU+CPU) |
+| 🟪 **Fuchsia** | `#D946EF` | **LAB-03 Piste D — Rendu 3D & Simulation Physique** | `#exo/lab03-piste-d` | `LAB-03` (`EX13`–`EX16`, Hybride CPU+GPU) |
 
 ---
 
@@ -134,3 +163,7 @@ Pour les utilisateurs ouvrant ce dépôt comme vault Obsidian, les 9 catégories
 | 2026-12-23 | **Lab & LAB-01** | Allocation des **9 couleurs du Graphe Obsidian** (`.obsidian/graph.json` + tags sémantiques + légende dans les dashboards) + ajout et exécution de la **Série 5 — 8 Angles Morts (`EX21`→`EX28`)** portant le banc à **28 exercices prouvés `proved-o3`** (**504 runs**, **84/84 checksums**, **Rattle `16 – 12` Rust**, `Max RSS` moyen `2,45 Mo` vs `4,15 Mo` vs `16,39 Mo`) |
 | 2026-12-23 | **LAB-01** | Rédaction de la [Synthèse Globale LAB-01](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/05%20-%20Synthese%20Globale%20LAB-01.md) consolidant les 5 séries, la mémoire, la latence `P99`, les temps de build et la matrice de décision |
 | 2026-12-23 | **Lab** | Publication du dépôt GitHub public `Deep-dives` et mise en place de ce `README.md` miroir du Dashboard général |
+| 2026-12-24 | **LAB-01+** | Finalisation des **28/28 scripts `Python+`** (`NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1`), mise à niveau 4 colonnes de `run_benchmarks.py` et campagne `Python / Python+ / Rust` sur `i7-13700H` (`504` runs, `84/84` checksums, **`Python+ 18 – 10 Rust`** en calcul pur, **`9 – 2`** en ML, démarrage `318,7 ms` & RAM `147,2 Mo`) — [Analyse complète](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/06%20-%20Analyse%20Python%2B%20%28NumPy%20SciPy%20Numba%29%20-%20Campagne%20i7-13700H.md) |
+| 2026-12-24 | **LAB-02** | Création, exécution complète et clôture de [LAB-02 — Benchmark GPU Python vs Rust](Projets/02%20-%20Benchmark%20GPU%20Python%20Rust/00%20-%20Dashboard%20Projet.md) (**16 exercices en 4 séries**, **5 piles**, **`560` runs**, **`80/80` validés** sur `RTX A1000 6GB` + portabilité `Intel UHD`) : **Rust CUDA `8`** (`8,11×`) · **Triton `5`** (`6,26×`) · **Rust wgpu `2`** (`5,41×`, Dual-GPU) · **PyTorch `1`** (`FlashAttention 15,7 TFLOP/s` FP16) — [Synthèse Globale](Projets/02%20-%20Benchmark%20GPU%20Python%20Rust/03%20-%20Synthese%20Globale%20LAB-02.md) |
+| 2026-12-24 | **Lab** | Rédaction de la [Synthèse Globale Transversale (LAB-01, LAB-01+ & LAB-02)](01%20-%20Synthese%20Globale%20-%20LAB-01%2C%20LAB-01%2B%20%26%20LAB-02.md) consolidant **`1 568` runs**, **`44` exercices** (`28` CPU + `16` GPU), **`8` piles**, **`248/248` validations**, les 6 lois transversales CPU/GPU et la matrice de décision unifiée |
+| 2026-12-24 | **LAB-03** | Création de l'ossature et des **16 descriptions d'exercices** de [LAB-03 — Systèmes, Moteurs & Architectures Complètes](Projets/03%20-%20Benchmark%20Systemes%20Moteurs%20&%20Architectures%20Completes/00%20-%20Dashboard%20Projet.md) (Piste A Compilation DL, Piste B Systèmes/I/O, Piste C Inférence LLM, Piste D Rendu 3D & Physique — `12/16` exos sollicitant le GPU) |

@@ -1,32 +1,42 @@
 #!/usr/bin/env python3
-"""EX01 - Crible d'Eratosthene (N = 5_000_000) - Python+ (NumPy).
-
-Même crible que la version Python pur : on barre les multiples de p à partir de p*p,
-mais chaque passe est une écriture vectorisée NumPy (slice à pas p) au lieu d'une boucle Python.
-"""
+"""EX01 - Crible d'Eratosthene (N = 5_000_000) - Python+ (Numba @njit)."""
 
 import time
 
+import numba as nb
 import numpy as np
 
 N = 5_000_000
 
 
+@nb.njit(cache=True)
 def run_sieve(n: int) -> tuple[int, int]:
     is_prime = np.ones(n + 1, dtype=np.uint8)
     is_prime[0] = 0
     is_prime[1] = 0
+
     p = 2
     while p * p <= n:
-        if is_prime[p]:
-            is_prime[p * p :: p] = 0
+        if is_prime[p] == 1:
+            j = p * p
+            while j <= n:
+                is_prime[j] = 0
+                j += p
         p += 1
-    primes = np.flatnonzero(is_prime)
-    return int(primes.size), int(primes.sum(dtype=np.uint64))
+
+    count = np.int64(0)
+    total = np.int64(0)
+    for i in range(2, n + 1):
+        if is_prime[i] == 1:
+            count += 1
+            total += i
+    return int(count), int(total)
 
 
 def main() -> None:
-    run_sieve(1_000)  # chauffe (allocations NumPy), hors chrono
+    # Chauffe JIT hors chrono
+    _ = run_sieve(1_000)
+
     t0 = time.perf_counter_ns()
     count, total = run_sieve(N)
     elapsed_ms = (time.perf_counter_ns() - t0) / 1_000_000.0
