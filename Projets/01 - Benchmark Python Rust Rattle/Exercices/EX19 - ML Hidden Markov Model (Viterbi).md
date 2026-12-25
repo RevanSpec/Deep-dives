@@ -7,20 +7,20 @@ titre: Hidden Markov Model (Forward Log-Space & Viterbi)
 categorie: ML — Modèles Graphiques & Séquences
 statut: complet
 parametres: "180 séq. × T=100, S=20 états, O=24"
-python_ms: 1077.966
-rust_ms: 50.663
-rattle_ms: 40.346
-python_min_ms: 1032.546
-rust_min_ms: 50.185
-rattle_min_ms: 39.781
-speedup_rust_vs_python: 21.28
-speedup_rattle_vs_python: 26.72
+python_ms: 1047.018
+rust_ms: 48.531
+rattle_ms: 38.559
+python_min_ms: 1030.206
+rust_min_ms: 48.261
+rattle_min_ms: 37.325
+speedup_rust_vs_python: 21.57
+speedup_rattle_vs_python: 27.15
 speedup_rattle_vs_rust: 1.26
 gagnant: Rattle
 checksum: "13686:421680:9a2e0810d91deae6"
 checksum_valide: true
 environnement: Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)
-date_mesure: 2026-12-23
+date_mesure: 2026-12-25
 tags:
   - exo/s4-ml-avance
   - lab
@@ -30,9 +30,15 @@ tags:
   - machine-learning
   - hmm
   - viterbi
-python_rss_mb: 11.02
-rust_rss_mb: 3.08
+python_rss_mb: 11.29
+rust_rss_mb: 3.04
 rattle_rss_mb: 0.53
+python_plus_ms: 49.462
+python_plus_min_ms: 48.676
+python_plus_rss_mb: 155.52
+speedup_pyplus_vs_python: 21.17
+speedup_rust_vs_pyplus: 1.02
+speedup_rattle_vs_pyplus: 1.28
 ---
 
 # ⛓️ EX19 — Machine Learning : Hidden Markov Model (`Forward Log-Sum-Exp + Viterbi`)
@@ -55,13 +61,14 @@ rattle_rss_mb: 0.53
 <!-- BENCH_TABLE_START -->
 | Langage | Statut | Médiane calcul (ms) | Min (ms) | Max (ms) | Écart-type (ms) | Max RSS (Mo) | Gain vs Python |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Python (`3.14.4`)** | ✅ Mesuré | **1 078.0** | 1 032.5 | 1 170.0 | 58.28 | 11.02 | 1.0× (réf.) |
-| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **50.66** | 50.19 | 61.16 | 4.811 | 3.08 | **21.3×** |
-| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **40.35** | 39.78 | 42.63 | 1.425 | 0.53 | **26.7×** |
+| **Python (`3.14.4`)** | ✅ Mesuré | **1 047.0** | 1 030.2 | 1 073.6 | 18.52 | 11.29 | 1.0× (réf.) |
+| **Python+ (`NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1`)** | ✅ Mesuré | **49.46** | 48.68 | 55.24 | 2.697 | 155.52 | **21.2×** |
+| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **48.53** | 48.26 | 49.57 | 0.533 | 3.04 | **21.6×** |
+| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **38.56** | 37.33 | 45.50 | 3.770 | 0.53 | **27.2×** |
 
 > [!check] Validation déterministe
 > **✅ Checksums strictement identiques** — Empreinte : `13686:421680:9a2e0810d91deae6`  
-> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-23)
+> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-25)
 <!-- BENCH_TABLE_END -->
 
 ---
@@ -69,9 +76,11 @@ rattle_rss_mb: 0.53
 ## 🔍 Synthèse & Analyse
 
 <!-- BENCH_ANALYSIS_START -->
-- **Python vs Rust (`-O3`)** : Rust exécute **ML — Hidden Markov Model (Forward + Viterbi)** en **50.66 ms** contre **1 078.0 ms** pour Python — soit un facteur d'accélération de **21.3×** en temps de calcul pur.
-- **Python vs Rattle (`-O3`)** : Rattle termine en **40.35 ms**, soit **26.7×** plus rapide que Python.
-- **Rust vs Rattle** : Rattle devance Rust de **1.26×** (40.35 ms vs 50.66 ms).
+- **Python pur vs Python+ (NumPy/SciPy/Numba)** : Python+ exécute **ML — Hidden Markov Model (Forward + Viterbi)** en **49.46 ms** contre **1 047.0 ms** pour Python pur — soit un gain de **21.2×**.
+- **Python vs Rust (`-O3`)** : Rust exécute **ML — Hidden Markov Model (Forward + Viterbi)** en **48.53 ms** contre **1 047.0 ms** pour Python — soit un facteur d'accélération de **21.6×** en temps de calcul pur.
+- **Python+ vs Rust (`-O3`)** : Rust devance Python+ de **1.02×** (48.53 ms vs 49.46 ms).
+- **Python vs Rattle (`-O3`)** : Rattle termine en **38.56 ms**, soit **27.2×** plus rapide que Python.
+- **Rust vs Rattle** : Rattle devance Rust de **1.26×** (38.56 ms vs 48.53 ms).
 - **Explication technique** : Le treillis HMM sollicite simultanément le semi-anneau `log-sum-exp` (intensif en `exp()`/`ln()` pour éviter l'underflow $10^{-110}$) et le semi-anneau `max-plus` de Viterbi avec remontée de *backpointers*.
 <!-- BENCH_ANALYSIS_END -->
 

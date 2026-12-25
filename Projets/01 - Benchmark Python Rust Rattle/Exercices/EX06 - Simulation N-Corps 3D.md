@@ -7,20 +7,20 @@ titre: Simulation N-Corps 3D & Singularités rasantes
 categorie: Physique & Singularités
 statut: complet
 parametres: "32 corps 3D × 2 000 pas"
-python_ms: 403.428
-rust_ms: 7.587
-rattle_ms: 7.555
-python_min_ms: 399.105
-rust_min_ms: 7.397
-rattle_min_ms: 7.445
-speedup_rust_vs_python: 53.17
-speedup_rattle_vs_python: 53.4
+python_ms: 402.948
+rust_ms: 7.524
+rattle_ms: 7.492
+python_min_ms: 398.643
+rust_min_ms: 7.452
+rattle_min_ms: 7.417
+speedup_rust_vs_python: 53.56
+speedup_rattle_vs_python: 53.78
 speedup_rattle_vs_rust: 1.0
 gagnant: Rattle
 checksum: "110:3372883254:64326936196"
 checksum_valide: true
 environnement: Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)
-date_mesure: 2026-12-23
+date_mesure: 2026-12-25
 tags:
   - exo/s2-complexes
   - lab
@@ -29,9 +29,15 @@ tags:
   - serie2
   - physique
   - cas-limites
-python_rss_mb: 10.58
-rust_rss_mb: 2.14
+python_rss_mb: 10.7
+rust_rss_mb: 1.97
 rattle_rss_mb: 0.38
+python_plus_ms: 8.351
+python_plus_min_ms: 8.19
+python_plus_rss_mb: 154.8
+speedup_pyplus_vs_python: 48.25
+speedup_rust_vs_pyplus: 1.11
+speedup_rattle_vs_pyplus: 1.11
 ---
 
 # 🪐 EX06 — Simulation N-Corps 3D & Singularités rasantes
@@ -56,13 +62,14 @@ rattle_rss_mb: 0.38
 <!-- BENCH_TABLE_START -->
 | Langage | Statut | Médiane calcul (ms) | Min (ms) | Max (ms) | Écart-type (ms) | Max RSS (Mo) | Gain vs Python |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Python (`3.14.4`)** | ✅ Mesuré | **403.4** | 399.1 | 421.0 | 9.097 | 10.58 | 1.0× (réf.) |
-| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **7.587** | 7.397 | 10.56 | 1.368 | 2.14 | **53.2×** |
-| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **7.555** | 7.445 | 7.904 | 0.175 | 0.38 | **53.4×** |
+| **Python (`3.14.4`)** | ✅ Mesuré | **402.9** | 398.6 | 415.8 | 6.758 | 10.70 | 1.0× (réf.) |
+| **Python+ (`NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1`)** | ✅ Mesuré | **8.351** | 8.190 | 8.761 | 0.219 | 154.80 | **48.3×** |
+| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **7.524** | 7.452 | 7.637 | 0.069 | 1.97 | **53.6×** |
+| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **7.492** | 7.417 | 7.620 | 0.077 | 0.38 | **53.8×** |
 
 > [!check] Validation déterministe
 > **✅ Checksums strictement identiques** — Empreinte : `110:3372883254:64326936196`  
-> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-23)
+> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-25)
 <!-- BENCH_TABLE_END -->
 
 ---
@@ -70,9 +77,11 @@ rattle_rss_mb: 0.38
 ## 🔍 Synthèse & Analyse
 
 <!-- BENCH_ANALYSIS_START -->
-- **Python vs Rust (`-O3`)** : Rust exécute **Simulation N-Corps 3D & Singularités** en **7.587 ms** contre **403.4 ms** pour Python — soit un facteur d'accélération de **53.2×** en temps de calcul pur.
-- **Python vs Rattle (`-O3`)** : Rattle termine en **7.555 ms**, soit **53.4×** plus rapide que Python.
-- **Rust vs Rattle** : Rattle devance Rust de **1.00×** (7.555 ms vs 7.587 ms).
+- **Python pur vs Python+ (NumPy/SciPy/Numba)** : Python+ exécute **Simulation N-Corps 3D & Singularités** en **8.351 ms** contre **402.9 ms** pour Python pur — soit un gain de **48.3×**.
+- **Python vs Rust (`-O3`)** : Rust exécute **Simulation N-Corps 3D & Singularités** en **7.524 ms** contre **402.9 ms** pour Python — soit un facteur d'accélération de **53.6×** en temps de calcul pur.
+- **Python+ vs Rust (`-O3`)** : Rust devance Python+ de **1.11×** (7.524 ms vs 8.351 ms).
+- **Python vs Rattle (`-O3`)** : Rattle termine en **7.492 ms**, soit **53.8×** plus rapide que Python.
+- **Rust vs Rattle** : Rattle devance Rust de **1.00×** (7.492 ms vs 7.524 ms).
 - **Explication technique** : La simulation N-corps 3D combine forte pression sur les registres flottants (18 variables `f64` actives), instruction matérielle `sqrtsd`/`vsqrtpd` et divisions en chaîne, tout en absorbant sans `NaN` la quasi-collision à $10^{-7}$ et le ratio de masse $10^{12}:1$.
 <!-- BENCH_ANALYSIS_END -->
 

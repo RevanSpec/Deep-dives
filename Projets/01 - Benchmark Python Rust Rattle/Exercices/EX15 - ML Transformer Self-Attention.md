@@ -7,20 +7,20 @@ titre: Transformer Causal Multi-Head Self-Attention
 categorie: ML — Transformers & LLM
 statut: complet
 parametres: "16 batchs × T=96, d=64, H=4 têtes"
-python_ms: 2111.242
-rust_ms: 11.987
-rattle_ms: 9.44
-python_min_ms: 2102.554
-rust_min_ms: 11.692
-rattle_min_ms: 9.217
-speedup_rust_vs_python: 176.13
-speedup_rattle_vs_python: 223.65
-speedup_rattle_vs_rust: 1.27
-gagnant: Rattle
+python_ms: 2137.255
+rust_ms: 11.821
+rattle_ms: 9.483
+python_min_ms: 2098.635
+rust_min_ms: 11.514
+rattle_min_ms: 9.377
+speedup_rust_vs_python: 180.8
+speedup_rattle_vs_python: 225.38
+speedup_rattle_vs_rust: 1.25
+gagnant: Python+
 checksum: "1:983011:11235"
 checksum_valide: true
 environnement: Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)
-date_mesure: 2026-12-23
+date_mesure: 2026-12-25
 tags:
   - exo/s3-ml
   - lab
@@ -30,9 +30,15 @@ tags:
   - machine-learning
   - transformer
   - attention
-python_rss_mb: 16.47
-rust_rss_mb: 3.79
-rattle_rss_mb: 1.25
+python_rss_mb: 16.52
+rust_rss_mb: 3.93
+rattle_rss_mb: 1.27
+python_plus_ms: 7.987
+python_plus_min_ms: 7.918
+python_plus_rss_mb: 156.78
+speedup_pyplus_vs_python: 267.59
+speedup_rust_vs_pyplus: 0.68
+speedup_rattle_vs_pyplus: 0.84
 ---
 
 # 🤖 EX15 — Machine Learning : Transformer Causal Multi-Head Self-Attention + LayerNorm
@@ -59,13 +65,14 @@ rattle_rss_mb: 1.25
 <!-- BENCH_TABLE_START -->
 | Langage | Statut | Médiane calcul (ms) | Min (ms) | Max (ms) | Écart-type (ms) | Max RSS (Mo) | Gain vs Python |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Python (`3.14.4`)** | ✅ Mesuré | **2 111.2** | 2 102.6 | 2 119.2 | 5.946 | 16.47 | 1.0× (réf.) |
-| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **11.99** | 11.69 | 12.66 | 0.362 | 3.79 | **176.1×** |
-| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **9.440** | 9.217 | 10.20 | 0.384 | 1.25 | **223.6×** |
+| **Python (`3.14.4`)** | ✅ Mesuré | **2 137.3** | 2 098.6 | 2 333.2 | 96.13 | 16.52 | 1.0× (réf.) |
+| **Python+ (`NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1`)** | ✅ Mesuré | **7.987** | 7.918 | 8.228 | 0.146 | 156.78 | **267.6×** |
+| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **11.82** | 11.51 | 13.55 | 0.819 | 3.93 | **180.8×** |
+| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **9.483** | 9.377 | 10.27 | 0.386 | 1.27 | **225.4×** |
 
 > [!check] Validation déterministe
 > **✅ Checksums strictement identiques** — Empreinte : `1:983011:11235`  
-> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-23)
+> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-25)
 <!-- BENCH_TABLE_END -->
 
 ---
@@ -73,9 +80,11 @@ rattle_rss_mb: 1.25
 ## 🔍 Synthèse & Analyse
 
 <!-- BENCH_ANALYSIS_START -->
-- **Python vs Rust (`-O3`)** : Rust exécute **ML — Transformer Causal Self-Attention** en **11.99 ms** contre **2 111.2 ms** pour Python — soit un facteur d'accélération de **176.1×** en temps de calcul pur.
-- **Python vs Rattle (`-O3`)** : Rattle termine en **9.440 ms**, soit **223.6×** plus rapide que Python.
-- **Rust vs Rattle** : Rattle devance Rust de **1.27×** (9.440 ms vs 11.99 ms).
+- **Python pur vs Python+ (NumPy/SciPy/Numba)** : Python+ exécute **ML — Transformer Causal Self-Attention** en **7.987 ms** contre **2 137.3 ms** pour Python pur — soit un gain de **267.6×**.
+- **Python vs Rust (`-O3`)** : Rust exécute **ML — Transformer Causal Self-Attention** en **11.82 ms** contre **2 137.3 ms** pour Python — soit un facteur d'accélération de **180.8×** en temps de calcul pur.
+- **Python+ vs Rust (`-O3`)** : Python+ devance Rust de **1.48×** (7.987 ms vs 11.82 ms).
+- **Python vs Rattle (`-O3`)** : Rattle termine en **9.483 ms**, soit **225.4×** plus rapide que Python.
+- **Rust vs Rattle** : Rattle devance Rust de **1.25×** (9.483 ms vs 11.82 ms).
 - **Explication technique** : Reproduction fidèle d'un bloc Transformer GPT (projections Q/K/V/O, attention causale multi-têtes, Softmax stable `exp()`, résiduel et LayerNorm) : mesure la performance pure d'un moteur d'inférence LLM CPU sans appel FFI vers C/BLAS/GPU.
 <!-- BENCH_ANALYSIS_END -->
 

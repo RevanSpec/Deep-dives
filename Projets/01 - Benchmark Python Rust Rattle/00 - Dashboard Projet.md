@@ -7,7 +7,7 @@ priorite: haute
 categorie: benchmark
 avancement: 100
 date_creation: 2026-12-22
-date_maj: 2026-12-23
+date_maj: 2026-12-25
 resume: Comparaison exhaustive sur 28 exercices (Fondamentaux + Cas limites + 10 algos ML + 8 Angles Morts : Multi-thread, Async, Rattle Pur SIMD/AnTT, OS I/O, RAM/P99, dyn/Génériques, Erreurs/Fuzzing, GNN/MCMC/INT4) sous Linux x86-64 entre Python 3.14, Rust 1.100 (-O3 LTO) et Rattle (proved-o3).
 tags:
   - cat/dashboard
@@ -53,45 +53,48 @@ tags:
 ## 📊 Tableau comparatif & Graphique (auto-généré par le runner)
 
 <!-- DASHBOARD_SCORES_START -->
-> [!summary] Synthèse globale — Run du `2026-12-23 11:20:12`
+> [!summary] Synthèse globale — Run du `2026-12-25 23:02:44`
 > - **Environnement** : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (`Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz`)
-> - **Versions** : Python `3.14.4` · Rust `1.100.1 (20ddd0171 2026-11-25)` · Rattle `bootstrapped (proved-o3)`
+> - **Versions** : Python `3.14.4` · Python+ `NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1` · Rust `1.100.1 (20ddd0171 2026-11-25)` · Rattle `bootstrapped (proved-o3)`
 > - **Protocole** : `5` runs mesurés + `1` warmup (score = médiane temps de calcul pur)
 > - **Validation checksums** : ✅ 100 % identiques sur tous les exercices
-> - **Accélération moyenne (moyenne géométrique) Rust vs Python** : **59.6×**
-> - **Accélération moyenne (moyenne géométrique) Rattle vs Python** : **63.4×**
-> - **Ratio moyen Rattle vs Rust (28 exercices)** : **1.06×** · S1 = **1.02×** · S2 = **1.00×** · S3 ML = **1.03×** · S4 ML+ = **0.94×** · S5 AM = **1.25×**
+> - **Accélération moyenne (moyenne géométrique) Python+ vs Python pur** : **56.0×**
+> - **Accélération moyenne (moyenne géométrique) Rust vs Python** : **58.5×**
+> - **Accélération moyenne (moyenne géométrique) Rattle vs Python** : **62.9×**
+> - **Ratio moyen Rust vs Python+** : **1.04×**
+> - **Ratio moyen Rattle vs Python+** : **1.12×**
+> - **Ratio moyen Rattle vs Rust (28 exercices)** : **1.08×** · S1 = **1.01×** · S2 = **1.02×** · S3 ML = **1.02×** · S4 ML+ = **0.96×** · S5 AM = **1.28×**
 
-| ID | Série | Exercice | Paramètres | Python (ms) | Rust (ms) | Rattle (ms) | Rust vs Py | Rattle vs Py | Rattle vs Rust | Plus rapide | Checksum |
-|---|---|---|---|---:|---:|---:|---:|---:|---:|---|---|
-| **EX01** | S1 Fondamentaux | [[Exercices/EX01 - Crible d'Eratosthene\|EX01 - Crible d'Ératosthène]] | `N = 5 000 000` | 539.8 | 18.87 | 19.33 | **28.6×** | **27.9×** | **0.98×** | **Rust** | ✅ |
-| **EX02** | S1 Fondamentaux | [[Exercices/EX02 - Multiplication de Matrices\|EX02 - Multiplication de Matrices]] | `256 × 256 f64` | 1 100.9 | 5.279 | 4.437 | **208.6×** | **248.1×** | **1.19×** | **Rattle** | ✅ |
-| **EX03** | S1 Fondamentaux | [[Exercices/EX03 - Tri Quicksort\|EX03 - Tri Quicksort]] | `N = 300 000 u64` | 403.1 | 17.05 | 17.42 | **23.6×** | **23.1×** | **0.98×** | **Rust** | ✅ |
-| **EX04** | S1 Fondamentaux | [[Exercices/EX04 - Simulation Monte Carlo Pi\|EX04 - Simulation Monte Carlo Pi]] | `N = 5 000 000` | 4 113.0 | 19.85 | 31.42 | **207.2×** | **130.9×** | **0.63×** | **Rust** | ✅ |
-| **EX05** | S1 Fondamentaux | [[Exercices/EX05 - Frequence de Mots\|EX05 - Fréquence de Mots]] | `300 000 mots` | 212.3 | 16.34 | 10.77 | **13.0×** | **19.7×** | **1.52×** | **Rattle** | ✅ |
-| **EX06** | S2 Complexes | [[Exercices/EX06 - Simulation N-Corps 3D\|EX06 - Simulation N-Corps 3D]] | `32 corps × 2 000 pas` | 403.4 | 7.587 | 7.555 | **53.2×** | **53.4×** | **1.00×** | **Rattle** | ✅ |
-| **EX07** | S2 Complexes | [[Exercices/EX07 - Arithmetique 128 bits & Pollard-Rho\|EX07 - Arithmétique 128b & Pollard-Rho]] | `4 000 MR + 250 Rho` | 142.9 | 17.64 | 17.75 | **8.11×** | **8.06×** | **0.99×** | **Rust** | ✅ |
-| **EX08** | S2 Complexes | [[Exercices/EX08 - Mandelbrot & Torture IEEE-754\|EX08 - Mandelbrot & Torture IEEE-754]] | `200²×1k + 1,6M IEEE` | 4 716.1 | 139.5 | 141.0 | **33.8×** | **33.5×** | **0.99×** | **Rust** | ✅ |
-| **EX09** | S2 Complexes | [[Exercices/EX09 - Dijkstra Graphe Pathologique\|EX09 - Dijkstra Graphe Pathologique]] | `20k sommets × 14 src` | 1 470.7 | 58.89 | 57.65 | **25.0×** | **25.5×** | **1.02×** | **Rattle** | ✅ |
-| **EX10** | S2 Complexes | [[Exercices/EX10 - Backtracking N-Reines & Levenshtein\|EX10 - Backtracking N-Reines & Levenshtein]] | `N=14 + DP 1200²` | 7 227.5 | 227.8 | 226.2 | **31.7×** | **32.0×** | **1.01×** | **Rattle** | ✅ |
-| **EX11** | S3 ML | [[Exercices/EX11 - ML Regression Logistique\|EX11 - ML Régression Logistique]] | `4k×32 × 120 ép.` | 1 503.7 | 28.37 | 24.83 | **53.0×** | **60.6×** | **1.14×** | **Rattle** | ✅ |
-| **EX12** | S3 ML | [[Exercices/EX12 - ML K-Means++\|EX12 - ML K-Means++]] | `3200×32, K=16` | 758.9 | 5.551 | 7.821 | **136.7×** | **97.0×** | **0.71×** | **Rust** | ✅ |
-| **EX13** | S3 ML | [[Exercices/EX13 - ML Gradient Boosted Trees\|EX13 - ML Gradient Boosted Trees]] | `2500×12, 40 arbres` | 451.7 | 11.78 | 12.55 | **38.4×** | **36.0×** | **0.94×** | **Rust** | ✅ |
-| **EX14** | S3 ML | [[Exercices/EX14 - ML Reseau de Neurones MLP Adam\|EX14 - ML Réseau MLP + Adam]] | `16→48→4 × 120 ép.` | 8 062.6 | 34.69 | 28.62 | **232.4×** | **281.7×** | **1.21×** | **Rattle** | ✅ |
-| **EX15** | S3 ML | [[Exercices/EX15 - ML Transformer Self-Attention\|EX15 - ML Transformer Self-Attention]] | `16×(T=96, d=64, 4H)` | 2 111.2 | 11.99 | 9.440 | **176.1×** | **223.6×** | **1.27×** | **Rattle** | ✅ |
-| **EX16** | S4 ML+ | [[Exercices/EX16 - ML SVM Noyau RBF (SMO)\|EX16 - ML SVM Noyau RBF (SMO)]] | `N=320, D=8, RBF SMO` | 203.4 | 3.627 | 2.937 | **56.1×** | **69.3×** | **1.23×** | **Rattle** | ✅ |
-| **EX17** | S4 ML+ | [[Exercices/EX17 - ML PCA & Decomposition Spectrale\|EX17 - ML PCA / SVD Spectrale]] | `2400×40 → K=8 comp.` | 255.4 | 1.742 | 2.099 | **146.6×** | **121.7×** | **0.83×** | **Rust** | ✅ |
-| **EX18** | S4 ML+ | [[Exercices/EX18 - ML KD-Tree & KNN Spatial\|EX18 - ML KD-Tree & 5-NN]] | `8192 réf. × 2000 req.` | 1 309.2 | 30.30 | 29.06 | **43.2×** | **45.1×** | **1.04×** | **Rattle** | ✅ |
-| **EX19** | S4 ML+ | [[Exercices/EX19 - ML Hidden Markov Model (Viterbi)\|EX19 - ML HMM Forward & Viterbi]] | `180×T=100, S=20 états` | 1 078.0 | 50.66 | 40.35 | **21.3×** | **26.7×** | **1.26×** | **Rattle** | ✅ |
-| **EX20** | S4 ML+ | [[Exercices/EX20 - ML CNN 2D & Quantification INT8\|EX20 - ML CNN 2D & INT8]] | `96×28×28 + INT8→INT32` | 3 985.9 | 23.05 | 41.71 | **172.9×** | **95.6×** | **0.55×** | **Rust** | ✅ |
-| **EX21** | S5 Angles Morts | [[Exercices/EX21 - AM Multi-Thread Atomiques & Mutex\|EX21 - Multi-Thread & Mutex]] | `8 threads · 4M CPU + 200k locks` | 4 935.4 | 22.87 | 11.82 | **215.8×** | **417.7×** | **1.94×** | **Rattle** | ✅ |
-| **EX22** | S5 Angles Morts | [[Exercices/EX22 - AM Async Coroutines & Pinning\|EX22 - Async & Pinning]] | `20 000 coroutines · 17 tours + cancel` | 410.9 | 2.386 | 3.005 | **172.2×** | **136.7×** | **0.79×** | **Rust** | ✅ |
-| **EX23** | S5 Angles Morts | [[Exercices/EX23 - AM Contrats AnTT & SIMD Explicite\|EX23 - Contrats & SIMD]] | `2048×32×16 · Simd<f64,4> + exp_faithful` | 1 083.8 | 8.429 | 3.425 | **128.6×** | **316.4×** | **2.46×** | **Rattle** | ✅ |
-| **EX24** | S5 Angles Morts | [[Exercices/EX24 - AM OS IO Disque & Compression LZ77\|EX24 - OS I/O & LZ77]] | `150k CSV + 1 MiB LZ77 disque` | 601.5 | 17.59 | 17.87 | **34.2×** | **33.7×** | **0.98×** | **Rust** | ✅ |
-| **EX25** | S5 Angles Morts | [[Exercices/EX25 - AM Memoire Max RSS & Latence P99\|EX25 - RAM & Latence P99]] | `12k objets · 1 500 ticks + purges` | 177.5 | 17.55 | 11.66 | **10.1×** | **15.2×** | **1.51×** | **Rattle** | ✅ |
-| **EX26** | S5 Angles Morts | [[Exercices/EX26 - AM Polymorphisme dyn & Generiques\|EX26 - dyn & Génériques]] | `1,23M Box<dyn> + 600k génériques` | 643.4 | 10.22 | 13.61 | **62.9×** | **47.3×** | **0.75×** | **Rust** | ✅ |
-| **EX27** | S5 Angles Morts | [[Exercices/EX27 - AM Gestion Erreurs & Parseur Adversarial\|EX27 - Erreurs & Parseur]] | `150k paquets TLV/UTF-8 (50% fuzz)` | 636.7 | 6.700 | 6.269 | **95.0×** | **101.6×** | **1.07×** | **Rattle** | ✅ |
-| **EX28** | S5 Angles Morts | [[Exercices/EX28 - AM ML GNN Creux MCMC & INT4\|EX28 - GNN, MCMC & INT4]] | `GNN 2k + MCMC 48k + INT4 2M MAC` | 532.9 | 6.818 | 5.187 | **78.2×** | **102.7×** | **1.31×** | **Rattle** | ✅ |
+| ID | Série | Exercice | Paramètres | Python (ms) | Python+ (ms) | Rust (ms) | Rattle (ms) | Py+ vs Py | Rust vs Py+ | Rattle vs Rust | Plus rapide | Checksum |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|
+| **EX01** | S1 Fondamentaux | [[Exercices/EX01 - Crible d'Eratosthene\|EX01 - Crible d'Ératosthène]] | `N = 5 000 000` | 502.0 | 14.26 | 16.03 | 18.86 | **35.2×** | **0.89×** | **0.85×** | **Python+** | ✅ |
+| **EX02** | S1 Fondamentaux | [[Exercices/EX02 - Multiplication de Matrices\|EX02 - Multiplication de Matrices]] | `256 × 256 f64` | 971.9 | 0.832 | 5.010 | 3.795 | **1168.1×** | **0.17×** | **1.32×** | **Python+** | ✅ |
+| **EX03** | S1 Fondamentaux | [[Exercices/EX03 - Tri Quicksort\|EX03 - Tri Quicksort]] | `N = 300 000 u64` | 412.8 | 19.35 | 17.14 | 17.43 | **21.3×** | **1.13×** | **0.98×** | **Rust** | ✅ |
+| **EX04** | S1 Fondamentaux | [[Exercices/EX04 - Simulation Monte Carlo Pi\|EX04 - Simulation Monte Carlo Pi]] | `N = 5 000 000` | 4 084.5 | 18.35 | 19.90 | 31.62 | **222.6×** | **0.92×** | **0.63×** | **Python+** | ✅ |
+| **EX05** | S1 Fondamentaux | [[Exercices/EX05 - Frequence de Mots\|EX05 - Fréquence de Mots]] | `300 000 mots` | 211.1 | 12.52 | 16.52 | 10.95 | **16.9×** | **0.76×** | **1.51×** | **Rattle** | ✅ |
+| **EX06** | S2 Complexes | [[Exercices/EX06 - Simulation N-Corps 3D\|EX06 - Simulation N-Corps 3D]] | `32 corps × 2 000 pas` | 402.9 | 8.351 | 7.524 | 7.492 | **48.3×** | **1.11×** | **1.00×** | **Rattle** | ✅ |
+| **EX07** | S2 Complexes | [[Exercices/EX07 - Arithmetique 128 bits & Pollard-Rho\|EX07 - Arithmétique 128b & Pollard-Rho]] | `4 000 MR + 250 Rho` | 142.1 | 5.399 | 17.46 | 17.74 | **26.3×** | **0.31×** | **0.98×** | **Python+** | ✅ |
+| **EX08** | S2 Complexes | [[Exercices/EX08 - Mandelbrot & Torture IEEE-754\|EX08 - Mandelbrot & Torture IEEE-754]] | `200²×1k + 1,6M IEEE` | 4 072.2 | 143.1 | 138.8 | 139.8 | **28.5×** | **1.03×** | **0.99×** | **Rust** | ✅ |
+| **EX09** | S2 Complexes | [[Exercices/EX09 - Dijkstra Graphe Pathologique\|EX09 - Dijkstra Graphe Pathologique]] | `20k sommets × 14 src` | 1 341.9 | 81.49 | 66.39 | 59.30 | **16.5×** | **1.23×** | **1.12×** | **Rattle** | ✅ |
+| **EX10** | S2 Complexes | [[Exercices/EX10 - Backtracking N-Reines & Levenshtein\|EX10 - Backtracking N-Reines & Levenshtein]] | `N=14 + DP 1200²` | 7 233.6 | 238.6 | 230.7 | 232.2 | **30.3×** | **1.03×** | **0.99×** | **Rust** | ✅ |
+| **EX11** | S3 ML | [[Exercices/EX11 - ML Regression Logistique\|EX11 - ML Régression Logistique]] | `4k×32 × 120 ép.` | 1 543.8 | 23.75 | 28.57 | 24.70 | **65.0×** | **0.83×** | **1.16×** | **Python+** | ✅ |
+| **EX12** | S3 ML | [[Exercices/EX12 - ML K-Means++\|EX12 - ML K-Means++]] | `3200×32, K=16` | 760.4 | 7.030 | 5.520 | 7.811 | **108.2×** | **1.27×** | **0.71×** | **Rust** | ✅ |
+| **EX13** | S3 ML | [[Exercices/EX13 - ML Gradient Boosted Trees\|EX13 - ML Gradient Boosted Trees]] | `2500×12, 40 arbres` | 456.3 | 15.80 | 11.54 | 12.98 | **28.9×** | **1.37×** | **0.89×** | **Rust** | ✅ |
+| **EX14** | S3 ML | [[Exercices/EX14 - ML Reseau de Neurones MLP Adam\|EX14 - ML Réseau MLP + Adam]] | `16→48→4 × 120 ép.` | 8 003.7 | 20.14 | 34.46 | 28.20 | **397.5×** | **0.58×** | **1.22×** | **Python+** | ✅ |
+| **EX15** | S3 ML | [[Exercices/EX15 - ML Transformer Self-Attention\|EX15 - ML Transformer Self-Attention]] | `16×(T=96, d=64, 4H)` | 2 137.3 | 7.987 | 11.82 | 9.483 | **267.6×** | **0.68×** | **1.25×** | **Python+** | ✅ |
+| **EX16** | S4 ML+ | [[Exercices/EX16 - ML SVM Noyau RBF (SMO)\|EX16 - ML SVM Noyau RBF (SMO)]] | `N=320, D=8, RBF SMO` | 207.2 | 3.540 | 3.671 | 2.909 | **58.5×** | **0.96×** | **1.26×** | **Rattle** | ✅ |
+| **EX17** | S4 ML+ | [[Exercices/EX17 - ML PCA & Decomposition Spectrale\|EX17 - ML PCA / SVD Spectrale]] | `2400×40 → K=8 comp.` | 256.4 | 1.780 | 1.818 | 2.105 | **144.0×** | **0.98×** | **0.86×** | **Python+** | ✅ |
+| **EX18** | S4 ML+ | [[Exercices/EX18 - ML KD-Tree & KNN Spatial\|EX18 - ML KD-Tree & 5-NN]] | `8192 réf. × 2000 req.` | 1 376.1 | 28.58 | 30.41 | 28.54 | **48.2×** | **0.94×** | **1.07×** | **Rattle** | ✅ |
+| **EX19** | S4 ML+ | [[Exercices/EX19 - ML Hidden Markov Model (Viterbi)\|EX19 - ML HMM Forward & Viterbi]] | `180×T=100, S=20 états` | 1 047.0 | 49.46 | 48.53 | 38.56 | **21.2×** | **1.02×** | **1.26×** | **Rattle** | ✅ |
+| **EX20** | S4 ML+ | [[Exercices/EX20 - ML CNN 2D & Quantification INT8\|EX20 - ML CNN 2D & INT8]] | `96×28×28 + INT8→INT32` | 3 945.5 | 10.11 | 22.97 | 40.97 | **390.4×** | **0.44×** | **0.56×** | **Python+** | ✅ |
+| **EX21** | S5 Angles Morts | [[Exercices/EX21 - AM Multi-Thread Atomiques & Mutex\|EX21 - Multi-Thread & Mutex]] | `8 threads · 4M CPU + 200k locks` | 4 889.3 | 101.8 | 22.50 | 10.94 | **48.0×** | **4.53×** | **2.06×** | **Rattle** | ✅ |
+| **EX22** | S5 Angles Morts | [[Exercices/EX22 - AM Async Coroutines & Pinning\|EX22 - Async & Pinning]] | `20 000 coroutines · 17 tours + cancel` | 412.0 | 93.05 | 2.455 | 2.583 | **4.43×** | **37.9×** | **0.95×** | **Rust** | ✅ |
+| **EX23** | S5 Angles Morts | [[Exercices/EX23 - AM Contrats AnTT & SIMD Explicite\|EX23 - Contrats & SIMD]] | `2048×32×16 · Simd<f64,4> + exp_faithful` | 1 085.1 | 7.385 | 8.389 | 3.496 | **146.9×** | **0.88×** | **2.40×** | **Rattle** | ✅ |
+| **EX24** | S5 Angles Morts | [[Exercices/EX24 - AM OS IO Disque & Compression LZ77\|EX24 - OS I/O & LZ77]] | `150k CSV + 1 MiB LZ77 disque` | 689.0 | 28.90 | 20.39 | 20.19 | **23.8×** | **1.42×** | **1.01×** | **Rattle** | ✅ |
+| **EX25** | S5 Angles Morts | [[Exercices/EX25 - AM Memoire Max RSS & Latence P99\|EX25 - RAM & Latence P99]] | `12k objets · 1 500 ticks + purges` | 212.6 | 55.82 | 30.43 | 23.18 | **3.81×** | **1.83×** | **1.31×** | **Rattle** | ✅ |
+| **EX26** | S5 Angles Morts | [[Exercices/EX26 - AM Polymorphisme dyn & Generiques\|EX26 - dyn & Génériques]] | `1,23M Box<dyn> + 600k génériques` | 679.4 | 8.795 | 10.35 | 13.44 | **77.2×** | **0.85×** | **0.77×** | **Python+** | ✅ |
+| **EX27** | S5 Angles Morts | [[Exercices/EX27 - AM Gestion Erreurs & Parseur Adversarial\|EX27 - Erreurs & Parseur]] | `150k paquets TLV/UTF-8 (50% fuzz)` | 714.2 | 6.887 | 6.923 | 6.035 | **103.7×** | **0.99×** | **1.15×** | **Rattle** | ✅ |
+| **EX28** | S5 Angles Morts | [[Exercices/EX28 - AM ML GNN Creux MCMC & INT4\|EX28 - GNN, MCMC & INT4]] | `GNN 2k + MCMC 48k + INT4 2M MAC` | 557.7 | 5.984 | 6.984 | 5.240 | **93.2×** | **0.86×** | **1.33×** | **Rattle** | ✅ |
 
 ### 📈 Facteur d'accélération vs Python (plus haut = plus rapide)
 
@@ -99,11 +102,12 @@ tags:
 xychart-beta
     title "Accélération par rapport à Python (×)"
     x-axis ["EX01", "EX02", "EX03", "EX04", "EX05", "EX06", "EX07", "EX08", "EX09", "EX10", "EX11", "EX12", "EX13", "EX14", "EX15", "EX16", "EX17", "EX18", "EX19", "EX20", "EX21", "EX22", "EX23", "EX24", "EX25", "EX26", "EX27", "EX28"]
-    y-axis "Facteur (× plus rapide que Python)" 0 --> 490
-    bar [28.6, 208.6, 23.6, 207.2, 13.0, 53.2, 8.1, 33.8, 25.0, 31.7, 53.0, 136.7, 38.4, 232.4, 176.1, 56.1, 146.6, 43.2, 21.3, 172.9, 215.8, 172.2, 128.6, 34.2, 10.1, 62.9, 95.0, 78.2]
-    line [27.9, 248.1, 23.1, 130.9, 19.7, 53.4, 8.1, 33.5, 25.5, 32.0, 60.6, 97.0, 36.0, 281.7, 223.6, 69.3, 121.7, 45.1, 26.7, 95.6, 417.7, 136.7, 316.4, 33.7, 15.2, 47.3, 101.6, 102.7]
+    y-axis "Facteur (× plus rapide que Python)" 0 --> 1350
+    bar [31.3, 194.0, 24.1, 205.2, 12.8, 53.6, 8.1, 29.3, 20.2, 31.4, 54.0, 137.8, 39.6, 232.3, 180.8, 56.4, 141.0, 45.2, 21.6, 171.8, 217.3, 167.8, 129.3, 33.8, 7.0, 65.7, 103.2, 79.9]
+    line [26.6, 256.1, 23.7, 129.2, 19.3, 53.8, 8.0, 29.1, 22.6, 31.2, 62.5, 97.3, 35.2, 283.8, 225.4, 71.2, 121.8, 48.2, 27.2, 96.3, 447.0, 159.5, 310.4, 34.1, 9.2, 50.5, 118.3, 106.4]
+    line [35.2, 1168.1, 21.3, 222.6, 16.9, 48.3, 26.3, 28.5, 16.5, 30.3, 65.0, 108.2, 28.9, 397.5, 267.6, 58.5, 144.0, 48.2, 21.2, 390.4, 48.0, 4.4, 146.9, 23.8, 3.8, 77.2, 103.7, 93.2]
 ```
-*Barres = Rust (`-O3`) vs Python · Courbe = Rattle (`-O3`) vs Python.*
+*Barres = Rust (`-O3`) vs Python · 1ʳᵉ courbe = Rattle (`-O3`) vs Python · 2ᵉ courbe = Python+ vs Python.*
 <!-- DASHBOARD_SCORES_END -->
 
 ---

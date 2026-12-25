@@ -7,20 +7,20 @@ titre: KD-Tree Spatial Exact + 5-NN Branch-and-Bound
 categorie: ML — Spatial & Non-Paramétrique
 statut: complet
 parametres: "8 192 réf. × 2 000 req. (D=8, 5-NN)"
-python_ms: 1309.204
-rust_ms: 30.299
-rattle_ms: 29.059
-python_min_ms: 1286.437
-rust_min_ms: 29.843
-rattle_min_ms: 28.314
-speedup_rust_vs_python: 43.21
-speedup_rattle_vs_python: 45.05
-speedup_rattle_vs_rust: 1.04
+python_ms: 1376.132
+rust_ms: 30.412
+rattle_ms: 28.537
+python_min_ms: 1333.566
+rust_min_ms: 29.924
+rattle_min_ms: 28.295
+speedup_rust_vs_python: 45.25
+speedup_rattle_vs_python: 48.22
+speedup_rattle_vs_rust: 1.07
 gagnant: Rattle
 checksum: "2000:1351092:3247041"
 checksum_valide: true
 environnement: Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)
-date_mesure: 2026-12-23
+date_mesure: 2026-12-25
 tags:
   - exo/s4-ml-avance
   - lab
@@ -30,9 +30,15 @@ tags:
   - machine-learning
   - kdtree
   - knn
-python_rss_mb: 14.9
-rust_rss_mb: 3.17
-rattle_rss_mb: 1.15
+python_rss_mb: 14.77
+rust_rss_mb: 3.14
+rattle_rss_mb: 1.13
+python_plus_ms: 28.576
+python_plus_min_ms: 28.075
+python_plus_rss_mb: 155.95
+speedup_pyplus_vs_python: 48.16
+speedup_rust_vs_pyplus: 0.94
+speedup_rattle_vs_pyplus: 1.0
 ---
 
 # 🧭 EX18 — Machine Learning : KD-Tree Spatial + Classification `5-NN` (`Branch-and-Bound`)
@@ -55,13 +61,14 @@ rattle_rss_mb: 1.15
 <!-- BENCH_TABLE_START -->
 | Langage | Statut | Médiane calcul (ms) | Min (ms) | Max (ms) | Écart-type (ms) | Max RSS (Mo) | Gain vs Python |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Python (`3.14.4`)** | ✅ Mesuré | **1 309.2** | 1 286.4 | 1 318.2 | 12.06 | 14.90 | 1.0× (réf.) |
-| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **30.30** | 29.84 | 30.97 | 0.406 | 3.17 | **43.2×** |
-| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **29.06** | 28.31 | 30.07 | 0.697 | 1.15 | **45.1×** |
+| **Python (`3.14.4`)** | ✅ Mesuré | **1 376.1** | 1 333.6 | 1 469.5 | 59.44 | 14.77 | 1.0× (réf.) |
+| **Python+ (`NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1`)** | ✅ Mesuré | **28.58** | 28.07 | 30.24 | 1.079 | 155.95 | **48.2×** |
+| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **30.41** | 29.92 | 32.30 | 0.940 | 3.14 | **45.2×** |
+| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **28.54** | 28.30 | 28.81 | 0.201 | 1.13 | **48.2×** |
 
 > [!check] Validation déterministe
 > **✅ Checksums strictement identiques** — Empreinte : `2000:1351092:3247041`  
-> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-23)
+> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-25)
 <!-- BENCH_TABLE_END -->
 
 ---
@@ -69,9 +76,11 @@ rattle_rss_mb: 1.15
 ## 🔍 Synthèse & Analyse
 
 <!-- BENCH_ANALYSIS_START -->
-- **Python vs Rust (`-O3`)** : Rust exécute **ML — KD-Tree Spatial + 5-NN Exact** en **30.30 ms** contre **1 309.2 ms** pour Python — soit un facteur d'accélération de **43.2×** en temps de calcul pur.
-- **Python vs Rattle (`-O3`)** : Rattle termine en **29.06 ms**, soit **45.1×** plus rapide que Python.
-- **Rust vs Rattle** : Rattle devance Rust de **1.04×** (29.06 ms vs 30.30 ms).
+- **Python pur vs Python+ (NumPy/SciPy/Numba)** : Python+ exécute **ML — KD-Tree Spatial + 5-NN Exact** en **28.58 ms** contre **1 376.1 ms** pour Python pur — soit un gain de **48.2×**.
+- **Python vs Rust (`-O3`)** : Rust exécute **ML — KD-Tree Spatial + 5-NN Exact** en **30.41 ms** contre **1 376.1 ms** pour Python — soit un facteur d'accélération de **45.2×** en temps de calcul pur.
+- **Python+ vs Rust (`-O3`)** : Python+ devance Rust de **1.06×** (28.58 ms vs 30.41 ms).
+- **Python vs Rattle (`-O3`)** : Rattle termine en **28.54 ms**, soit **48.2×** plus rapide que Python.
+- **Rust vs Rattle** : Rattle devance Rust de **1.07×** (28.54 ms vs 30.41 ms).
 - **Explication technique** : La construction récursive du KD-Tree et l'élagage géométrique *Branch-and-Bound* mêlent partitionnements médians, sauts mémoire dans l'arbre et gestion d'une file bornée des 5 meilleurs voisins.
 <!-- BENCH_ANALYSIS_END -->
 

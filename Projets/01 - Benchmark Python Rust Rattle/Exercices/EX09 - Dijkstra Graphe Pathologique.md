@@ -7,20 +7,20 @@ titre: Dijkstra sur Graphe Pathologique
 categorie: Graphes & Tas Binaire
 statut: complet
 parametres: "20 000 sommets × 14 sources"
-python_ms: 1470.672
-rust_ms: 58.887
-rattle_ms: 57.646
-python_min_ms: 1365.428
-rust_min_ms: 56.95
-rattle_min_ms: 56.382
-speedup_rust_vs_python: 24.97
-speedup_rattle_vs_python: 25.51
-speedup_rattle_vs_rust: 1.02
+python_ms: 1341.938
+rust_ms: 66.388
+rattle_ms: 59.303
+python_min_ms: 1309.323
+rust_min_ms: 62.427
+rattle_min_ms: 58.153
+speedup_rust_vs_python: 20.21
+speedup_rattle_vs_python: 22.63
+speedup_rattle_vs_rust: 1.12
 gagnant: Rattle
 checksum: "253502:196530:51a3f4498d3a3892"
 checksum_valide: true
 environnement: Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)
-date_mesure: 2026-12-23
+date_mesure: 2026-12-25
 tags:
   - exo/s2-complexes
   - lab
@@ -29,9 +29,15 @@ tags:
   - serie2
   - graphes
   - cas-limites
-python_rss_mb: 24.92
-rust_rss_mb: 5.88
+python_rss_mb: 24.81
+rust_rss_mb: 5.92
 rattle_rss_mb: 3.9
+python_plus_ms: 81.492
+python_plus_min_ms: 79.623
+python_plus_rss_mb: 157.8
+speedup_pyplus_vs_python: 16.47
+speedup_rust_vs_pyplus: 1.23
+speedup_rattle_vs_pyplus: 1.37
 ---
 
 # 🕸️ EX09 — Dijkstra sur Graphe Pathologique & Cas Limites
@@ -57,13 +63,14 @@ rattle_rss_mb: 3.9
 <!-- BENCH_TABLE_START -->
 | Langage | Statut | Médiane calcul (ms) | Min (ms) | Max (ms) | Écart-type (ms) | Max RSS (Mo) | Gain vs Python |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Python (`3.14.4`)** | ✅ Mesuré | **1 470.7** | 1 365.4 | 1 520.3 | 71.42 | 24.92 | 1.0× (réf.) |
-| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **58.89** | 56.95 | 61.55 | 1.924 | 5.88 | **25.0×** |
-| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **57.65** | 56.38 | 63.34 | 2.734 | 3.90 | **25.5×** |
+| **Python (`3.14.4`)** | ✅ Mesuré | **1 341.9** | 1 309.3 | 1 368.5 | 25.05 | 24.81 | 1.0× (réf.) |
+| **Python+ (`NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1`)** | ✅ Mesuré | **81.49** | 79.62 | 92.46 | 5.355 | 157.80 | **16.5×** |
+| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **66.39** | 62.43 | 73.32 | 3.925 | 5.92 | **20.2×** |
+| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **59.30** | 58.15 | 61.09 | 1.106 | 3.90 | **22.6×** |
 
 > [!check] Validation déterministe
 > **✅ Checksums strictement identiques** — Empreinte : `253502:196530:51a3f4498d3a3892`  
-> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-23)
+> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-25)
 <!-- BENCH_TABLE_END -->
 
 ---
@@ -71,9 +78,11 @@ rattle_rss_mb: 3.9
 ## 🔍 Synthèse & Analyse
 
 <!-- BENCH_ANALYSIS_START -->
-- **Python vs Rust (`-O3`)** : Rust exécute **Dijkstra sur Graphe Pathologique** en **58.89 ms** contre **1 470.7 ms** pour Python — soit un facteur d'accélération de **25.0×** en temps de calcul pur.
-- **Python vs Rattle (`-O3`)** : Rattle termine en **57.65 ms**, soit **25.5×** plus rapide que Python.
-- **Rust vs Rattle** : Rattle devance Rust de **1.02×** (57.65 ms vs 58.89 ms).
+- **Python pur vs Python+ (NumPy/SciPy/Numba)** : Python+ exécute **Dijkstra sur Graphe Pathologique** en **81.49 ms** contre **1 341.9 ms** pour Python pur — soit un gain de **16.5×**.
+- **Python vs Rust (`-O3`)** : Rust exécute **Dijkstra sur Graphe Pathologique** en **66.39 ms** contre **1 341.9 ms** pour Python — soit un facteur d'accélération de **20.2×** en temps de calcul pur.
+- **Python+ vs Rust (`-O3`)** : Rust devance Python+ de **1.23×** (66.39 ms vs 81.49 ms).
+- **Python vs Rattle (`-O3`)** : Rattle termine en **59.30 ms**, soit **22.6×** plus rapide que Python.
+- **Rust vs Rattle** : Rattle devance Rust de **1.12×** (59.30 ms vs 66.39 ms).
 - **Explication technique** : Les multi-arcs décroissants, cycles de poids 0 et sauts aléatoires sur 20 000 sommets provoquent des défauts de cache L2/L3 et un brassage intense du tas binaire min-heap, tout en validant la saturation à `u64::MAX`.
 <!-- BENCH_ANALYSIS_END -->
 

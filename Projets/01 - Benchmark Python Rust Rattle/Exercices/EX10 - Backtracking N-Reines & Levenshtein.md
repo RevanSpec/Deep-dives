@@ -7,20 +7,20 @@ titre: Backtracking N-Reines & Levenshtein Adversarial
 categorie: Récursion & Prog. Dynamique
 statut: complet
 parametres: "Reines N=0..14 + DP 1200×1200"
-python_ms: 7227.509
-rust_ms: 227.754
-rattle_ms: 226.167
-python_min_ms: 7135.281
-rust_min_ms: 225.85
-rattle_min_ms: 223.867
-speedup_rust_vs_python: 31.73
-speedup_rattle_vs_python: 31.96
-speedup_rattle_vs_rust: 1.01
-gagnant: Rattle
+python_ms: 7233.639
+rust_ms: 230.684
+rattle_ms: 232.152
+python_min_ms: 7189.219
+rust_min_ms: 226.577
+rattle_min_ms: 225.257
+speedup_rust_vs_python: 31.36
+speedup_rattle_vs_python: 31.16
+speedup_rattle_vs_rust: 0.99
+gagnant: Rust
 checksum: "11092:73712:365596:216:152"
 checksum_valide: true
 environnement: Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)
-date_mesure: 2026-12-23
+date_mesure: 2026-12-25
 tags:
   - exo/s2-complexes
   - lab
@@ -30,9 +30,15 @@ tags:
   - recursion
   - dp
   - cas-limites
-python_rss_mb: 10.36
+python_rss_mb: 10.41
 rust_rss_mb: 2.18
 rattle_rss_mb: 0.38
+python_plus_ms: 238.619
+python_plus_min_ms: 237.576
+python_plus_rss_mb: 155.56
+speedup_pyplus_vs_python: 30.31
+speedup_rust_vs_pyplus: 1.03
+speedup_rattle_vs_pyplus: 1.03
 ---
 
 # 🧩 EX10 — Backtracking Bitboard N-Reines & Levenshtein Adversarial
@@ -59,13 +65,14 @@ rattle_rss_mb: 0.38
 <!-- BENCH_TABLE_START -->
 | Langage | Statut | Médiane calcul (ms) | Min (ms) | Max (ms) | Écart-type (ms) | Max RSS (Mo) | Gain vs Python |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Python (`3.14.4`)** | ✅ Mesuré | **7 227.5** | 7 135.3 | 7 363.8 | 106.2 | 10.36 | 1.0× (réf.) |
-| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **227.8** | 225.8 | 228.2 | 0.917 | 2.18 | **31.7×** |
-| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **226.2** | 223.9 | 228.2 | 1.776 | 0.38 | **32.0×** |
+| **Python (`3.14.4`)** | ✅ Mesuré | **7 233.6** | 7 189.2 | 7 491.5 | 120.3 | 10.41 | 1.0× (réf.) |
+| **Python+ (`NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1`)** | ✅ Mesuré | **238.6** | 237.6 | 244.2 | 2.904 | 155.56 | **30.3×** |
+| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **230.7** | 226.6 | 232.9 | 2.508 | 2.18 | **31.4×** |
+| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **232.2** | 225.3 | 244.0 | 7.055 | 0.38 | **31.2×** |
 
 > [!check] Validation déterministe
 > **✅ Checksums strictement identiques** — Empreinte : `11092:73712:365596:216:152`  
-> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-23)
+> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-25)
 <!-- BENCH_TABLE_END -->
 
 ---
@@ -73,9 +80,11 @@ rattle_rss_mb: 0.38
 ## 🔍 Synthèse & Analyse
 
 <!-- BENCH_ANALYSIS_START -->
-- **Python vs Rust (`-O3`)** : Rust exécute **Backtracking N-Reines & Levenshtein** en **227.8 ms** contre **7 227.5 ms** pour Python — soit un facteur d'accélération de **31.7×** en temps de calcul pur.
-- **Python vs Rattle (`-O3`)** : Rattle termine en **226.2 ms**, soit **32.0×** plus rapide que Python.
-- **Rust vs Rattle** : Rattle devance Rust de **1.01×** (226.2 ms vs 227.8 ms).
+- **Python pur vs Python+ (NumPy/SciPy/Numba)** : Python+ exécute **Backtracking N-Reines & Levenshtein** en **238.6 ms** contre **7 233.6 ms** pour Python pur — soit un gain de **30.3×**.
+- **Python vs Rust (`-O3`)** : Rust exécute **Backtracking N-Reines & Levenshtein** en **230.7 ms** contre **7 233.6 ms** pour Python — soit un facteur d'accélération de **31.4×** en temps de calcul pur.
+- **Python+ vs Rust (`-O3`)** : Rust devance Python+ de **1.03×** (230.7 ms vs 238.6 ms).
+- **Python vs Rattle (`-O3`)** : Rattle termine en **232.2 ms**, soit **31.2×** plus rapide que Python.
+- **Rust vs Rattle** : Rust devance Rattle de **1.01×** (230.7 ms vs 232.2 ms).
 - **Explication technique** : N-Reines (`N=14`, >2,5 millions d'appels récursifs) teste directement le surcoût d'appel de fonction et de gestion de pile (ABI vérifiée Rattle vs LLVM vs frames Python), complété par une matrice DP Levenshtein 1200×1200 à fortes dépendances.
 <!-- BENCH_ANALYSIS_END -->
 

@@ -7,23 +7,23 @@ titre: AM #6 — Polymorphisme dyn Trait & Génériques Swift-Style
 categorie: Abstractions, dyn & Génériques
 statut: complet
 parametres: "1,23M Box<dyn> + 600k génériques"
-python_ms: 643.41
-rust_ms: 10.222
-rattle_ms: 13.606
-python_min_ms: 636.266
-rust_min_ms: 10.139
-rattle_min_ms: 13.134
-python_rss_mb: 10.97
-rust_rss_mb: 2.18
+python_ms: 679.373
+rust_ms: 10.346
+rattle_ms: 13.441
+python_min_ms: 663.151
+rust_min_ms: 10.171
+rattle_min_ms: 13.215
+python_rss_mb: 10.98
+rust_rss_mb: 2.17
 rattle_rss_mb: 0.38
-speedup_rust_vs_python: 62.94
-speedup_rattle_vs_python: 47.29
-speedup_rattle_vs_rust: 0.75
-gagnant: Rust
+speedup_rust_vs_python: 65.67
+speedup_rattle_vs_python: 50.54
+speedup_rattle_vs_rust: 0.77
+gagnant: Python+
 checksum: "82965bfb0e216e82:6640cbf02579ad66"
 checksum_valide: true
 environnement: Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)
-date_mesure: 2026-12-23
+date_mesure: 2026-12-25
 tags:
   - exo/s5-angles-morts
   - lab
@@ -33,6 +33,12 @@ tags:
   - polymorphisme
   - dyn-trait
   - generiques
+python_plus_ms: 8.795
+python_plus_min_ms: 8.659
+python_plus_rss_mb: 177.54
+speedup_pyplus_vs_python: 77.25
+speedup_rust_vs_pyplus: 0.85
+speedup_rattle_vs_pyplus: 0.65
 ---
 
 # 🧩 EX26 — Angle Mort #6 : Polymorphisme `Box<dyn Trait>` & Génériques *Swift-Style*
@@ -56,13 +62,14 @@ tags:
 <!-- BENCH_TABLE_START -->
 | Langage | Statut | Médiane calcul (ms) | Min (ms) | Max (ms) | Écart-type (ms) | Max RSS (Mo) | Gain vs Python |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Python (`3.14.4`)** | ✅ Mesuré | **643.4** | 636.3 | 733.2 | 45.75 | 10.97 | 1.0× (réf.) |
-| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **10.22** | 10.14 | 10.68 | 0.216 | 2.18 | **62.9×** |
-| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **13.61** | 13.13 | 13.98 | 0.308 | 0.38 | **47.3×** |
+| **Python (`3.14.4`)** | ✅ Mesuré | **679.4** | 663.2 | 772.7 | 44.87 | 10.98 | 1.0× (réf.) |
+| **Python+ (`NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1`)** | ✅ Mesuré | **8.795** | 8.659 | 9.262 | 0.251 | 177.54 | **77.2×** |
+| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **10.35** | 10.17 | 11.74 | 0.661 | 2.17 | **65.7×** |
+| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **13.44** | 13.21 | 14.04 | 0.354 | 0.38 | **50.5×** |
 
 > [!check] Validation déterministe
 > **✅ Checksums strictement identiques** — Empreinte : `82965bfb0e216e82:6640cbf02579ad66`  
-> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-23)
+> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-25)
 <!-- BENCH_TABLE_END -->
 
 ---
@@ -70,9 +77,11 @@ tags:
 ## 🔍 Synthèse & Analyse
 
 <!-- BENCH_ANALYSIS_START -->
-- **Python vs Rust (`-O3`)** : Rust exécute **AM #6 — Polymorphisme dyn Trait & Génériques Swift-Style** en **10.22 ms** contre **643.4 ms** pour Python — soit un facteur d'accélération de **62.9×** en temps de calcul pur.
-- **Python vs Rattle (`-O3`)** : Rattle termine en **13.61 ms**, soit **47.3×** plus rapide que Python.
-- **Rust vs Rattle** : Rust devance Rattle de **1.33×** (10.22 ms vs 13.61 ms).
+- **Python pur vs Python+ (NumPy/SciPy/Numba)** : Python+ exécute **AM #6 — Polymorphisme dyn Trait & Génériques Swift-Style** en **8.795 ms** contre **679.4 ms** pour Python pur — soit un gain de **77.2×**.
+- **Python vs Rust (`-O3`)** : Rust exécute **AM #6 — Polymorphisme dyn Trait & Génériques Swift-Style** en **10.35 ms** contre **679.4 ms** pour Python — soit un facteur d'accélération de **65.7×** en temps de calcul pur.
+- **Python+ vs Rust (`-O3`)** : Python+ devance Rust de **1.18×** (8.795 ms vs 10.35 ms).
+- **Python vs Rattle (`-O3`)** : Rattle termine en **13.44 ms**, soit **50.5×** plus rapide que Python.
+- **Rust vs Rattle** : Rust devance Rattle de **1.30×** (10.35 ms vs 13.44 ms).
 - **Explication technique** : Compare le coût à l'exécution des pointeurs épais `Box<dyn Trait>` à 2 mots et des génériques à la Swift (*witness tables* + spécialisation `-O3` de Rattle) face à la monomorphisation systématique de Rust et au dispatch dynamique Python.
 <!-- BENCH_ANALYSIS_END -->
 

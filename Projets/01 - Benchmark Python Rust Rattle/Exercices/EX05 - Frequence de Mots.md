@@ -6,20 +6,20 @@ titre: Fréquence de Mots & HashMap
 categorie: Texte & Structures
 statut: complet
 parametres: "300 000 mots (vocabulaire 2 048)"
-python_ms: 212.296
-rust_ms: 16.335
-rattle_ms: 10.771
-python_min_ms: 205.803
-rust_min_ms: 16.139
-rattle_min_ms: 10.752
-speedup_rust_vs_python: 13.0
-speedup_rattle_vs_python: 19.71
-speedup_rattle_vs_rust: 1.52
+python_ms: 211.065
+rust_ms: 16.519
+rattle_ms: 10.948
+python_min_ms: 205.681
+rust_min_ms: 16.319
+rattle_min_ms: 10.831
+speedup_rust_vs_python: 12.78
+speedup_rattle_vs_python: 19.28
+speedup_rattle_vs_rust: 1.51
 gagnant: Rattle
 checksum: "2039:300000:a735d117bf69816b"
 checksum_valide: true
 environnement: Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)
-date_mesure: 2026-12-23
+date_mesure: 2026-12-25
 tags:
   - exo/s1-fondamentaux
   - lab
@@ -28,9 +28,15 @@ tags:
   - texte
   - hashmap
 serie: Série 1 — Fondamentaux
-python_rss_mb: 19.52
-rust_rss_mb: 4.67
+python_rss_mb: 19.61
+rust_rss_mb: 4.75
 rattle_rss_mb: 2.8
+python_plus_ms: 12.519
+python_plus_min_ms: 12.391
+python_plus_rss_mb: 166.69
+speedup_pyplus_vs_python: 16.86
+speedup_rust_vs_pyplus: 0.76
+speedup_rattle_vs_pyplus: 1.14
 ---
 
 # 📝 EX05 — Fréquence de Mots & HashMap
@@ -56,13 +62,14 @@ rattle_rss_mb: 2.8
 <!-- BENCH_TABLE_START -->
 | Langage | Statut | Médiane calcul (ms) | Min (ms) | Max (ms) | Écart-type (ms) | Max RSS (Mo) | Gain vs Python |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Python (`3.14.4`)** | ✅ Mesuré | **212.3** | 205.8 | 222.1 | 6.206 | 19.52 | 1.0× (réf.) |
-| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **16.34** | 16.14 | 16.77 | 0.249 | 4.67 | **13.0×** |
-| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **10.77** | 10.75 | 10.97 | 0.094 | 2.80 | **19.7×** |
+| **Python (`3.14.4`)** | ✅ Mesuré | **211.1** | 205.7 | 212.1 | 2.778 | 19.61 | 1.0× (réf.) |
+| **Python+ (`NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1`)** | ✅ Mesuré | **12.52** | 12.39 | 13.39 | 0.413 | 166.69 | **16.9×** |
+| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **16.52** | 16.32 | 17.30 | 0.390 | 4.75 | **12.8×** |
+| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **10.95** | 10.83 | 11.20 | 0.135 | 2.80 | **19.3×** |
 
 > [!check] Validation déterministe
 > **✅ Checksums strictement identiques** — Empreinte : `2039:300000:a735d117bf69816b`  
-> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-23)
+> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-25)
 <!-- BENCH_TABLE_END -->
 
 ---
@@ -70,9 +77,11 @@ rattle_rss_mb: 2.8
 ## 🔍 Synthèse & Analyse
 
 <!-- BENCH_ANALYSIS_START -->
-- **Python vs Rust (`-O3`)** : Rust exécute **Fréquence de Mots & HashMap** en **16.34 ms** contre **212.3 ms** pour Python — soit un facteur d'accélération de **13.0×** en temps de calcul pur.
-- **Python vs Rattle (`-O3`)** : Rattle termine en **10.77 ms**, soit **19.7×** plus rapide que Python.
-- **Rust vs Rattle** : Rattle devance Rust de **1.52×** (10.77 ms vs 16.34 ms).
+- **Python pur vs Python+ (NumPy/SciPy/Numba)** : Python+ exécute **Fréquence de Mots & HashMap** en **12.52 ms** contre **211.1 ms** pour Python pur — soit un gain de **16.9×**.
+- **Python vs Rust (`-O3`)** : Rust exécute **Fréquence de Mots & HashMap** en **16.52 ms** contre **211.1 ms** pour Python — soit un facteur d'accélération de **12.8×** en temps de calcul pur.
+- **Python+ vs Rust (`-O3`)** : Python+ devance Rust de **1.32×** (12.52 ms vs 16.52 ms).
+- **Python vs Rattle (`-O3`)** : Rattle termine en **10.95 ms**, soit **19.3×** plus rapide que Python.
+- **Rust vs Rattle** : Rattle devance Rust de **1.51×** (10.95 ms vs 16.52 ms).
 - **Explication technique** : L'écart est typiquement plus modéré que sur le calcul numérique pur, car `dict` et `str` en CPython sont déjà optimisés en C — mais la boucle caractère par caractère et les allocations de tokens gardent un avantage très net au code natif compilé.
 <!-- BENCH_ANALYSIS_END -->
 

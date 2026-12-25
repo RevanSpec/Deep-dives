@@ -69,34 +69,6 @@
         "a": 1,
         "rgb": 15680580
       }
-    },
-    {
-      "query": "tag:#exo/lab03-piste-a",
-      "color": {
-        "a": 1,
-        "rgb": 6514417
-      }
-    },
-    {
-      "query": "tag:#exo/lab03-piste-b",
-      "color": {
-        "a": 1,
-        "rgb": 1357990
-      }
-    },
-    {
-      "query": "tag:#exo/lab03-piste-c",
-      "color": {
-        "a": 1,
-        "rgb": 8702998
-      }
-    },
-    {
-      "query": "tag:#exo/lab03-piste-d",
-      "color": {
-        "a": 1,
-        "rgb": 14239471
-      }
     }
   ],
   "collapse-display": true,
@@ -109,6 +81,6 @@
   "repelStrength": 10,
   "linkStrength": 1,
   "linkDistance": 250,
-  "scale": 0.47551697508162644,
+  "scale": 0.5087618855792571,
   "close": false
 }

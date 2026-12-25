@@ -7,20 +7,20 @@ titre: PCA / SVD Spectrale (Power Iteration & Déflation)
 categorie: ML — Réduction Dimensionnelle
 statut: complet
 parametres: "N=2400 × D=40 → K=8 comp."
-python_ms: 255.363
-rust_ms: 1.742
-rattle_ms: 2.099
-python_min_ms: 253.449
-rust_min_ms: 1.735
-rattle_min_ms: 2.047
-speedup_rust_vs_python: 146.59
-speedup_rattle_vs_python: 121.66
-speedup_rattle_vs_rust: 0.83
-gagnant: Rust
+python_ms: 256.402
+rust_ms: 1.818
+rattle_ms: 2.105
+python_min_ms: 253.534
+rust_min_ms: 1.744
+rattle_min_ms: 2.065
+speedup_rust_vs_python: 141.04
+speedup_rattle_vs_python: 121.81
+speedup_rattle_vs_rust: 0.86
+gagnant: Python+
 checksum: "1:9998:596"
 checksum_valide: true
 environnement: Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)
-date_mesure: 2026-12-23
+date_mesure: 2026-12-25
 tags:
   - exo/s4-ml-avance
   - lab
@@ -30,9 +30,15 @@ tags:
   - machine-learning
   - pca
   - svd
-python_rss_mb: 18.34
-rust_rss_mb: 3.56
-rattle_rss_mb: 1.62
+python_rss_mb: 18.05
+rust_rss_mb: 3.5
+rattle_rss_mb: 1.63
+python_plus_ms: 1.78
+python_plus_min_ms: 1.713
+python_plus_rss_mb: 158.58
+speedup_pyplus_vs_python: 144.05
+speedup_rust_vs_pyplus: 0.98
+speedup_rattle_vs_pyplus: 0.85
 ---
 
 # 📐 EX17 — Machine Learning : PCA / SVD Spectrale (`Power Iteration + Gram-Schmidt`)
@@ -56,13 +62,14 @@ rattle_rss_mb: 1.62
 <!-- BENCH_TABLE_START -->
 | Langage | Statut | Médiane calcul (ms) | Min (ms) | Max (ms) | Écart-type (ms) | Max RSS (Mo) | Gain vs Python |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Python (`3.14.4`)** | ✅ Mesuré | **255.4** | 253.4 | 260.3 | 2.565 | 18.34 | 1.0× (réf.) |
-| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **1.742** | 1.735 | 1.875 | 0.060 | 3.56 | **146.6×** |
-| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **2.099** | 2.047 | 2.186 | 0.058 | 1.62 | **121.7×** |
+| **Python (`3.14.4`)** | ✅ Mesuré | **256.4** | 253.5 | 266.3 | 4.905 | 18.05 | 1.0× (réf.) |
+| **Python+ (`NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1`)** | ✅ Mesuré | **1.780** | 1.713 | 2.022 | 0.122 | 158.58 | **144.0×** |
+| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **1.818** | 1.744 | 1.964 | 0.086 | 3.50 | **141.0×** |
+| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **2.105** | 2.065 | 2.184 | 0.046 | 1.63 | **121.8×** |
 
 > [!check] Validation déterministe
 > **✅ Checksums strictement identiques** — Empreinte : `1:9998:596`  
-> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-23)
+> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-25)
 <!-- BENCH_TABLE_END -->
 
 ---
@@ -70,9 +77,11 @@ rattle_rss_mb: 1.62
 ## 🔍 Synthèse & Analyse
 
 <!-- BENCH_ANALYSIS_START -->
-- **Python vs Rust (`-O3`)** : Rust exécute **ML — PCA / SVD Spectrale (Power + Déflation)** en **1.742 ms** contre **255.4 ms** pour Python — soit un facteur d'accélération de **146.6×** en temps de calcul pur.
-- **Python vs Rattle (`-O3`)** : Rattle termine en **2.099 ms**, soit **121.7×** plus rapide que Python.
-- **Rust vs Rattle** : Rust devance Rattle de **1.20×** (1.742 ms vs 2.099 ms).
+- **Python pur vs Python+ (NumPy/SciPy/Numba)** : Python+ exécute **ML — PCA / SVD Spectrale (Power + Déflation)** en **1.780 ms** contre **256.4 ms** pour Python pur — soit un gain de **144.0×**.
+- **Python vs Rust (`-O3`)** : Rust exécute **ML — PCA / SVD Spectrale (Power + Déflation)** en **1.818 ms** contre **256.4 ms** pour Python — soit un facteur d'accélération de **141.0×** en temps de calcul pur.
+- **Python+ vs Rust (`-O3`)** : Python+ devance Rust de **1.02×** (1.780 ms vs 1.818 ms).
+- **Python vs Rattle (`-O3`)** : Rattle termine en **2.105 ms**, soit **121.8×** plus rapide que Python.
+- **Rust vs Rattle** : Rust devance Rattle de **1.16×** (1.818 ms vs 2.105 ms).
 - **Explication technique** : L'extraction spectrale combine un produit `X^T X` symétrique, des itérations `GEMV` répétées avec ré-orthogonalisation de Gram-Schmidt et déflation rang-1, testant la précision et le débit en algèbre linéaire dense.
 <!-- BENCH_ANALYSIS_END -->
 

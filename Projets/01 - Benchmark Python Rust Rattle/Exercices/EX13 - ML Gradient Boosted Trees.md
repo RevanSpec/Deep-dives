@@ -7,20 +7,20 @@ titre: Gradient Boosted Decision Trees (Histogram-GBDT)
 categorie: ML — Arbres & Tabulaire
 statut: complet
 parametres: "N=2500 × F=12, 40 arbres prof. 4"
-python_ms: 451.651
-rust_ms: 11.777
-rattle_ms: 12.548
-python_min_ms: 447.553
-rust_min_ms: 11.545
-rattle_min_ms: 11.961
-speedup_rust_vs_python: 38.35
-speedup_rattle_vs_python: 35.99
-speedup_rattle_vs_rust: 0.94
+python_ms: 456.346
+rust_ms: 11.535
+rattle_ms: 12.98
+python_min_ms: 449.348
+rust_min_ms: 11.31
+rattle_min_ms: 12.301
+speedup_rust_vs_python: 39.56
+speedup_rattle_vs_python: 35.16
+speedup_rattle_vs_rust: 0.89
 gagnant: Rust
 checksum: "557:272047:52939"
 checksum_valide: true
 environnement: Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)
-date_mesure: 2026-12-23
+date_mesure: 2026-12-25
 tags:
   - exo/s3-ml
   - lab
@@ -29,9 +29,15 @@ tags:
   - serie3
   - machine-learning
   - gbdt
-python_rss_mb: 11.16
-rust_rss_mb: 2.43
-rattle_rss_mb: 2.87
+python_rss_mb: 11.35
+rust_rss_mb: 2.41
+rattle_rss_mb: 2.85
+python_plus_ms: 15.802
+python_plus_min_ms: 15.378
+python_plus_rss_mb: 155.02
+speedup_pyplus_vs_python: 28.88
+speedup_rust_vs_pyplus: 1.37
+speedup_rattle_vs_pyplus: 1.22
 ---
 
 # 🌲 EX13 — Machine Learning : Gradient Boosted Decision Trees (`Histogram-GBDT`)
@@ -56,13 +62,14 @@ rattle_rss_mb: 2.87
 <!-- BENCH_TABLE_START -->
 | Langage | Statut | Médiane calcul (ms) | Min (ms) | Max (ms) | Écart-type (ms) | Max RSS (Mo) | Gain vs Python |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Python (`3.14.4`)** | ✅ Mesuré | **451.7** | 447.6 | 455.3 | 2.831 | 11.16 | 1.0× (réf.) |
-| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **11.78** | 11.54 | 12.15 | 0.237 | 2.43 | **38.4×** |
-| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **12.55** | 11.96 | 13.31 | 0.562 | 2.87 | **36.0×** |
+| **Python (`3.14.4`)** | ✅ Mesuré | **456.3** | 449.3 | 459.9 | 4.136 | 11.35 | 1.0× (réf.) |
+| **Python+ (`NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1`)** | ✅ Mesuré | **15.80** | 15.38 | 16.36 | 0.408 | 155.02 | **28.9×** |
+| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **11.54** | 11.31 | 11.93 | 0.283 | 2.41 | **39.6×** |
+| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **12.98** | 12.30 | 14.23 | 0.703 | 2.85 | **35.2×** |
 
 > [!check] Validation déterministe
 > **✅ Checksums strictement identiques** — Empreinte : `557:272047:52939`  
-> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-23)
+> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-25)
 <!-- BENCH_TABLE_END -->
 
 ---
@@ -70,9 +77,11 @@ rattle_rss_mb: 2.87
 ## 🔍 Synthèse & Analyse
 
 <!-- BENCH_ANALYSIS_START -->
-- **Python vs Rust (`-O3`)** : Rust exécute **ML — Gradient Boosted Trees (GBDT)** en **11.78 ms** contre **451.7 ms** pour Python — soit un facteur d'accélération de **38.4×** en temps de calcul pur.
-- **Python vs Rattle (`-O3`)** : Rattle termine en **12.55 ms**, soit **36.0×** plus rapide que Python.
-- **Rust vs Rattle** : Rust devance Rattle de **1.07×** (11.78 ms vs 12.55 ms).
+- **Python pur vs Python+ (NumPy/SciPy/Numba)** : Python+ exécute **ML — Gradient Boosted Trees (GBDT)** en **15.80 ms** contre **456.3 ms** pour Python pur — soit un gain de **28.9×**.
+- **Python vs Rust (`-O3`)** : Rust exécute **ML — Gradient Boosted Trees (GBDT)** en **11.54 ms** contre **456.3 ms** pour Python — soit un facteur d'accélération de **39.6×** en temps de calcul pur.
+- **Python+ vs Rust (`-O3`)** : Rust devance Python+ de **1.37×** (11.54 ms vs 15.80 ms).
+- **Python vs Rattle (`-O3`)** : Rattle termine en **12.98 ms**, soit **35.2×** plus rapide que Python.
+- **Rust vs Rattle** : Rust devance Rattle de **1.13×** (11.54 ms vs 12.98 ms).
 - **Explication technique** : Le boosting d'arbres par histogrammes (style LightGBM/XGBoost) mêle écritures indexées indirectes (`hist[bin] += grad`), partitionnement d'indices et branchements imprévisibles lors de la descente dans les 40 arbres.
 <!-- BENCH_ANALYSIS_END -->
 

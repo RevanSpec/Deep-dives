@@ -7,23 +7,23 @@ titre: AM #5 — Empreinte RAM (Max RSS), Fragmentation & P99
 categorie: Mémoire, Allocateur & Latence P99
 statut: complet
 parametres: "12k objets · 1 500 ticks + purges"
-python_ms: 177.466
-rust_ms: 17.548
-rattle_ms: 11.657
-python_min_ms: 166.173
-rust_min_ms: 17.2
-rattle_min_ms: 10.76
-python_rss_mb: 23.64
-rust_rss_mb: 14.84
-rattle_rss_mb: 18.19
-speedup_rust_vs_python: 10.11
-speedup_rattle_vs_python: 15.22
-speedup_rattle_vs_rust: 1.51
+python_ms: 212.646
+rust_ms: 30.428
+rattle_ms: 23.178
+python_min_ms: 179.084
+rust_min_ms: 25.584
+rattle_min_ms: 21.136
+python_rss_mb: 23.7
+rust_rss_mb: 15.02
+rattle_rss_mb: 18.17
+speedup_rust_vs_python: 6.99
+speedup_rattle_vs_python: 9.17
+speedup_rattle_vs_rust: 1.31
 gagnant: Rattle
 checksum: "12403456:497cb715e7c32b0c"
 checksum_valide: true
 environnement: Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)
-date_mesure: 2026-12-23
+date_mesure: 2026-12-25
 tags:
   - exo/s5-angles-morts
   - lab
@@ -33,6 +33,12 @@ tags:
   - memoire
   - max-rss
   - latence-p99
+python_plus_ms: 55.824
+python_plus_min_ms: 35.366
+python_plus_rss_mb: 168.99
+speedup_pyplus_vs_python: 3.81
+speedup_rust_vs_pyplus: 1.83
+speedup_rattle_vs_pyplus: 2.41
 ---
 
 # 🧠 EX25 — Angle Mort #5 : Empreinte Mémoire (`Max RSS`), Fragmentation & Latence Tail (`P99`)
@@ -54,19 +60,21 @@ tags:
 <!-- BENCH_TABLE_START -->
 | Langage | Statut | Médiane calcul (ms) | Min (ms) | Max (ms) | Écart-type (ms) | Max RSS (Mo) | Gain vs Python |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Python (`3.14.4`)** | ✅ Mesuré | **177.5** | 166.2 | 184.2 | 7.034 | 23.64 | 1.0× (réf.) |
-| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **17.55** | 17.20 | 18.84 | 0.637 | 14.84 | **10.1×** |
-| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **11.66** | 10.76 | 13.68 | 1.297 | 18.19 | **15.2×** |
+| **Python (`3.14.4`)** | ✅ Mesuré | **212.6** | 179.1 | 244.1 | 25.02 | 23.70 | 1.0× (réf.) |
+| **Python+ (`NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1`)** | ✅ Mesuré | **55.82** | 35.37 | 65.54 | 11.40 | 168.99 | **3.81×** |
+| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **30.43** | 25.58 | 40.15 | 5.455 | 15.02 | **6.99×** |
+| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **23.18** | 21.14 | 26.93 | 2.713 | 18.17 | **9.17×** |
 
 | Langage | P50 (µs) | P95 (µs) | P99 (µs) | Max (µs) | Max RSS (Mo) |
 |---|---:|---:|---:|---:|---:|
-| **Python** | 74.50 | 121.40 | **202.50** | 3645.10 | 23.64 |
-| **Rust** | 5.90 | 9.50 | **28.00** | 453.70 | 14.84 |
-| **Rattle** | 3.70 | 6.00 | **24.70** | 325.30 | 18.19 |
+| **Python** | 82.80 | 159.90 | **291.60** | 4517.10 | 23.70 |
+| **Python+** | 20.60 | 39.00 | **90.80** | 1703.90 | 168.99 |
+| **Rust** | 11.40 | 18.30 | **58.20** | 944.90 | 15.02 |
+| **Rattle** | 7.40 | 11.60 | **45.00** | 1179.40 | 18.17 |
 
 > [!check] Validation déterministe
 > **✅ Checksums strictement identiques** — Empreinte : `12403456:497cb715e7c32b0c`  
-> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-23)
+> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-25)
 <!-- BENCH_TABLE_END -->
 
 ---
@@ -74,9 +82,11 @@ tags:
 ## 🔍 Synthèse & Analyse
 
 <!-- BENCH_ANALYSIS_START -->
-- **Python vs Rust (`-O3`)** : Rust exécute **AM #5 — Empreinte RAM (Max RSS), Fragmentation & P99** en **17.55 ms** contre **177.5 ms** pour Python — soit un facteur d'accélération de **10.1×** en temps de calcul pur.
-- **Python vs Rattle (`-O3`)** : Rattle termine en **11.66 ms**, soit **15.2×** plus rapide que Python.
-- **Rust vs Rattle** : Rattle devance Rust de **1.51×** (11.66 ms vs 17.55 ms).
+- **Python pur vs Python+ (NumPy/SciPy/Numba)** : Python+ exécute **AM #5 — Empreinte RAM (Max RSS), Fragmentation & P99** en **55.82 ms** contre **212.6 ms** pour Python pur — soit un gain de **3.8×**.
+- **Python vs Rust (`-O3`)** : Rust exécute **AM #5 — Empreinte RAM (Max RSS), Fragmentation & P99** en **30.43 ms** contre **212.6 ms** pour Python — soit un facteur d'accélération de **7.0×** en temps de calcul pur.
+- **Python+ vs Rust (`-O3`)** : Rust devance Python+ de **1.83×** (30.43 ms vs 55.82 ms).
+- **Python vs Rattle (`-O3`)** : Rattle termine en **23.18 ms**, soit **9.2×** plus rapide que Python.
+- **Rust vs Rattle** : Rattle devance Rust de **1.31×** (23.18 ms vs 30.43 ms).
 - **Explication technique** : Stresse la fragmentation du tas (64 classes de tailles 32–2048 B, 12 000 objets vivants, 10 purges massives) afin de comparer l'empreinte `Max RSS` et la latence de queue `P99`/`Max` entre GC Python, `glibc malloc` (Rust) et **Mimalloc** (Rattle).
 <!-- BENCH_ANALYSIS_END -->
 

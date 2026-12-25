@@ -7,20 +7,20 @@ titre: Arithmétique 128 bits, Carmichael & Pollard-Rho
 categorie: Crypto & Bornes u64::MAX
 statut: complet
 parametres: "18 pièges + 4 000 MR + 250 Rho"
-python_ms: 142.945
-rust_ms: 17.636
-rattle_ms: 17.745
-python_min_ms: 141.39
-rust_min_ms: 17.578
-rattle_min_ms: 17.645
-speedup_rust_vs_python: 8.11
-speedup_rattle_vs_python: 8.06
-speedup_rattle_vs_rust: 0.99
-gagnant: Rust
+python_ms: 142.126
+rust_ms: 17.456
+rattle_ms: 17.739
+python_min_ms: 140.558
+rust_min_ms: 17.381
+rattle_min_ms: 17.681
+speedup_rust_vs_python: 8.14
+speedup_rattle_vs_python: 8.01
+speedup_rattle_vs_rust: 0.98
+gagnant: Python+
 checksum: "5:164:3642f3b980e25b04"
 checksum_valide: true
 environnement: Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)
-date_mesure: 2026-12-23
+date_mesure: 2026-12-25
 tags:
   - exo/s2-complexes
   - lab
@@ -30,9 +30,15 @@ tags:
   - crypto
   - u128
   - cas-limites
-python_rss_mb: 10.48
-rust_rss_mb: 2.06
+python_rss_mb: 10.46
+rust_rss_mb: 2.0
 rattle_rss_mb: 0.38
+python_plus_ms: 5.399
+python_plus_min_ms: 5.337
+python_plus_rss_mb: 154.82
+speedup_pyplus_vs_python: 26.32
+speedup_rust_vs_pyplus: 0.31
+speedup_rattle_vs_pyplus: 0.3
 ---
 
 # 🔐 EX07 — Arithmétique 128 bits, Bornes `u64::MAX` & Pollard-Rho
@@ -59,13 +65,14 @@ rattle_rss_mb: 0.38
 <!-- BENCH_TABLE_START -->
 | Langage | Statut | Médiane calcul (ms) | Min (ms) | Max (ms) | Écart-type (ms) | Max RSS (Mo) | Gain vs Python |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Python (`3.14.4`)** | ✅ Mesuré | **142.9** | 141.4 | 145.7 | 1.599 | 10.48 | 1.0× (réf.) |
-| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **17.64** | 17.58 | 18.28 | 0.325 | 2.06 | **8.11×** |
-| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **17.75** | 17.64 | 18.25 | 0.246 | 0.38 | **8.06×** |
+| **Python (`3.14.4`)** | ✅ Mesuré | **142.1** | 140.6 | 144.2 | 1.404 | 10.46 | 1.0× (réf.) |
+| **Python+ (`NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1`)** | ✅ Mesuré | **5.399** | 5.337 | 5.432 | 0.036 | 154.82 | **26.3×** |
+| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **17.46** | 17.38 | 17.65 | 0.108 | 2.00 | **8.14×** |
+| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **17.74** | 17.68 | 18.56 | 0.375 | 0.38 | **8.01×** |
 
 > [!check] Validation déterministe
 > **✅ Checksums strictement identiques** — Empreinte : `5:164:3642f3b980e25b04`  
-> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-23)
+> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-25)
 <!-- BENCH_TABLE_END -->
 
 ---
@@ -73,9 +80,11 @@ rattle_rss_mb: 0.38
 ## 🔍 Synthèse & Analyse
 
 <!-- BENCH_ANALYSIS_START -->
-- **Python vs Rust (`-O3`)** : Rust exécute **Arithmétique 128 bits, Carmichael & Pollard-Rho** en **17.64 ms** contre **142.9 ms** pour Python — soit un facteur d'accélération de **8.1×** en temps de calcul pur.
-- **Python vs Rattle (`-O3`)** : Rattle termine en **17.75 ms**, soit **8.1×** plus rapide que Python.
-- **Rust vs Rattle** : Rust devance Rattle de **1.01×** (17.64 ms vs 17.75 ms).
+- **Python pur vs Python+ (NumPy/SciPy/Numba)** : Python+ exécute **Arithmétique 128 bits, Carmichael & Pollard-Rho** en **5.399 ms** contre **142.1 ms** pour Python pur — soit un gain de **26.3×**.
+- **Python vs Rust (`-O3`)** : Rust exécute **Arithmétique 128 bits, Carmichael & Pollard-Rho** en **17.46 ms** contre **142.1 ms** pour Python — soit un facteur d'accélération de **8.1×** en temps de calcul pur.
+- **Python+ vs Rust (`-O3`)** : Python+ devance Rust de **3.23×** (5.399 ms vs 17.46 ms).
+- **Python vs Rattle (`-O3`)** : Rattle termine en **17.74 ms**, soit **8.0×** plus rapide que Python.
+- **Rust vs Rattle** : Rust devance Rattle de **1.02×** (17.46 ms vs 17.74 ms).
 - **Explication technique** : Chaque multiplication modulaire 64 bits passe par un produit et un reste **128 bits (`u128 % u128`)** : on mesure directement la qualité de génération de code pour la division 128 bits (`__udivti3` / réduction 128→64) face aux `int` multiprécision de Python.
 <!-- BENCH_ANALYSIS_END -->
 

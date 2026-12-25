@@ -7,20 +7,20 @@ titre: Régression Logistique (L2 Mini-Batch SGD)
 categorie: ML — Modèles Linéaires
 statut: complet
 parametres: "N=4000 × D=32, 120 époques"
-python_ms: 1503.746
-rust_ms: 28.367
-rattle_ms: 24.829
-python_min_ms: 1492.891
+python_ms: 1543.797
+rust_ms: 28.568
+rattle_ms: 24.701
+python_min_ms: 1484.149
 rust_min_ms: 28.078
-rattle_min_ms: 24.79
-speedup_rust_vs_python: 53.01
-speedup_rattle_vs_python: 60.56
-speedup_rattle_vs_rust: 1.14
-gagnant: Rattle
+rattle_min_ms: 24.472
+speedup_rust_vs_python: 54.04
+speedup_rattle_vs_python: 62.5
+speedup_rattle_vs_rust: 1.16
+gagnant: Python+
 checksum: "3937:103156:749926"
 checksum_valide: true
 environnement: Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)
-date_mesure: 2026-12-23
+date_mesure: 2026-12-25
 tags:
   - exo/s3-ml
   - lab
@@ -29,9 +29,15 @@ tags:
   - serie3
   - machine-learning
   - logreg
-python_rss_mb: 15.53
-rust_rss_mb: 3.71
-rattle_rss_mb: 1.15
+python_rss_mb: 15.57
+rust_rss_mb: 3.77
+rattle_rss_mb: 1.14
+python_plus_ms: 23.753
+python_plus_min_ms: 23.495
+python_plus_rss_mb: 155.52
+speedup_pyplus_vs_python: 64.99
+speedup_rust_vs_pyplus: 0.83
+speedup_rattle_vs_pyplus: 0.96
 ---
 
 # 📈 EX11 — Machine Learning : Régression Logistique (`L2 Mini-Batch SGD`)
@@ -56,13 +62,14 @@ rattle_rss_mb: 1.15
 <!-- BENCH_TABLE_START -->
 | Langage | Statut | Médiane calcul (ms) | Min (ms) | Max (ms) | Écart-type (ms) | Max RSS (Mo) | Gain vs Python |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Python (`3.14.4`)** | ✅ Mesuré | **1 503.7** | 1 492.9 | 1 537.9 | 17.83 | 15.53 | 1.0× (réf.) |
-| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **28.37** | 28.08 | 29.15 | 0.419 | 3.71 | **53.0×** |
-| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **24.83** | 24.79 | 24.95 | 0.065 | 1.15 | **60.6×** |
+| **Python (`3.14.4`)** | ✅ Mesuré | **1 543.8** | 1 484.1 | 1 654.5 | 66.79 | 15.57 | 1.0× (réf.) |
+| **Python+ (`NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1`)** | ✅ Mesuré | **23.75** | 23.50 | 25.34 | 0.756 | 155.52 | **65.0×** |
+| **Rust (`1.100.1 (20ddd0171 2026-11-25)`, `-O3 LTO`)** | ✅ Mesuré | **28.57** | 28.08 | 29.25 | 0.494 | 3.77 | **54.0×** |
+| **Rattle (`bootstrapped (proved-o3)`)** | ✅ Mesuré | **24.70** | 24.47 | 25.03 | 0.211 | 1.14 | **62.5×** |
 
 > [!check] Validation déterministe
 > **✅ Checksums strictement identiques** — Empreinte : `3937:103156:749926`  
-> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-23)
+> Environnement : `Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)` (5 runs mesurés + 1 warmup, le 2026-12-25)
 <!-- BENCH_TABLE_END -->
 
 ---
@@ -70,9 +77,11 @@ rattle_rss_mb: 1.15
 ## 🔍 Synthèse & Analyse
 
 <!-- BENCH_ANALYSIS_START -->
-- **Python vs Rust (`-O3`)** : Rust exécute **ML — Régression Logistique (SGD L2)** en **28.37 ms** contre **1 503.7 ms** pour Python — soit un facteur d'accélération de **53.0×** en temps de calcul pur.
-- **Python vs Rattle (`-O3`)** : Rattle termine en **24.83 ms**, soit **60.6×** plus rapide que Python.
-- **Rust vs Rattle** : Rattle devance Rust de **1.14×** (24.83 ms vs 28.37 ms).
+- **Python pur vs Python+ (NumPy/SciPy/Numba)** : Python+ exécute **ML — Régression Logistique (SGD L2)** en **23.75 ms** contre **1 543.8 ms** pour Python pur — soit un gain de **65.0×**.
+- **Python vs Rust (`-O3`)** : Rust exécute **ML — Régression Logistique (SGD L2)** en **28.57 ms** contre **1 543.8 ms** pour Python — soit un facteur d'accélération de **54.0×** en temps de calcul pur.
+- **Python+ vs Rust (`-O3`)** : Python+ devance Rust de **1.20×** (23.75 ms vs 28.57 ms).
+- **Python vs Rattle (`-O3`)** : Rattle termine en **24.70 ms**, soit **62.5×** plus rapide que Python.
+- **Rust vs Rattle** : Rattle devance Rust de **1.16×** (24.70 ms vs 28.57 ms).
 - **Explication technique** : Teste directement `f64::exp()` et `f64::ln()` de Rattle (implémentation polynomiale vérifiée en Rattle pur sans `glibc`/`libm`) combinés à des produits scalaires de dimension 32 sur 480 000 évaluations sigmoïdes stabilisées.
 <!-- BENCH_ANALYSIS_END -->
 
