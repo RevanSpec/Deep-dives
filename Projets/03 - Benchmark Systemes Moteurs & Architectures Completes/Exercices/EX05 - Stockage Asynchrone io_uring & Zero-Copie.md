@@ -8,11 +8,11 @@ titre: Stockage Asynchrone io_uring vs Threadpool & Zéro-Copie Disque
 sollicite_gpu: CPU / OS Linux (NVMe)
 regime: Async Disk IOPS & Syscall Batching
 metrique_cle: IOPS & P99.9 (µs)
-statut: a-faire
+statut: termine
 parametres: "100 000 I/O aléatoires 4 KiB (256 MiB · QD = 1, 16, 64, 256 · O_DIRECT)"
-meilleur_score: "—"
-gagnant: "—"
-validation_ok: false
+meilleur_score: "87 822 IOPS (343 Mo/s)"
+gagnant: "Rust io_uring (fixed bufs/fd)"
+validation_ok: true
 tags:
   - exo/lab03-piste-b
   - lab
@@ -60,5 +60,17 @@ Dans `LAB-01 EX24`, les I/O disque étaient séquentielles et synchrones (`read`
 ## 📊 Résultats mesurés
 
 <!-- BENCH_TABLE_START -->
-*(En attente d'implémentation et d'exécution — statut `a-faire`.)*
+> [!summary] Campagne mesurée le `2026-12-26 00:13:08` — `Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz` (`Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)`  `ext4 O_DIRECT`  `100 000` I/O aléatoires `4 KiB` = `80 %` lectures / `20 %` écritures  `QD = 64` + balayage `QD = 1..256`)
+> - **Validation** : ✅ Checksum `FNV-1a 64` 100 % bit-à-bit exact sur les 80 000 blocs lus (`exact:446a5c246a231180:4ee107345a1079c0`) · **Gagnant (`O_DIRECT`)** : **Rust io_uring (fixed bufs/fd)**
+> - **Note Rattle (`proved-o3`)** : le modèle formel Linux de Rattle (`Signatures.antt`) interdit par théorème `O_DIRECT` (`0x4000`) et `io_uring` ; la ligne Rattle mesure donc une sonde `pread64/pwrite64` *buffered* (hors classement `O_DIRECT`).
+
+| Pile | Mode | `IOPS` (`QD=64`) | Débit (Mo/s) | `P50 / P99 / P99.9` (µs) | `syscalls/op` | `%user / %sys` | `QD=1 → 16 → 64 → 256` (kIOPS) | `Max RSS` (Mo) | Checksum |
+|---|---|---:|---:|---|---:|---|---|---:|---|
+| **Rust io_uring (fixed bufs/fd)** | `O_DIRECT` | **87 822** | 343.1 | 713 / 1057 / **1268** | `0.0548` | 2.7% / 22.0% | 6.0 → 59.8 → **87.8** → 91.1 | 5.2 | ✅ |
+| **Rust io_uring (standard)** | `O_DIRECT` | **85 280** | 333.1 | 733 / 1072 / **1342** | `0.0551` | 4.3% / 22.3% | 5.9 → 58.5 → **85.3** → 88.9 | 5.2 | ✅ |
+| **Rust pread/pwrite (16 threads)** | `O_DIRECT` | **76 140** | 297.4 | 205 / 397 / **550** | `1.0000` | 16.7% / 162.9% | 6.0 → 76.1 → **76.1** → 75.9 | 5.0 | ✅ |
+| **Rust tokio::fs (spawn_blocking)** | `O_DIRECT` | **61 039** | 238.4 | 252 / 714 / **1532** | `1.0000` | 35.6% / 294.3% | 4.7 → 44.6 → **61.0** → 126.6 | 41.7 | ✅ |
+| **Python uvloop + ThreadPool** | `O_DIRECT` | **12 230** | 47.8 | 1150 / 4022 / **14126** | `1.0000` | 62.6% / 67.6% | 3.4 → 6.8 → **12.2** → 12.4 | 39.6 | ✅ |
+| **Python asyncio + ThreadPool** | `O_DIRECT` | **8 471** | 33.1 | 870 / 4359 / **6566** | `1.0000` | 54.3% / 84.1% | 3.1 → 5.7 → **8.5** → 9.3 | 36.6 | ✅ |
+| **Rattle proved-o3 (pread64 buffered)** | *Buffered* (AnTT) | **4 150 428** | 16212.6 | 1 / 13 / **50** | `1.0000` | 0.0% / 0.0% | 1128.9 → 3632.3 → **4150.4** → 4150.4 | 2.6 | ✅ |
 <!-- BENCH_TABLE_END -->

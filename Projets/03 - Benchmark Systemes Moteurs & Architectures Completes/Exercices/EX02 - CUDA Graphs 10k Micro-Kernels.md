@@ -8,11 +8,11 @@ titre: CUDA Graphs — Capture & Replay de 10 000 Micro-Kernels
 sollicite_gpu: GPU (100 %)
 regime: Host Launch Overhead (ns/node)
 metrique_cle: ns/node & kLaunches/s
-statut: a-faire
+statut: termine
 parametres: "10 000 micro-kernels dépendants (N = 4 096 f32) · Replay CUDA Graph"
-meilleur_score: "—"
-gagnant: "—"
-validation_ok: false
+meilleur_score: "985 ns/node (9.85 ms)"
+gagnant: "Rust / CUDA (cuGraph)"
+validation_ok: true
 tags:
   - exo/lab03-piste-a
   - lab
@@ -62,5 +62,16 @@ Dans `LAB-02 EX13`, le surcoût de soumission hôte a pénalisé `Triton` (`7,37
 ## 📊 Résultats mesurés
 
 <!-- BENCH_TABLE_START -->
-*(En attente d'implémentation et d'exécution — statut `a-faire`.)*
+> [!summary] Campagne mesurée le `2026-12-25 23:26:19` — `NVIDIA GeForce RTX 3070` (`WSL2` / driver `621.47`)
+> - **Validation** : ✅ 100 % conforme (replay statique + mise à jour dynamique VRAM sans re-capture) · **Gagnant** : **Rust / CUDA (cuGraph)**
+
+| Pile | `replay_ms` (`10k` ops) | `ns / node` | `kLaunches/s` | Gain vs Eager | `capture_ms` | `cold_compile_s` | VRAM (Mo) | `Max RSS` (Mo) | Err. rel. |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **PyTorch eager** | **758.684** | **75 868.4** | 13.2 | 1.00× | 0.0 | 0.00 s | 0.19 | 899.0 | `1.2e-05` |
+| **PyTorch CUDAGraph** | **48.551** | **4 855.1** | 206.0 | 15.63× | 515.9 | 0.00 s | 0.19 | 1301.4 | `1.2e-05` |
+| **torch.compile (reduce-overhead)** | **2723.610** | **272 361.0** | 3.7 | 0.28× | 0.0 | 3.06 s | 0.19 | 1027.3 | `0.0e+00` |
+| **Triton (direct)** | **330.145** | **33 014.5** | 30.3 | 2.30× | 0.0 | 1.09 s | 0.18 | 849.3 | `0.0e+00` |
+| **Triton + CUDAGraph** | **10.773** | **1 077.3** | 928.3 | 70.43× | 242.6 | 2.01 s | 0.18 | 927.4 | `0.0e+00` |
+| **Rust / CUDA (direct)** | **205.320** | **20 532.0** | 48.7 | 3.70× | 0.0 | 0.03 s | 0.18 | 175.8 | `0.0e+00` |
+| **Rust / CUDA (cuGraph)** | **9.846** | **984.6** | 1015.6 | 77.05× | 75.8 | 0.03 s | 0.18 | 257.5 | `0.0e+00` |
 <!-- BENCH_TABLE_END -->

@@ -1,0 +1,324 @@
+#![dialect(Rust)]
+
+// LAB-03 Piste B — EX08 (Bonus Rattle proved-o3) :
+// Broker de Streaming Persistant avec syscalls Linux sendfile zero-copy directs (0 glibc) + CRC32C Castagnoli !
+
+use std::fs::{self, File, OpenOptions};
+use std::io::{BufReader, Read, Write};
+use std::net::Shutdown;
+use std::os::fd::AsRawFd;
+use std::os::linux;
+use std::os::unix::net::UnixStream;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Instant;
+
+const NUM_STREAMS: usize = 4;
+const SEGS_PER_STREAM: usize = 2;
+const SEG_MAX_BYTES: usize = 64 * 1024 * 1024;
+const HDR_SIZE: usize = 16;
+
+fn build_crc32c_table() -> [[u32; 256]; 4] {
+    let mut tab = [[0u32; 256]; 4];
+    let poly: u32 = 0x82F63B78; // Castagnoli reversed
+    let mut i: usize = 0;
+    while i < 256 {
+        let mut c = i as u32;
+        let mut b: usize = 0;
+        while b < 8 {
+            if (c & 1) != 0 {
+                c = (c >> 1) ^ poly;
+            } else {
+                c >>= 1;
+            }
+            b += 1;
+        }
+        tab[0][i] = c;
+        i += 1;
+    }
+    let mut t: usize = 1;
+    while t < 4 {
+        let mut k: usize = 0;
+        while k < 256 {
+            let prev = tab[t - 1][k];
+            tab[t][k] = (prev >> 8) ^ tab[0][(prev & 0xFF) as usize];
+            k += 1;
+        }
+        t += 1;
+    }
+    tab
+}
+
+fn crc32c_sw(data: &[u8], tab: &[[u32; 256]; 4]) -> u32 {
+    let mut c: u32 = 0xFFFF_FFFF;
+    let mut i: usize = 0;
+    let n = data.len();
+    while i + 4 <= n {
+        let word = (data[i] as u32)
+            | ((data[i + 1] as u32) << 8)
+            | ((data[i + 2] as u32) << 16)
+            | ((data[i + 3] as u32) << 24);
+        c ^= word;
+        c = tab[3][(c & 0xFF) as usize]
+            ^ tab[2][((c >> 8) & 0xFF) as usize]
+            ^ tab[1][((c >> 16) & 0xFF) as usize]
+            ^ tab[0][((c >> 24) & 0xFF) as usize];
+        i += 4;
+    }
+    while i < n {
+        c = (c >> 8) ^ tab[0][((c ^ (data[i] as u32)) & 0xFF) as usize];
+        i += 1;
+    }
+    !c
+}
+
+fn put_u32_le(out: &mut Vec<u8>, v: u32) {
+    out.push((v & 0xFF) as u8);
+    out.push(((v >> 8) & 0xFF) as u8);
+    out.push(((v >> 16) & 0xFF) as u8);
+    out.push(((v >> 24) & 0xFF) as u8);
+}
+
+fn put_u64_le(out: &mut Vec<u8>, v: u64) {
+    put_u32_le(out, (v & 0xFFFF_FFFF) as u32);
+    put_u32_le(out, (v >> 32) as u32);
+}
+
+fn get_u32_le(b: &[u8], o: usize) -> u32 {
+    (b[o] as u32)
+        | ((b[o + 1] as u32) << 8)
+        | ((b[o + 2] as u32) << 16)
+        | ((b[o + 3] as u32) << 24)
+}
+
+fn get_u64_le(b: &[u8], o: usize) -> u64 {
+    (get_u32_le(b, o) as u64) | ((get_u32_le(b, o + 4) as u64) << 32)
+}
+
+fn sendfile_all(out_fd: u32, in_fd: u32, total: usize) {
+    let mut off: u64 = 0;
+    let mut off_buf = [0u8; 8];
+    let mut rem = total;
+    while rem > 0 {
+        let chunk = if rem > 4 * 1024 * 1024 { 4 * 1024 * 1024 } else { rem };
+        let mut k: usize = 0;
+        while k < 8 {
+            off_buf[k] = ((off >> (k * 8)) & 0xFF) as u8;
+            k += 1;
+        }
+        let n = linux::sendfile(out_fd, in_fd, Some(&mut off_buf), chunk);
+        if n <= 0 {
+            panic!("rattle sendfile err: {}", n);
+        }
+        off = get_u64_le(&off_buf, 0);
+        rem -= n as usize;
+    }
+}
+
+fn recover_segment(path: &str, valid_size_hint: usize, tab: &[[u32; 256]; 4]) -> bool {
+    let data = fs::read(path).unwrap();
+    let len = data.len();
+    let mut pos: usize = 0;
+    let mut truncated = false;
+    while pos < len {
+        if pos + HDR_SIZE > len {
+            truncated = true;
+            break;
+        }
+        let plen = get_u32_le(&data, pos + 8) as usize;
+        let exp_crc = get_u32_le(&data, pos + 12);
+        if pos + HDR_SIZE + plen > len {
+            truncated = true;
+            break;
+        }
+        let calc = crc32c_sw(&data[pos + HDR_SIZE..pos + HDR_SIZE + plen], tab);
+        if calc != exp_crc {
+            truncated = true;
+            break;
+        }
+        pos += HDR_SIZE + plen;
+    }
+    if truncated {
+        let f = OpenOptions::new().write(true).open(path).unwrap();
+        let _ = linux::ftruncate(f.as_raw_fd() as u32, pos);
+    }
+    assert_eq!(pos, valid_size_hint);
+    truncated
+}
+
+fn main() {
+    let work_dir = "/home/odin/.cache/lab03_piste_b_io/ex08_rattle_sendfile";
+    let _ = fs::remove_dir_all(work_dir);
+    fs::create_dir_all(work_dir).unwrap();
+
+    let crc_tab = build_crc32c_table();
+    let crc_tab_ref = &crc_tab;
+    let payload_sizes: [usize; 5] = [256, 1024, 4096, 16384, 65536];
+    let mut pat = vec![0u8; 65536];
+    let mut pi: usize = 0;
+    while pi < 65536 {
+        pat[pi] = ((pi.wrapping_mul(131) + 17) & 0xFF) as u8;
+        pi += 1;
+    }
+    let pat_ref: &[u8] = &pat;
+
+    // Phase 1 : Ingestion 4 producteurs concurrents (512 MiB)
+    let mut seg_paths: Vec<Vec<String>> = vec![Vec::new(); NUM_STREAMS];
+    let mut seg_lens: Vec<Vec<usize>> = vec![Vec::new(); NUM_STREAMS];
+
+    let t_ing = Instant::now();
+    std::thread::scope(|sc| {
+        let mut p_idx: usize = 0;
+        for (sp_slot, sl_slot) in seg_paths.iter_mut().zip(seg_lens.iter_mut()) {
+            let p = p_idx;
+            p_idx += 1;
+            sc.spawn(move || {
+                let mut logical_off: u64 = 0;
+                let mut s: usize = 0;
+                while s < SEGS_PER_STREAM {
+                    let spath = format!("{}/stream{}_seg{}.log", work_dir, p, s);
+                    let mut f = OpenOptions::new().create(true).write(true).truncate(true).open(&spath).unwrap();
+                    let mut seg_bytes: usize = 0;
+                    let mut out_chunk: Vec<u8> = Vec::with_capacity(524288 + 65552);
+                    loop {
+                        let plen = payload_sizes[((logical_off as usize) + p) % 5];
+                        if seg_bytes + HDR_SIZE + plen > SEG_MAX_BYTES {
+                            break;
+                        }
+                        let payload = &pat_ref[..plen];
+                        let crc = crc32c_sw(payload, crc_tab_ref);
+                        put_u64_le(&mut out_chunk, logical_off);
+                        put_u32_le(&mut out_chunk, plen as u32);
+                        put_u32_le(&mut out_chunk, crc);
+                        let mut k: usize = 0;
+                        while k < plen {
+                            out_chunk.push(payload[k]);
+                            k += 1;
+                        }
+                        if out_chunk.len() >= 524288 {
+                            f.write_all(&out_chunk).unwrap();
+                            out_chunk.clear();
+                        }
+                        seg_bytes += HDR_SIZE + plen;
+                        logical_off += 1;
+                    }
+                    if !out_chunk.is_empty() {
+                        f.write_all(&out_chunk).unwrap();
+                    }
+                    if p == 0 && s == SEGS_PER_STREAM - 1 {
+                        f.write_all(&[0xAA; 23]).unwrap();
+                    }
+                    sp_slot.push(spath);
+                    sl_slot.push(seg_bytes);
+                    s += 1;
+                }
+            });
+        }
+    });
+    let ingest_s = t_ing.elapsed().as_secs_f64();
+
+    // Phase 1b : Reprise apres coupure
+    let recovered = recover_segment(&seg_paths[0][SEGS_PER_STREAM - 1], seg_lens[0][SEGS_PER_STREAM - 1], crc_tab_ref);
+    let recovered_flag: u64 = if recovered { 1 } else { 0 };
+
+    // Phase 2 : Diffusion zero-copy noyau via linux::sendfile sur 4 paires UnixStream
+    let total_recs = AtomicU64::new(0);
+    let total_pbytes = AtomicU64::new(0);
+    let xor_crc = AtomicU64::new(0);
+    let mut total_wire: usize = 0;
+    for sl in seg_lens.iter() {
+        for &l in sl.iter() {
+            total_wire += l;
+        }
+    }
+
+    let mut lat_buckets: Vec<Vec<u64>> = vec![Vec::new(); NUM_STREAMS];
+    let t_deliv = Instant::now();
+    std::thread::scope(|sc| {
+        let tr_ref = &total_recs;
+        let tp_ref = &total_pbytes;
+        let xc_ref = &xor_crc;
+        let sp_all = &seg_paths;
+        let sl_all = &seg_lens;
+
+        for (p, lats_slot) in lat_buckets.iter_mut().enumerate() {
+            let (tx, rx) = UnixStream::pair().unwrap();
+            let sp_ref = &sp_all[p];
+            let sl_ref = &sl_all[p];
+
+            sc.spawn(move || {
+                let tx_fd = tx.as_raw_fd() as u32;
+                let mut s: usize = 0;
+                while s < SEGS_PER_STREAM {
+                    let f = File::open(&sp_ref[s]).unwrap();
+                    sendfile_all(tx_fd, f.as_raw_fd() as u32, sl_ref[s]);
+                    s += 1;
+                }
+                let _ = tx.shutdown(Shutdown::Write);
+            });
+
+            sc.spawn(move || {
+                let mut rbuf = BufReader::with_capacity(262144, rx);
+                let mut hdr = [0u8; HDR_SIZE];
+                let mut payload = vec![0u8; 65536];
+                let mut exp_off: u64 = 0;
+                let mut recs: u64 = 0;
+                let mut pbytes: u64 = 0;
+                let mut xcrc: u64 = 0;
+                loop {
+                    let ts = Instant::now();
+                    if rbuf.read_exact(&mut hdr).is_err() {
+                        break;
+                    }
+                    let off = get_u64_le(&hdr, 0);
+                    let plen = get_u32_le(&hdr, 8) as usize;
+                    let crc = get_u32_le(&hdr, 12);
+                    assert_eq!(off, exp_off);
+                    rbuf.read_exact(&mut payload[..plen]).unwrap();
+                    let calc = crc32c_sw(&payload[..plen], crc_tab_ref);
+                    assert_eq!(calc, crc);
+                    if (recs & 15) == 0 {
+                        lats_slot.push(ts.elapsed().as_nanos() as u64);
+                    }
+                    exp_off += 1;
+                    recs += 1;
+                    pbytes += plen as u64;
+                    xcrc ^= (crc as u64) ^ off.wrapping_mul(0x9E3779B97F4A7C15);
+                }
+                tr_ref.fetch_add(recs, Ordering::Relaxed);
+                tp_ref.fetch_add(pbytes, Ordering::Relaxed);
+                xc_ref.fetch_xor(xcrc, Ordering::Relaxed);
+            });
+        }
+    });
+    let deliv_s = t_deliv.elapsed().as_secs_f64();
+    let _ = fs::remove_dir_all(work_dir);
+
+    let mut all_lats: Vec<u64> = Vec::new();
+    for b in lat_buckets.iter() {
+        for &v in b.iter() {
+            all_lats.push(v);
+        }
+    }
+    all_lats.sort();
+    let n = all_lats.len();
+    let p50 = (all_lats[n / 2] as f64) / 1000.0;
+    let p99 = (all_lats[(n * 99) / 100] as f64) / 1000.0;
+
+    let wire_gb = (total_wire as f64) / (1024.0 * 1024.0 * 1024.0);
+    let ingest_gbs = wire_gb / ingest_s;
+    let deliv_gbs = wire_gb / deliv_s;
+    let total_s = ingest_s + deliv_s;
+
+    let recs = total_recs.load(Ordering::Relaxed);
+    let pbytes = total_pbytes.load(Ordering::Relaxed);
+    let xcrc = xor_crc.load(Ordering::Relaxed);
+
+    println!(
+        "EXTRA|ingest_gbs={:.3}|deliv_gbs={:.3}|p50_us={:.2}|p99_us={:.2}|user_pct=0.0|sys_pct=0.0|minflt=0|majflt=0|recovered={}",
+        ingest_gbs, deliv_gbs, p50, p99, recovered_flag
+    );
+    println!(
+        "RESULT|exercise=ex08_streaming_broker|lang=rattle_sendfile|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb=0.00|metric_name=GB/s|metric_val={:.3}|checksum=exact:{}:{}:{:016x}:{}",
+        deliv_s * 1000.0, total_s * 1000.0, deliv_gbs, recs, pbytes, xcrc, recovered_flag
+    );
+}

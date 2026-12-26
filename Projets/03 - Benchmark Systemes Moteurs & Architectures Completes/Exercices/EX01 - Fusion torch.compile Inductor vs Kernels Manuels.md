@@ -8,11 +8,11 @@ titre: Fusion Automatique torch.compile (Inductor) vs Kernels Manuels
 sollicite_gpu: GPU (100 %)
 regime: Graph Fusion & Compile Overhead
 metrique_cle: GB/s & cold_compile_s
-statut: a-faire
+statut: termine
 parametres: "Chaîne LLM 8 ops (8192×4096) · FP32 & FP16 · tail impair"
-meilleur_score: "—"
-gagnant: "—"
-validation_ok: false
+meilleur_score: "2.39 ms (239.1 GB/s)"
+gagnant: "Python / Triton (manuel)"
+validation_ok: true
 tags:
   - exo/lab03-piste-a
   - lab
@@ -63,5 +63,16 @@ En `LAB-02`, `PyTorch eager` a été laminé par la matérialisation de tenseurs
 ## 📊 Résultats mesurés
 
 <!-- BENCH_TABLE_START -->
-*(En attente d'implémentation et d'exécution — statut `a-faire`.)*
+> [!summary] Campagne mesurée le `2026-12-25 23:26:19` — `NVIDIA GeForce RTX 3070` (`sm_86`, `8192 MiB`) · `Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz`
+> - **Versions** : Python `3.14.4` · PyTorch `2.14.1+cu130` · Triton `3.8.0` · Rust `1.100.1 (20ddd0171 2026-11-25)`
+> - **Validation** : ✅ 100 % conforme (`max_rel_err <= 1e-4` FP32) · **Gagnant (`FP32` / `FP16`)** : **Python / Triton (manuel)**
+
+| Pile | `warm_ms` (FP32) | Débit (GB/s) | Gain vs Eager | `cold_compile_s` | Seuil amort. (`N`) | `FP16` (ms / GB/s) | Tail impair `8193×4097` (ms) | VRAM pic (Mo) | `Max RSS` (Mo) | Err. rel. |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **PyTorch eager** | **12.888** | 44.3 | 1.00× | 0.17 s | — | 14.988 / 19.0 | 13.585 | 1440.1 | 2842.0 | `2.6e-09` |
+| **torch.compile (default)** | **3.357** | 169.9 | 3.84× | 5.41 s | 568 | 1.764 / 161.7 | 3.039 | 672.1 | 2862.2 | `8.6e-10` |
+| **torch.compile (reduce-overhead)** | **5.417** | 105.3 | 2.38× | 4.29 s | 574 | 2.891 / 98.7 | 4.889 | 416.1 | 2863.4 | `8.6e-10` |
+| **torch.compile (max-autotune)** | **3.836** | 148.7 | 3.36× | 19.79 s | 2 187 | 2.339 / 122.0 | 4.918 | 416.1 | 2898.5 | `2.6e-09` |
+| **Python / Triton (manuel)** | **2.386** | 239.1 | 5.40× | 2.32 s | 221 | 0.889 / 320.7 | 3.037 | 672.1 | 2704.2 | `4.3e-10` |
+| **Rust / CUDA (NVRTC manuel)** | **2.905** | 196.4 | 4.44× | 0.04 s | 5 | 0.799 / 357.2 | 2.970 | 544.0 | 1537.8 | `0.0e+00` |
 <!-- BENCH_TABLE_END -->

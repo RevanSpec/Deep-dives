@@ -8,11 +8,11 @@ titre: Broker de Streaming Persistant (Log-Structured mmap, sendfile & CRC32C)
 sollicite_gpu: CPU / OS Linux (Disque + Réseau)
 regime: Zero-Copy Kernel Pipeline (GB/s)
 metrique_cle: GB/s & %sys CPU
-statut: a-faire
+statut: termine
 parametres: "Journal append-only 512 MiB segmenté · 4 producteurs · 4 consommateurs · CRC32C"
-meilleur_score: "—"
-gagnant: "—"
-validation_ok: false
+meilleur_score: "12.38 GB/s (40.4 ms)"
+gagnant: "Rust sendfile + mmap + CRC32C"
+validation_ok: true
 tags:
   - exo/lab03-piste-b
   - lab
@@ -63,5 +63,14 @@ Les moteurs de streaming modernes (Kafka, Redpanda) atteignent plusieurs `GB/s` 
 ## 📊 Résultats mesurés
 
 <!-- BENCH_TABLE_START -->
-*(En attente d'implémentation et d'exécution — statut `a-faire`.)*
+> [!summary] Campagne mesurée le `2026-12-26 00:13:08` — `Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz` (**`512 MiB`** en `8 × 64 MiB` segments · `4` producteurs / `4` consommateurs sur sockets Unix · reprise après coupure `CRC32C` vérifiée)
+> - **Validation** : ✅ 100 % des `30 723` enregistrements ordonnés + `CRC32C` bit-à-bit + troncature coupure OK · **Gagnant** : **Rust sendfile + mmap + CRC32C**
+
+| Pile | Diffusion (GB/s) | Temps diffusion (ms) | Ingestion (GB/s) | Latence `P50 / P99` (µs) | `%user / %sys` | *Page faults* (min/maj) | `Max RSS` (Mo) | Reprise | Checksum |
+|---|---:|---:|---:|---|---|---|---|---|---|
+| **Rust sendfile + mmap + CRC32C** | **12.38** | 40.4 | 12.55 | 0.30 / 69.1 | 102.7% / 292.3% | 1 928 / 0 | 68.5 | ✅ | ✅ |
+| **Rust copy + CRC32C** | **9.85** | 50.8 | 11.38 | 0.45 / 94.0 | 118.1% / 373.6% | 1 987 / 0 | 68.5 | ✅ | ✅ |
+| **Rattle proved-o3 (sendfile)** | **4.17** | 119.9 | 3.95 | 2.80 / 61.2 | 0.0% / 0.0% | 0 / 0 | 67.9 | ✅ | ✅ |
+| **Python os.sendfile + crc32c** | **1.65** | 303.0 | 1.49 | 2.60 / 684.5 | 42.6% / 111.1% | 67 062 / 0 | 86.8 | ✅ | ✅ |
+| **Python copy + crc32c** | **1.01** | 492.9 | 1.49 | 2.70 / 836.7 | 41.1% / 128.4% | 67 437 / 0 | 86.9 | ✅ | ✅ |
 <!-- BENCH_TABLE_END -->

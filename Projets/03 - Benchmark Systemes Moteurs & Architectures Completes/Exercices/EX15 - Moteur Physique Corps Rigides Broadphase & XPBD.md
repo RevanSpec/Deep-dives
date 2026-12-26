@@ -8,11 +8,11 @@ titre: Moteur Physique Corps Rigides — Broadphase Spatiale, Collisions & Solve
 sollicite_gpu: Hybride CPU + GPU
 regime: Irregular Contacts, Spatial Hash & Real-Time 60 FPS
 metrique_cle: ms/step (budget < 16.67 ms) & stabilité
-statut: a-faire
+statut: termine
 parametres: "16 384 corps rigides · 240 pas (Δt=1/60s, 4 sous-pas) · Broadphase + Narrowphase + XPBD friction"
-meilleur_score: "—"
-gagnant: "—"
-validation_ok: false
+meilleur_score: "P50 0.398 / P99 0.428 ms/step"
+gagnant: "Rust / CUDA (cuGraph 1 step)"
+validation_ok: true
 tags:
   - exo/lab03-piste-d
   - lab
@@ -65,5 +65,15 @@ Un moteur de corps rigides (PhysX, Jolt, Rapier, MuJoCo/MJX) est un cas d'école
 ## 📊 Résultats mesurés
 
 <!-- BENCH_TABLE_START -->
-*(En attente d'implémentation et d'exécution — statut `a-faire`.)*
+> [!summary] Campagne mesurée le `2026-12-26 10:38:51` — `NVIDIA GeForce RTX 3070` (`Rust/wgpu` Vulkan natif Windows) · `Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz` (« Entonnoir & Avalanche » : `16 384` corps rigides hétérogènes `1:3` rayon / `1:10` masse · `240` pas × `4` sous-pas = `960` sous-pas · Broadphase 3D + Narrowphase + XPBD Jacobi + Friction Coulomb `μ_s=0.6, μ_d=0.4`)
+> - **Validation** : ✅ `0 NaN/Inf`, `100 %` corps confinés (`0 OOB`), pénétration moyenne `< 1,5 %` rayon, hauteur d'empilement (`~14,3 m`) & centre de masse (`~7,70 m`) cohérents sur toutes les piles · **Gagnant** : **Rust / CUDA (cuGraph 1 step)**
+
+| Pile | `ms/step` (`P50`) | `P99 / Max` (ms) | Budget `60 FPS` (`<16,67 ms`) | Contacts / sous-pas | Pénét. moy / max | `COM Y` / Hauteur (m) | VRAM (Mo) | Valid |
+|---|---:|---|---|---:|---|---|---:|---|
+| **Rust / CUDA (cuGraph 1 step)** | **0.398** | **0.428** / 0.724 | ✅ **Oui** | 31 547 | **1.02 %** / 46.8 mm | 7.736 / 14.46 | 4.6 | ✅ |
+| **Rust / CUDA (direct)** | **0.529** | **2.096** / 2.940 | ✅ **Oui** | 31 489 | **1.02 %** / 48.5 mm | 7.709 / 14.53 | 4.6 | ✅ |
+| **Rust / wgpu (Vulkan RTX 3070)** | **0.581** | **0.782** / 0.863 | ✅ **Oui** | 31 444 | **1.07 %** / 50.1 mm | 7.695 / 14.31 | 3.6 | ✅ |
+| **Python / Triton (XPBD)** | **11.055** | **35.657** / 47.731 | ⚠️ P50 oui / P99 non | 31 568 | **1.05 %** / 52.3 mm | 7.741 / 14.19 | 4.9 | ✅ |
+| **Rust CPU (ECS + rayon 12T)** | **16.800** | **35.336** / 42.121 | ❌ Non | 31 537 | **1.08 %** / 63.8 mm | 7.707 / 14.40 | 0.0 | ✅ |
+| **PyTorch eager (vectorisé)** | **91.913** | **157.113** / 199.208 | ❌ Non | 31 419 | **1.03 %** / 61.0 mm | 7.690 / 14.53 | 492.2 | ✅ |
 <!-- BENCH_TABLE_END -->

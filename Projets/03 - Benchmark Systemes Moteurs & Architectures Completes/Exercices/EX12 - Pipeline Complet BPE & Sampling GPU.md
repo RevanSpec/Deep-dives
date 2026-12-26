@@ -8,11 +8,11 @@ titre: Pipeline Complet Host-GPU — Tokenisation BPE, Orchestration & Sampling 
 sollicite_gpu: Hybride GPU + CPU
 regime: Host-Device Sync, Tokenization & Sampling
 metrique_cle: E2E ms/tok & % temps hors-GPU
-statut: a-faire
+statut: termine
 parametres: "Vocab 32 000 BPE · Prefill texte brut + 256 Decode · Top-k=40 / Top-p=0.9 + répétition"
-meilleur_score: "—"
-gagnant: "—"
-validation_ok: false
+meilleur_score: "290 tok/s E2E (3.44 ms/tok)"
+gagnant: "Rust natif + BPE Rust + Sampling GPU"
+validation_ok: true
 tags:
   - exo/lab03-piste-c
   - lab
@@ -69,5 +69,15 @@ Les benchmarks GPU isolés omettent tout ce qui encadre le Transformer en produc
 ## 📊 Résultats mesurés
 
 <!-- BENCH_TABLE_START -->
-*(En attente d'implémentation et d'exécution — statut `a-faire`.)*
+> [!summary] Campagne mesurée le `2026-12-26 09:47:55` — `NVIDIA GeForce RTX 3070` · `Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz` (Document UTF-8 `~4 KiB` · BPE `32 000` fusions avec coupures multi-octets · Prefill + `256` Decode · `θ=1.15`, `T=0.8`, `Top-k=40`, `Top-p=0.9`)
+> - **Validation** : ✅ `256` token IDs + texte UTF-8 final **100 % bit-à-bit identiques** (`sha256:123c517340185166`) · **Gagnant E2E** : **Rust natif + BPE Rust + Sampling GPU**
+
+| Pile | Débit E2E (`tok/s`) | `ms/tok` | `TTFT` E2E (ms) | BPE (ms) | Cold `wall` (ms) | `% BPE / % Tr / % Samp / % Sync` | `% hors-GPU` | D2H / tok | `Max RSS` (Mo) | Checksum |
+|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---|
+| **PyTorch + BPE Py + Sampling CPU** | **73.9** | **13.530** | 122.7 | 60.29 | 5949 | 1.8% / 58.7% / 32.2% / 7.3% | **41.3 %** | `125 KiB` | 1352.0 | ✅ |
+| **PyTorch + BPE Py + Sampling GPU** | **109.0** | **9.174** | 124.5 | 60.03 | 5076 | 2.6% / 84.2% / 12.7% / 0.5% | **15.8 %** | `4 B` | 1485.9 | ✅ |
+| **PyTorch + HF tokenizers (Rust) + GPU** | **111.4** | **8.975** | 62.8 | 1.33 | 4874 | 0.2% / 86.0% / 13.2% / 0.6% | **14.0 %** | `4 B` | 1498.4 | ✅ |
+| **Triton + BPE Py + Sampling GPU** | **114.7** | **8.715** | 122.8 | 60.16 | 5887 | 2.8% / 84.3% / 12.2% / 0.6% | **15.7 %** | `4 B` | 1428.6 | ✅ |
+| **Rust natif + BPE Rust + Sampling CPU** | **274.5** | **3.643** | 135.5 | 4.04 | 1508 | 0.4% / 96.7% / 0.9% / 2.0% | **3.3 %** | `125 KiB` | 490.2 | ✅ |
+| **Rust natif + BPE Rust + Sampling GPU** | **290.3** | **3.445** | 136.0 | 3.99 | 1476 | 0.5% / 96.6% / 0.6% / 2.3% | **3.4 %** | `4 B` | 491.2 | ✅ |
 <!-- BENCH_TABLE_END -->

@@ -8,11 +8,11 @@ titre: Transformer Multi-Couches (GQA) — Prefill vs Decode avec KV-Cache
 sollicite_gpu: GPU Intensif + CPU
 regime: Compute-Bound (Prefill) → Bandwidth/Launch-Bound (Decode)
 metrique_cle: TTFT (ms) & TPOT (tok/s)
-statut: a-faire
+statut: termine
 parametres: "12 couches Llama-like (d=1024, GQA 16Q/4KV, d_ff=2816, FP16) · L=1024 Prefill + 128 Decode"
-meilleur_score: "—"
-gagnant: "—"
-validation_ok: false
+meilleur_score: "495.5 tok/s (TPOT 2.02 ms)"
+gagnant: "Rust / CUDA (cuGraph)"
+validation_ok: true
 tags:
   - exo/lab03-piste-c
   - lab
@@ -63,5 +63,16 @@ Dans `LAB-02`, nous avons mesuré isolément `FlashAttention` (`EX09`), `RMSNorm
 ## 📊 Résultats mesurés
 
 <!-- BENCH_TABLE_START -->
-*(En attente d'implémentation et d'exécution — statut `a-faire`.)*
+> [!summary] Campagne mesurée le `2026-12-26 09:47:55` — `NVIDIA GeForce RTX 3070` (`sm_86`, `8192 MiB`) · `Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz` (`12` couches GQA `16Q/4KV`, `D=1024`, `D_ff=2816`, `FP16`, Prefill `L=1024` + Decode `128` tok)
+> - **Validation** : ✅ 100 % des `129` token IDs bit-à-bit identiques sur les `7` piles (`tok_hash=3749634013`) & logits `rel_err <= 5e-3` · **Gagnant Decode** : **Rust / CUDA (cuGraph)**
+
+| Pile | `TTFT` Prefill (ms) | `TPOT` Decode (ms/tok) | Débit (`tok/s`) | Gain vs Eager | BP eff. (GB/s) | `cold_compile` (s) | VRAM (Mo) | `Max RSS` (Mo) | Valid |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **PyTorch eager** | 29.18 | **17.834** | **56.07** | 1.00× | 16.4 | 0.00 s | 337.8 | 1643.9 | ✅ |
+| **torch.compile (Inductor)** | 15.87 | **6.058** | **165.07** | 2.94× | 48.2 | 21.62 s | 318.3 | 1690.5 | ✅ |
+| **PyTorch CUDAGraph** | 19.49 | **2.959** | **337.90** | 6.03× | 98.8 | 0.02 s | 345.9 | 1743.8 | ✅ |
+| **Python / Triton** | 19.36 | **6.143** | **162.78** | 2.90× | 47.6 | 2.63 s | 331.8 | 1536.8 | ✅ |
+| **Rust / CUDA (direct)** | 38.00 | **3.011** | **332.07** | 5.92× | 97.1 | 0.04 s | 313.0 | 974.6 | ✅ |
+| **Rust / CUDA (cuGraph)** | 37.85 | **2.018** | **495.54** | 8.84× | 144.8 | 0.05 s | 313.0 | 974.8 | ✅ |
+| **Rust CPU (rayon 12T)** | 15904.04 | **51.910** | **19.27** | 0.34× | 10.8 | 0.00 s | 0.0 | 920.4 | ✅ |
 <!-- BENCH_TABLE_END -->

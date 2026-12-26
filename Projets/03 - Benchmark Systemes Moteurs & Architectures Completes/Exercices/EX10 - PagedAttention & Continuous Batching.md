@@ -8,11 +8,11 @@ titre: KV-Cache Paginé (PagedAttention) & Continuous Batching sous 6 GiB VRAM
 sollicite_gpu: GPU Intensif + CPU
 regime: VRAM Paging, Dynamic Scheduling & P99
 metrique_cle: tok/s agrégé & % VRAM utile
-statut: a-faire
+statut: termine
 parametres: "32 séquences hétérogènes (64→2048 tok) · pages de 16 tokens · plafond 5 GiB VRAM"
-meilleur_score: "—"
-gagnant: "—"
-validation_ok: false
+meilleur_score: "2 089 tok/s (99.2% VRAM utile)"
+gagnant: "Rust / CUDA PagedAttention"
+validation_ok: true
 tags:
   - exo/lab03-piste-c
   - lab
@@ -64,5 +64,14 @@ Un moteur d'inférence en production (vLLM, TensorRT-LLM, mistral.rs) ne sert pa
 ## 📊 Résultats mesurés
 
 <!-- BENCH_TABLE_START -->
-*(En attente d'implémentation et d'exécution — statut `a-faire`.)*
+> [!summary] Campagne mesurée le `2026-12-26 09:47:55` — `NVIDIA GeForce RTX 3070` (`32` requêtes *heavy-tail* `64→2048` tok · `24` couches GQA `32Q/8KV`, `D=128` · pages de `16` tok · pool KV fixe `800` blocs = `1 200 Mo`, simulant plafond `5,0 GiB` avec modèle `7B-Q4`)
+> - **Validation** : ✅ Sortie PagedAttention vs contiguë `max_rel_err = 2.98e-4 (< 1e-3)` & empreintes cumulées 4/4 conformes · **Gagnant** : **Rust / CUDA PagedAttention**
+> - **Contigu paddé (`max_seq=2048`)** : `32` slots = `6,0 GiB` (OOM sous `5 GiB`) → plafonné à `6` slots concurrents dans le même budget VRAM (`47,8 %` VRAM utile vs **`99,24 %`** en *PagedAttention*).
+
+| Pile | Débit agrégé (`tok/s`) | `TPOT P50 / P99` (ms) | `% VRAM utile` | Ordonnanceur CPU (µs/iter) | Batch max | Préemptions / OOM cap | VRAM pic (Mo) | `Max RSS` (Mo) | Valid |
+|---|---:|---|---:|---:|---:|---|---:|---:|---|
+| **PyTorch contigu paddé (cap 6)** | **212.0** | 24.51 / **57.92** | **47.79 %** | `7.30` | 6 | 0 / OOM-cap (6) | 1285.3 | 1199.0 | ✅ |
+| **PyTorch PagedAttention** | **220.6** | 49.19 / **82.78** | **99.24 %** | `61.75` | 23 | 3 / 0 OOM | 1528.7 | 1199.2 | ✅ |
+| **Python / Triton PagedAttention** | **1 372.3** | 7.13 / **17.41** | **99.24 %** | `53.35` | 23 | 3 / 0 OOM | 1233.1 | 1075.4 | ✅ |
+| **Rust / CUDA PagedAttention** | **2 089.1** | 4.79 / **5.92** | **99.24 %** | `1.30` | 23 | 3 / 0 OOM | 1224.0 | 204.9 | ✅ |
 <!-- BENCH_TABLE_END -->

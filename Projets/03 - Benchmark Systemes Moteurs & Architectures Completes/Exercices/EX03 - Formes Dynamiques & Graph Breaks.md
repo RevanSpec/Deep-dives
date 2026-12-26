@@ -8,11 +8,11 @@ titre: Formes Dynamiques, Graph Breaks & Tempête de Recompilations
 sollicite_gpu: GPU (100 %)
 regime: Dynamic Shapes & P99 Tail Latency
 metrique_cle: P50 / P99 / Max (ms)
-statut: a-faire
+statut: termine
 parametres: "64 requêtes variables (batch 1..8, seq 17..2048) + control flow dynamique"
-meilleur_score: "—"
-gagnant: "—"
-validation_ok: false
+meilleur_score: "P99 5.68 ms (tot 76.1 ms)"
+gagnant: "Rust / CUDA (paramétrique)"
+validation_ok: true
 tags:
   - exo/lab03-piste-a
   - lab
@@ -61,5 +61,14 @@ En production (serveurs d'inférence, traitement de flux), les tenseurs n'ont ja
 ## 📊 Résultats mesurés
 
 <!-- BENCH_TABLE_START -->
-*(En attente d'implémentation et d'exécution — statut `a-faire`.)*
+> [!summary] Campagne mesurée le `2026-12-25 23:26:19` — `NVIDIA GeForce RTX 3070` (`64` requêtes dynamiques `B ∈ {1..8}`, `L ∈ [17..2048]` + routage conditionnel `scalar.item()` & `nonzero`)
+> - **Validation** : ✅ 100 % conforme sur les 64 sorties · **Gagnant (`P99` / Total)** : **Rust / CUDA (paramétrique)**
+
+| Pile | Total `64` req. (ms) | `P50` (ms) | `P95` (ms) | `P99` (ms) | `Max` (ms) | Recompilations | Graph Breaks | VRAM pic (Mo) | `Max RSS` (Mo) | Err. rel. |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **PyTorch eager** | **134.19** | 1.679 | 5.021 | **5.815** | 6.393 | 0 | 0 | 644.5 | 1203.6 | `2.8e-09` |
+| **torch.compile (dynamic=False)** | **25894.93** | 2.224 | 1549.174 | **2937.994** | 4638.320 | 48 | 32 | 730.0 | 1514.8 | `2.1e-09` |
+| **torch.compile (dynamic=True)** | **6298.07** | 1.674 | 5.363 | **2502.221** | 5339.726 | 4 | 2 | 623.8 | 1254.2 | `6.5e-10` |
+| **Python / Triton** | **117.41** | 1.470 | 4.404 | **5.608** | 6.074 | 0 | 0 | 678.7 | 1120.5 | `1.8e-09` |
+| **Rust / CUDA (paramétrique)** | **76.14** | 0.887 | 2.253 | **5.681** | 10.767 | 0 | 0 | 778.0 | 530.6 | `0.0e+00` |
 <!-- BENCH_TABLE_END -->

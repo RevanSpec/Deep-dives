@@ -8,11 +8,11 @@ titre: Simulation Physique Continue — Fluide SPH (262 144 Particules) & Tissu 
 sollicite_gpu: GPU Intensif + Dual-GPU (RTX A1000 + Intel UHD)
 regime: Particle Hashing, Radix Sort & 27-Cell Neighbor Search
 metrique_cle: MParticules·steps/s & ms/step
-statut: a-faire
+statut: termine
 parametres: "Dam Break 3D 262 144 particules SPH + Tissu déformable XPBD 128×128 · 100 pas"
-meilleur_score: "—"
-gagnant: "—"
-validation_ok: false
+meilleur_score: "250.3 MPart·steps/s (1.047 ms/step)"
+gagnant: "Rust / wgpu (Vulkan RTX 3070)"
+validation_ok: true
 tags:
   - exo/lab03-piste-d
   - lab
@@ -68,5 +68,15 @@ Prolongement direct du N-Corps `EX05` de `LAB-02` vers la **physique continue te
 ## 📊 Résultats mesurés
 
 <!-- BENCH_TABLE_START -->
-*(En attente d'implémentation et d'exécution — statut `a-faire`.)*
+> [!summary] Campagne mesurée le `2026-12-26 10:38:51` — `NVIDIA GeForce RTX 3070` (`Rust/wgpu` Vulkan natif Windows) · `Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz` (*Dam Break* 3D `262 144` particules SPH `64×64×64` + rideau tissu XPBD `128×128 = 16 384` sommets, couplage bidirectionnel, `100` pas `Δt=2 ms`, grille Morton Z-order `18 bits`)
+> - **Validation** : ✅ `0 NaN/Inf`, `262 144/262 144` particules confinées, densité moyenne `982,8 kg/m³` (`≈ ρ_0 = 1000`), front d'onde (`1,848 m`) & déflexion tissu (`5,0 cm`) identiques entre `CUDA`, `wgpu`, `Triton` et `CPU` (`PyTorch eager` mesuré sur `20` pas extrapolés à `100`) · **Gagnant** : **Rust / wgpu (Vulkan RTX 3070)**
+
+| Pile | **`MPart·steps/s`** | `ms/step` (moy.) | `P50 / P99` (ms) | `% Sort / % SPH / % Tissu` | `ρ` moy. (kg/m³) | Front `X` / Tissu `ΔX` | VRAM (Mo) | Valid |
+|---|---:|---:|---|---|---:|---|---:|---|
+| **Rust / wgpu (Vulkan RTX 3070)** | **250.27** | **1.047** | 1.039 / **1.340** | — | 982.8 | 1.848 m / 5.0 cm | 22.8 | ✅ |
+| **Rust / CUDA (Morton SoA)** | **158.15** | **1.658** | 1.533 / **2.312** | 11.8% / 62.6% / 25.5% | 982.8 | 1.848 m / 5.0 cm | 32.2 | ✅ |
+| **Rust / CUDA (sans reorder Z-order)** | **38.45** | **6.818** | 6.654 / **8.875** | 2.7% / 91.4% / 5.6% | 982.8 | 1.848 m / 5.4 cm | 32.2 | ✅ |
+| **Python / Triton (Morton SoA)** | **12.40** | **21.147** | 19.252 / **68.807** | — | 982.8 | 1.848 m / 5.0 cm | 35.9 | ✅ |
+| **Rust CPU (rayon 12T)** | **3.48** | **75.352** | 73.209 / **110.448** | 7.8% / 87.1% / 5.2% | 982.8 | 1.848 m / 5.4 cm | 0.0 | ✅ |
+| **PyTorch eager (20→100 pas)** | **0.53** | **491.619** | 480.880 / **577.059** | — | 978.4 | 1.566 m / 0.0 cm | 80.4 | ✅ |
 <!-- BENCH_TABLE_END -->

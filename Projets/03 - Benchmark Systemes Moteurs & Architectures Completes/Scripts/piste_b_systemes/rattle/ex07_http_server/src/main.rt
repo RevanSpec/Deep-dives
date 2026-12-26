@@ -1,0 +1,300 @@
+#![dialect(Rust)]
+
+// LAB-03 Piste B — EX07 (Bonus Rattle proved-o3) :
+// Serveur HTTP/1.1 Keep-Alive haute concurrence (C10K) sur syscalls Linux epoll directs sans glibc !
+
+use std::env;
+use std::io::Write;
+use std::net::{TcpListener, TcpStream};
+use std::os::fd::AsRawFd;
+use std::os::linux;
+
+const EPOLLIN: u32 = 0x001;
+const EPOLLERR: u32 = 0x008;
+const EPOLLHUP: u32 = 0x010;
+const EPOLL_CLOEXEC: u32 = 0x80000;
+const MSG_NOSIGNAL: u32 = 0x4000;
+const EAGAIN: isize = -11;
+
+const FNV_OFFSET: u64 = 0xCBF29CE484222325;
+const FNV_PRIME: u64 = 0x100000001B3;
+
+fn fnv1a_64(data: &[u8]) -> u64 {
+    let mut h = FNV_OFFSET;
+    let mut i: usize = 0;
+    let n = data.len();
+    while i < n {
+        h = (h ^ (data[i] as u64)).wrapping_mul(FNV_PRIME);
+        i += 1;
+    }
+    h
+}
+
+fn make_epoll_event(events: u32, fd: u64) -> [u8; 12] {
+    let mut ev = [0u8; 12];
+    ev[0] = (events & 0xFF) as u8;
+    ev[1] = ((events >> 8) & 0xFF) as u8;
+    ev[2] = ((events >> 16) & 0xFF) as u8;
+    ev[3] = ((events >> 24) & 0xFF) as u8;
+    let mut k: usize = 0;
+    while k < 8 {
+        ev[4 + k] = ((fd >> (k * 8)) & 0xFF) as u8;
+        k += 1;
+    }
+    ev
+}
+
+fn read_u32_le(b: &[u8], o: usize) -> u32 {
+    (b[o] as u32)
+        | ((b[o + 1] as u32) << 8)
+        | ((b[o + 2] as u32) << 16)
+        | ((b[o + 3] as u32) << 24)
+}
+
+fn read_u64_le(b: &[u8], o: usize) -> u64 {
+    (read_u32_le(b, o) as u64) | ((read_u32_le(b, o + 4) as u64) << 32)
+}
+
+fn find_header_end(buf: &[u8]) -> usize {
+    let n = buf.len();
+    if n < 4 {
+        return 0;
+    }
+    let mut i: usize = 0;
+    while i + 3 < n {
+        if buf[i] == 13 && buf[i + 1] == 10 && buf[i + 2] == 13 && buf[i + 3] == 10 {
+            return i + 4;
+        }
+        i += 1;
+    }
+    0
+}
+
+fn parse_req_id(hdr: &[u8]) -> u64 {
+    let n = hdr.len();
+    let mut i: usize = 0;
+    while i + 2 < n {
+        if hdr[i] == b'i' && hdr[i + 1] == b'd' && hdr[i + 2] == b'=' {
+            let mut p = i + 3;
+            let mut val: u64 = 0;
+            while p < n && hdr[p] >= b'0' && hdr[p] <= b'9' {
+                val = val * 10 + ((hdr[p] - b'0') as u64);
+                p += 1;
+            }
+            return val;
+        }
+        i += 1;
+    }
+    0
+}
+
+fn parse_content_len(hdr: &[u8]) -> usize {
+    let n = hdr.len();
+    let pat = b"content-length:";
+    let plen = pat.len();
+    let mut i: usize = 0;
+    while i + plen <= n {
+        let mut matched = true;
+        let mut k: usize = 0;
+        while k < plen {
+            let mut c = hdr[i + k];
+            if c >= b'A' && c <= b'Z' {
+                c += 32;
+            }
+            if c != pat[k] {
+                matched = false;
+                break;
+            }
+            k += 1;
+        }
+        if matched {
+            let mut p = i + plen;
+            while p < n && (hdr[p] == b' ' || hdr[p] == b'\t') {
+                p += 1;
+            }
+            let mut val: usize = 0;
+            while p < n && hdr[p] >= b'0' && hdr[p] <= b'9' {
+                val = val * 10 + ((hdr[p] - b'0') as usize);
+                p += 1;
+            }
+            return val;
+        }
+        i += 1;
+    }
+    0
+}
+
+fn send_all(fd: u32, data: &[u8]) -> bool {
+    let mut sent: usize = 0;
+    let total = data.len();
+    while sent < total {
+        let r = linux::sendto(fd, &data[sent..], MSG_NOSIGNAL, None, 0);
+        if r > 0 {
+            sent += r as usize;
+        } else if r == EAGAIN {
+            continue;
+        } else {
+            return false;
+        }
+    }
+    true
+}
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    let mut port: u16 = 18087;
+    let mut ai: usize = 1;
+    while ai < args.len() {
+        if args[ai] == "--port" && ai + 1 < args.len() {
+            if let Ok(p) = args[ai + 1].parse::<u16>() {
+                port = p;
+            }
+            ai += 2;
+        } else {
+            ai += 1;
+        }
+    }
+
+    let addr = format!("127.0.0.1:{}", port);
+    let listener = TcpListener::bind(&addr).expect("bind failed");
+    listener.set_nonblocking(true).expect("nonblocking");
+    let listen_fd = listener.as_raw_fd() as u32;
+
+    // Augmente le backlog listen a 4096 pour absorber les rafales C10K
+    let _ = linux::listen(listen_fd, 4096);
+
+    let ep_res = linux::epoll_create1(EPOLL_CLOEXEC);
+    if ep_res < 0 {
+        panic!("epoll_create1 failed");
+    }
+    let epfd = ep_res as u32;
+
+    let lev = make_epoll_event(EPOLLIN, listen_fd as u64);
+    let _ = linux::epoll_ctl_add(epfd, 1, listen_fd, Some(&lev));
+
+    println!("READY|mode=rattle_epoll|port={}|pid={}", port, std::process::id());
+    let _ = std::io::stdout().flush();
+
+    // Table de connexions et buffers par FD (O(1) lookup, fermeture RAII propre via TcpStream)
+    let mut streams: Vec<Option<TcpStream>> = Vec::with_capacity(16384);
+    let mut bufs: Vec<Vec<u8>> = Vec::with_capacity(16384);
+    let mut ev_buf = [0u8; 6144];
+    let mut read_tmp = [0u8; 4096];
+
+    loop {
+        let nfds = linux::epoll_wait(epfd, &mut ev_buf, 512, 0xFFFF_FFFF);
+        if nfds < 0 {
+            continue;
+        }
+        let cnt = nfds as usize;
+        let mut ei: usize = 0;
+        while ei < cnt {
+            let off = ei * 12;
+            let events = read_u32_le(&ev_buf, off);
+            let fd = read_u64_le(&ev_buf, off + 4) as u32;
+
+            if fd == listen_fd {
+                loop {
+                    match listener.accept() {
+                        Ok((stream, _)) => {
+                            let _ = stream.set_nonblocking(true);
+                            let _ = stream.set_nodelay(true);
+                            let cfd = stream.as_raw_fd() as u32;
+                            let idx = cfd as usize;
+                            while streams.len() <= idx {
+                                streams.push(None);
+                                bufs.push(Vec::new());
+                            }
+                            streams[idx] = Some(stream);
+                            bufs[idx].clear();
+                            let cev = make_epoll_event(EPOLLIN, cfd as u64);
+                            let _ = linux::epoll_ctl_add(epfd, 1, cfd, Some(&cev));
+                        }
+                        Err(_) => break,
+                    }
+                }
+            } else {
+                let idx = fd as usize;
+                let mut closed = (events & (EPOLLERR | EPOLLHUP)) != 0;
+                if !closed {
+                    loop {
+                        let r = linux::recvfrom_no_address(fd, &mut read_tmp, 0, 0);
+                        if r > 0 {
+                            let n = r as usize;
+                            let mut k: usize = 0;
+                            while k < n {
+                                bufs[idx].push(read_tmp[k]);
+                                k += 1;
+                            }
+                        } else if r == 0 {
+                            closed = true;
+                            break;
+                        } else {
+                            // EAGAIN ou erreur
+                            if r != EAGAIN {
+                                closed = true;
+                            }
+                            break;
+                        }
+                    }
+                }
+
+                if !closed && !bufs[idx].is_empty() {
+                    loop {
+                        let hend = find_header_end(&bufs[idx]);
+                        if hend == 0 {
+                            break;
+                        }
+                        let is_post = bufs[idx].len() >= 5
+                            && bufs[idx][0] == b'P'
+                            && bufs[idx][1] == b'O'
+                            && bufs[idx][2] == b'S'
+                            && bufs[idx][3] == b'T';
+                        let clen = if is_post { parse_content_len(&bufs[idx][..hend]) } else { 0 };
+                        let total = hend + clen;
+                        if bufs[idx].len() < total {
+                            break;
+                        }
+                        let req_id = parse_req_id(&bufs[idx][..hend]);
+                        let payload = if is_post {
+                            let h = fnv1a_64(&bufs[idx][hend..total]);
+                            format!("CHK:{}:{:016x}\n", req_id, h)
+                        } else {
+                            format!("OK:{}\n", req_id)
+                        };
+                        let resp = format!(
+                            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: keep-alive\r\n\r\n{}",
+                            payload.len(),
+                            payload
+                        );
+                        if !send_all(fd, resp.as_bytes()) {
+                            closed = true;
+                            break;
+                        }
+                        if total == bufs[idx].len() {
+                            bufs[idx].clear();
+                            break;
+                        } else {
+                            let rem = bufs[idx].len() - total;
+                            let mut k: usize = 0;
+                            while k < rem {
+                                bufs[idx][k] = bufs[idx][total + k];
+                                k += 1;
+                            }
+                            bufs[idx].truncate(rem);
+                        }
+                    }
+                }
+
+                if closed {
+                    let _ = linux::epoll_ctl_del(epfd, 2, fd);
+                    if idx < streams.len() {
+                        streams[idx] = None;
+                        bufs[idx] = Vec::new();
+                    }
+                }
+            }
+            ei += 1;
+        }
+    }
+}

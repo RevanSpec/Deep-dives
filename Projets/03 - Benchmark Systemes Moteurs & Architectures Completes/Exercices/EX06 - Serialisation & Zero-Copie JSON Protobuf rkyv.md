@@ -8,11 +8,11 @@ titre: Sérialisation & Zéro-Copie Haute Fréquence (JSON, Protobuf, rkyv)
 sollicite_gpu: CPU / OS Linux
 regime: Parsing, Zero-Copy & Heap Allocs
 metrique_cle: Mo/s & allocs/msg
-statut: a-faire
+statut: termine
 parametres: "200 000 messages hétérogènes imbriqués + 10 % trames adversariales"
-meilleur_score: "—"
-gagnant: "—"
-validation_ok: false
+meilleur_score: "7 735 Mo/s (54.6M msgs/s)"
+gagnant: "Rattle proved-o3 (zéro-alloc)"
+validation_ok: true
 tags:
   - exo/lab03-piste-b
   - lab
@@ -62,5 +62,18 @@ Dans les pipelines de microservices et de télémétrie, la sérialisation/dés�
 ## 📊 Résultats mesurés
 
 <!-- BENCH_TABLE_START -->
-*(En attente d'implémentation et d'exécution — statut `a-faire`.)*
+> [!summary] Campagne mesurée le `2026-12-26 00:13:08` — `Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz` (`200 000` messages : `180 000` valides + `20 000` adversariaux `10 %` en 5 classes d'attaques)
+> - **Validation** : ✅ Agrégat & comptes exacts bit-à-bit (`180 000` valides / `20 000` rejetés) · **Gagnant (décodage zéro-copie)** : **Rattle proved-o3 (zéro-alloc)**
+
+| Pile | Décode (ms) | Débit décode (Mo/s) | Débit (`M msgs/s`) | Encode (ms / Mo/s) | Taille flux (Mo) | `Max RSS` (Mo) | Rejetés | Checksum |
+|---|---:|---:|---:|---|---:|---:|---:|---|
+| **Python json (stdlib)** | **912.32** | **53.3** | **0.22** | 1102.0 ms / 43 Mo/s | 48.6 | 284.6 | 20 000 | ✅ |
+| **Python orjson** | **289.72** | **149.7** | **0.69** | 324.8 ms / 129 Mo/s | 43.4 | 923.5 | 20 000 | ✅ |
+| **Python msgspec (JSON)** | **201.14** | **215.6** | **0.99** | 126.2 ms / 331 Mo/s | 43.4 | 222.0 | 20 000 | ✅ |
+| **Python msgspec (MsgPack)** | **156.13** | **214.4** | **1.28** | 71.4 ms / 453 Mo/s | 33.5 | 207.8 | 20 000 | ✅ |
+| **Python protobuf** | **345.87** | **57.1** | **0.58** | 88.9 ms / 211 Mo/s | 19.7 | 523.1 | 20 000 | ✅ |
+| **Rust serde_json** | **137.25** | **315.9** | **1.46** | 84.7 ms / 493 Mo/s | 43.4 | 174.1 | 20 000 | ✅ |
+| **Rust prost (Protobuf)** | **42.88** | **460.3** | **4.66** | 27.2 ms / 691 Mo/s | 19.7 | 108.5 | 20 000 | ✅ |
+| **Rust rkyv (zéro-copy + bytecheck)** | **7.17** | **4 824.8** | **27.89** | 31.8 ms / 1029 Mo/s | 34.6 | 145.9 | 20 000 | ✅ |
+| **Rattle proved-o3 (zéro-alloc)** | **3.66** | **7 735.1** | **54.63** | 16.2 ms / 1656 Mo/s | 28.3 | 58.2 | 20 000 | ✅ |
 <!-- BENCH_TABLE_END -->

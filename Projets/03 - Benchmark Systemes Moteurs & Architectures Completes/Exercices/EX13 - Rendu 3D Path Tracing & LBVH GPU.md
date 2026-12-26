@@ -8,11 +8,11 @@ titre: Moteur de Rendu 3D — Path Tracing Monte Carlo & LBVH sur GPU
 sollicite_gpu: Hybride GPU + CPU (RTX A1000 + Intel UHD)
 regime: Extreme Warp Divergence & BVH Traversal
 metrique_cle: MRays/s & build_bvh_ms
-statut: a-faire
+statut: termine
 parametres: "Scène 100 000 triangles · LBVH GPU · Rendu 1280×720 (4 rebonds, 16 spp, HDR)"
-meilleur_score: "—"
-gagnant: "—"
-validation_ok: false
+meilleur_score: "523.7 MRays/s (152.9 ms @ 16 spp)"
+gagnant: "Rust / CUDA (Megakernel)"
+validation_ok: true
 tags:
   - exo/lab03-piste-d
   - lab
@@ -63,5 +63,16 @@ Le *Path Tracing* physiquement réaliste est l'un des workloads les plus impitoy
 ## 📊 Résultats mesurés
 
 <!-- BENCH_TABLE_START -->
-*(En attente d'implémentation et d'exécution — statut `a-faire`.)*
+> [!summary] Campagne mesurée le `2026-12-26 10:38:51` — `NVIDIA GeForce RTX 3070` (`Rust/wgpu` exécuté en natif Windows Vulkan sur le même GPU) · `Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz` (`100 000` triangles : Cornell Box + 3 tores + 2 sphères + 4 colonnades, `1280×720`, `16 spp`, `4` rebonds, NEE + Russian Roulette)
+> - **Validation** : ✅ Parité HDR pixel-à-pixel `PSNR = 77–83 dB` (`MAE ≤ 2e-6`, `80,10 M` rayons exacts) entre `Rust CPU`, `Rust CUDA` (Mega/Wavefront), `Rust wgpu` et `Triton` ; `PyTorch eager` mesuré à `1 spp` (extrapolé `16 spp` pour éviter `> 3,5 min/run`) · **Gagnant** : **Rust / CUDA (Megakernel)**
+> - **Note portabilité Dual-GPU** : cette station `i5-10600KF` (suffixe `F`) ne possède pas d'iGPU Intel UHD ; le backend portable `Rust / wgpu` est mesuré en Vulkan matériel natif Windows sur la `RTX 3070`.
+
+| Pile | Débit (`MRays/s`) | Rendu `16 spp` (ms) | Build `LBVH` (ms) | `FPS @ 1 spp` | `PSNR` (dB) / `MAE` | VRAM (Mo) | `Max RSS` (Mo) | Valid |
+|---|---:|---:|---:|---:|---|---:|---:|---|
+| **Rust CPU (rayon 12T)** | **7.04** | **11393.45** | 10.97 | 1.41 | Ref (`∞`) | 0.0 | 32.0 | ✅ |
+| **Rust / CUDA (Megakernel)** | **523.70** | **152.94** | 4.48 | 104.61 | **82.71** / `1.0e-06` | 30.4 | 205.5 | ✅ |
+| **Rust / CUDA (Wavefront)** | **520.50** | **153.89** | 4.19 | 103.97 | **82.71** / `1.0e-06` | 114.8 | 205.5 | ✅ |
+| **Rust / wgpu (Vulkan RTX 3070)** | **345.60** | **231.76** | 13.00 | 69.04 | **77.39** / `2.0e-06` | 22.8 | — *(Win)* | ✅ |
+| **Python / Triton (LBVH + WF)** | **39.37** | **2034.34** | 5.54 | 7.86 | **77.34** / `2.0e-06` | 557.1 | 1324.8 | ✅ |
+| **PyTorch eager (1 spp → 16 spp)** | **0.38** | **210328.90** | 4.10 | 0.07 | 23.0 *(1 spp)* / `0.050` | 615.7 | 1327.2 | ✅ |
 <!-- BENCH_TABLE_END -->

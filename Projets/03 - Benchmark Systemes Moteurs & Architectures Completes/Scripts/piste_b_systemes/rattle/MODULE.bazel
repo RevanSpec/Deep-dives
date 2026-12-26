@@ -1,0 +1,9 @@
+"""Module Bazel pour les benchmarks Rattle de LAB-03 Piste B."""
+
+module(name = "lab03_piste_b_rattle")
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "/home/odin/rattle/rattle",
+)

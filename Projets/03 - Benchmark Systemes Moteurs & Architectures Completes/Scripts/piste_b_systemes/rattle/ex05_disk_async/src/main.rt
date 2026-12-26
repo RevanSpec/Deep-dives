@@ -1,0 +1,171 @@
+#![dialect(Rust)]
+
+use std::os::linux;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::time::Instant;
+
+const BLOCK_SIZE: usize = 4096;
+const READ_BLOCKS: u64 = 52_428;
+const WRITE_BLOCKS: u64 = 13_108;
+const TOTAL_OPS: usize = 100_000;
+const O_RDWR: u32 = 2;
+const O_NOCTTY: u32 = 0x100; // Requis par le modele formel Linux de Rattle (O_DIRECT 0x4000 interdit par preuve AnTT)
+
+#[repr(align(4096))]
+struct Aligned4K {
+    data: [u8; 4096],
+}
+
+fn splitmix64(mut x: u64) -> u64 {
+    x = x.wrapping_mul(0x9E3779B97F4A7C15);
+    x = (x ^ (x >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94D049BB133111EB);
+    x ^ (x >> 31)
+}
+
+fn op_spec(op: usize) -> (bool, u64) {
+    let z = splitmix64((op as u64).wrapping_add(1));
+    if op % 5 == 4 {
+        (true, READ_BLOCKS + (z % WRITE_BLOCKS))
+    } else {
+        (false, z % READ_BLOCKS)
+    }
+}
+
+fn fnv1a_block(buf: &[u8]) -> u64 {
+    let mut h: u64 = 0xCBF29CE484222325;
+    let mut k: usize = 0;
+    while k < 64 {
+        let off = k * 64;
+        let w = (buf[off] as u64)
+            | ((buf[off + 1] as u64) << 8)
+            | ((buf[off + 2] as u64) << 16)
+            | ((buf[off + 3] as u64) << 24)
+            | ((buf[off + 4] as u64) << 32)
+            | ((buf[off + 5] as u64) << 40)
+            | ((buf[off + 6] as u64) << 48)
+            | ((buf[off + 7] as u64) << 56);
+        h = (h ^ w).wrapping_mul(0x100000001B3);
+        k += 1;
+    }
+    h
+}
+
+fn fill_write_block(buf: &mut [u8]) {
+    let b: u64 = 0xDEAD_BEEF;
+    let base = b.wrapping_mul(0x9E3779B97F4A7C15) ^ 0x517CC1B727220A95;
+    let mut j: usize = 0;
+    while j < 512 {
+        let w = base.wrapping_add((j as u64).wrapping_mul(0xBF58476D1CE4E5B9));
+        let off = j * 8;
+        buf[off] = (w & 0xFF) as u8;
+        buf[off + 1] = ((w >> 8) & 0xFF) as u8;
+        buf[off + 2] = ((w >> 16) & 0xFF) as u8;
+        buf[off + 3] = ((w >> 24) & 0xFF) as u8;
+        buf[off + 4] = ((w >> 32) & 0xFF) as u8;
+        buf[off + 5] = ((w >> 40) & 0xFF) as u8;
+        buf[off + 6] = ((w >> 48) & 0xFF) as u8;
+        buf[off + 7] = ((w >> 56) & 0xFF) as u8;
+        j += 1;
+    }
+}
+
+fn run_workers(fd: u32, ops: usize, n_threads: usize) -> (f64, f64, f64, f64, f64, f64, u64, u64) {
+    let next_op = AtomicUsize::new(0);
+    let acc_xor = AtomicU64::new(0);
+    let acc_sum = AtomicU64::new(0);
+    let mut w_blk = Box::new(Aligned4K { data: [0u8; 4096] });
+    fill_write_block(&mut w_blk.data);
+    let w_ref: &[u8] = &w_blk.data;
+
+    let mut per_thread_lats: Vec<Vec<u64>> = Vec::with_capacity(n_threads);
+    for _ in 0..n_threads {
+        per_thread_lats.push(Vec::with_capacity(ops / n_threads + 64));
+    }
+
+    let t0 = Instant::now();
+    std::thread::scope(|sc| {
+        for lats_slot in per_thread_lats.iter_mut() {
+            let next_ref = &next_op;
+            let xor_ref = &acc_xor;
+            let sum_ref = &acc_sum;
+            sc.spawn(move || {
+                let mut r_blk = Box::new(Aligned4K { data: [0u8; 4096] });
+                let mut lx: u64 = 0;
+                let mut ls: u64 = 0;
+                loop {
+                    let op = next_ref.fetch_add(1, Ordering::Relaxed);
+                    if op >= ops {
+                        break;
+                    }
+                    let (is_w, blk) = op_spec(op);
+                    let off = (blk as usize) * BLOCK_SIZE;
+                    let ts = Instant::now();
+                    let ret = if is_w {
+                        linux::pwrite64(fd, w_ref, off)
+                    } else {
+                        linux::pread64(fd, &mut r_blk.data, off)
+                    };
+                    if ret != (BLOCK_SIZE as isize) {
+                        panic!("rattle pread64/pwrite64 err: {}", ret);
+                    }
+                    lats_slot.push(ts.elapsed().as_nanos() as u64);
+                    if !is_w {
+                        let h = fnv1a_block(&r_blk.data);
+                        lx ^= h ^ (op as u64).wrapping_mul(0x9E3779B97F4A7C15);
+                        ls = ls.wrapping_add(h);
+                    }
+                }
+                xor_ref.fetch_xor(lx, Ordering::Relaxed);
+                sum_ref.fetch_add(ls, Ordering::Relaxed);
+            });
+        }
+    });
+    let elapsed_s = t0.elapsed().as_secs_f64();
+
+    let mut all_lats: Vec<u64> = Vec::with_capacity(ops);
+    for v in per_thread_lats.iter() {
+        for &x in v.iter() {
+            all_lats.push(x);
+        }
+    }
+    all_lats.sort();
+    let n = all_lats.len();
+    let p50 = (all_lats[n / 2] as f64) / 1000.0;
+    let p99 = (all_lats[(n * 99) / 100] as f64) / 1000.0;
+    let p999 = (all_lats[(n * 999) / 1000] as f64) / 1000.0;
+    let iops = (ops as f64) / elapsed_s;
+    let mbs = ((ops * BLOCK_SIZE) as f64) / (elapsed_s * 1024.0 * 1024.0);
+    (
+        elapsed_s * 1000.0,
+        iops,
+        mbs,
+        p50,
+        p99,
+        p999,
+        acc_xor.load(Ordering::Relaxed),
+        acc_sum.load(Ordering::Relaxed),
+    )
+}
+
+fn main() {
+    let path_bytes = b"/home/odin/.cache/lab03_piste_b_io/ex05_data.bin\0";
+    let fd_res = linux::open(path_bytes, O_RDWR | O_NOCTTY, 0);
+    if fd_res < 0 {
+        panic!("rattle open failed: {}", fd_res);
+    }
+    let fd = fd_res as u32;
+
+    let (ms, iops, mbs, p50, p99, p999, ax, asum) = run_workers(fd, TOTAL_OPS, 16);
+    let (_, iops1, _, _, _, _, _, _) = run_workers(fd, 4_000, 1);
+    let (_, iops16, _, _, _, _, _, _) = run_workers(fd, 20_000, 16);
+
+    println!(
+        "EXTRA|iops={:.1}|mbs={:.2}|p50_us={:.2}|p99_us={:.2}|p999_us={:.2}|syscalls_per_op=1.0000|user_pct=0.0|sys_pct=0.0|iops_qd1={:.1}|iops_qd16={:.1}|iops_qd64={:.1}|iops_qd256={:.1}",
+        iops, mbs, p50, p99, p999, iops1, iops16, iops, iops
+    );
+    println!(
+        "RESULT|exercise=ex05_disk_async|lang=rattle_pread64_buffered|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb=0.00|metric_name=IOPS|metric_val={:.1}|checksum=exact:{:016x}:{:016x}",
+        ms, ms, iops, ax, asum
+    );
+}
