@@ -1,0 +1,2504 @@
+{
+  "metadata": {
+    "date": "2026-12-23",
+    "timestamp": "2026-12-23 11:20:12",
+    "environment": "Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)",
+    "cpu": "Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz",
+    "runs": 5,
+    "warmup": 1,
+    "rattle_mode": "proved-o3",
+    "versions": {
+      "python": "3.14.4",
+      "rust": "1.100.1 (20ddd0171 2026-11-25)",
+      "rattle": "bootstrapped (proved-o3)"
+    },
+    "build_times_s": {
+      "rust": 4.334,
+      "rattle": 25.662
+    }
+  },
+  "exercises": {
+    "ex01_sieve": {
+      "id": "EX01",
+      "title": "Crible d'Ératosthène",
+      "params": "N = 5 000 000",
+      "checksum": "348513:838596693108",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "348513:838596693108",
+          "compute_ms": {
+            "median": 539.81,
+            "min": 509.719,
+            "max": 570.292,
+            "mean": 541.415,
+            "stdev": 24.957,
+            "samples": [
+              570.292,
+              561.522,
+              525.733,
+              509.719,
+              539.81
+            ]
+          },
+          "wall_ms": {
+            "median": 568.93,
+            "min": 539.182,
+            "max": 601.396
+          },
+          "max_rss_mb": 20.64
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "348513:838596693108",
+          "compute_ms": {
+            "median": 18.866,
+            "min": 17.121,
+            "max": 24.852,
+            "mean": 19.962,
+            "stdev": 3.131,
+            "samples": [
+              17.121,
+              18.866,
+              24.852,
+              17.816,
+              21.157
+            ]
+          },
+          "wall_ms": {
+            "median": 19.91,
+            "min": 18.207,
+            "max": 26.238
+          },
+          "max_rss_mb": 20.64
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "348513:838596693108",
+          "compute_ms": {
+            "median": 19.332,
+            "min": 15.952,
+            "max": 20.288,
+            "mean": 18.712,
+            "stdev": 1.697,
+            "samples": [
+              20.288,
+              19.654,
+              19.332,
+              18.331,
+              15.952
+            ]
+          },
+          "wall_ms": {
+            "median": 20.117,
+            "min": 16.654,
+            "max": 21.151
+          },
+          "max_rss_mb": 20.64
+        }
+      }
+    },
+    "ex02_matmul": {
+      "id": "EX02",
+      "title": "Multiplication de Matrices (f64)",
+      "params": "256 × 256 f64",
+      "checksum": "14173191297",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "14173191297",
+          "compute_ms": {
+            "median": 1100.941,
+            "min": 1026.369,
+            "max": 1253.239,
+            "mean": 1105.152,
+            "stdev": 92.328,
+            "samples": [
+              1253.239,
+              1028.873,
+              1100.941,
+              1026.369,
+              1116.341
+            ]
+          },
+          "wall_ms": {
+            "median": 1149.668,
+            "min": 1076.021,
+            "max": 1316.119
+          },
+          "max_rss_mb": 20.64
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "14173191297",
+          "compute_ms": {
+            "median": 5.279,
+            "min": 4.852,
+            "max": 6.697,
+            "mean": 5.54,
+            "stdev": 0.731,
+            "samples": [
+              5.091,
+              6.697,
+              4.852,
+              5.781,
+              5.279
+            ]
+          },
+          "wall_ms": {
+            "median": 6.982,
+            "min": 6.787,
+            "max": 8.818
+          },
+          "max_rss_mb": 20.64
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "14173191297",
+          "compute_ms": {
+            "median": 4.437,
+            "min": 3.905,
+            "max": 4.806,
+            "mean": 4.392,
+            "stdev": 0.328,
+            "samples": [
+              4.437,
+              3.905,
+              4.504,
+              4.307,
+              4.806
+            ]
+          },
+          "wall_ms": {
+            "median": 5.854,
+            "min": 5.21,
+            "max": 6.377
+          },
+          "max_rss_mb": 20.64
+        }
+      }
+    },
+    "ex03_sort": {
+      "id": "EX03",
+      "title": "Tri Quicksort itératif",
+      "params": "N = 300 000 u64",
+      "checksum": "1:6d1fb7a6b7f550e3",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:6d1fb7a6b7f550e3",
+          "compute_ms": {
+            "median": 403.074,
+            "min": 395.164,
+            "max": 410.464,
+            "mean": 402.701,
+            "stdev": 6.464,
+            "samples": [
+              403.074,
+              410.464,
+              397.414,
+              395.164,
+              407.388
+            ]
+          },
+          "wall_ms": {
+            "median": 664.059,
+            "min": 647.224,
+            "max": 675.821
+          },
+          "max_rss_mb": 25.88
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:6d1fb7a6b7f550e3",
+          "compute_ms": {
+            "median": 17.053,
+            "min": 16.84,
+            "max": 17.27,
+            "mean": 17.056,
+            "stdev": 0.207,
+            "samples": [
+              17.257,
+              17.27,
+              16.859,
+              16.84,
+              17.053
+            ]
+          },
+          "wall_ms": {
+            "median": 19.607,
+            "min": 19.135,
+            "max": 19.84
+          },
+          "max_rss_mb": 20.64
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:6d1fb7a6b7f550e3",
+          "compute_ms": {
+            "median": 17.416,
+            "min": 17.316,
+            "max": 17.586,
+            "mean": 17.436,
+            "stdev": 0.099,
+            "samples": [
+              17.416,
+              17.586,
+              17.316,
+              17.402,
+              17.458
+            ]
+          },
+          "wall_ms": {
+            "median": 19.343,
+            "min": 19.268,
+            "max": 19.626
+          },
+          "max_rss_mb": 20.64
+        }
+      }
+    },
+    "ex04_montecarlo": {
+      "id": "EX04",
+      "title": "Simulation Monte Carlo Pi",
+      "params": "N = 5 000 000",
+      "checksum": "3926861:3.141489",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3926861:3.141489",
+          "compute_ms": {
+            "median": 4113.003,
+            "min": 4110.322,
+            "max": 4389.936,
+            "mean": 4194.808,
+            "stdev": 124.158,
+            "samples": [
+              4389.936,
+              4113.003,
+              4248.727,
+              4112.054,
+              4110.322
+            ]
+          },
+          "wall_ms": {
+            "median": 4142.155,
+            "min": 4139.941,
+            "max": 4418.309
+          },
+          "max_rss_mb": 20.64
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3926861:3.141489",
+          "compute_ms": {
+            "median": 19.852,
+            "min": 19.698,
+            "max": 20.317,
+            "mean": 19.901,
+            "stdev": 0.245,
+            "samples": [
+              19.747,
+              20.317,
+              19.889,
+              19.698,
+              19.852
+            ]
+          },
+          "wall_ms": {
+            "median": 20.788,
+            "min": 20.646,
+            "max": 21.249
+          },
+          "max_rss_mb": 20.64
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3926861:3.141489",
+          "compute_ms": {
+            "median": 31.417,
+            "min": 31.204,
+            "max": 31.791,
+            "mean": 31.463,
+            "stdev": 0.257,
+            "samples": [
+              31.244,
+              31.659,
+              31.791,
+              31.417,
+              31.204
+            ]
+          },
+          "wall_ms": {
+            "median": 31.94,
+            "min": 31.718,
+            "max": 32.376
+          },
+          "max_rss_mb": 20.64
+        }
+      }
+    },
+    "ex05_wordfreq": {
+      "id": "EX05",
+      "title": "Fréquence de Mots & HashMap",
+      "params": "300 000 mots",
+      "checksum": "2039:300000:a735d117bf69816b",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "2039:300000:a735d117bf69816b",
+          "compute_ms": {
+            "median": 212.296,
+            "min": 205.803,
+            "max": 222.104,
+            "mean": 212.255,
+            "stdev": 6.206,
+            "samples": [
+              205.803,
+              208.355,
+              212.714,
+              212.296,
+              222.104
+            ]
+          },
+          "wall_ms": {
+            "median": 429.049,
+            "min": 417.019,
+            "max": 463.0
+          },
+          "max_rss_mb": 20.64
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "2039:300000:a735d117bf69816b",
+          "compute_ms": {
+            "median": 16.335,
+            "min": 16.139,
+            "max": 16.77,
+            "mean": 16.384,
+            "stdev": 0.249,
+            "samples": [
+              16.335,
+              16.208,
+              16.77,
+              16.139,
+              16.467
+            ]
+          },
+          "wall_ms": {
+            "median": 25.538,
+            "min": 25.261,
+            "max": 25.913
+          },
+          "max_rss_mb": 20.64
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "2039:300000:a735d117bf69816b",
+          "compute_ms": {
+            "median": 10.771,
+            "min": 10.752,
+            "max": 10.975,
+            "mean": 10.809,
+            "stdev": 0.094,
+            "samples": [
+              10.762,
+              10.975,
+              10.752,
+              10.771,
+              10.783
+            ]
+          },
+          "wall_ms": {
+            "median": 15.305,
+            "min": 15.237,
+            "max": 15.791
+          },
+          "max_rss_mb": 20.64
+        }
+      }
+    },
+    "ex06_nbody": {
+      "id": "EX06",
+      "title": "Simulation N-Corps 3D & Singularités",
+      "params": "32 corps × 2 000 pas",
+      "checksum": "110:3372883254:64326936196",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "110:3372883254:64326936196",
+          "compute_ms": {
+            "median": 403.428,
+            "min": 399.105,
+            "max": 421.042,
+            "mean": 406.797,
+            "stdev": 9.097,
+            "samples": [
+              410.327,
+              399.105,
+              403.428,
+              421.042,
+              400.082
+            ]
+          },
+          "wall_ms": {
+            "median": 433.555,
+            "min": 429.649,
+            "max": 450.967
+          },
+          "max_rss_mb": 20.64
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "110:3372883254:64326936196",
+          "compute_ms": {
+            "median": 7.587,
+            "min": 7.397,
+            "max": 10.557,
+            "mean": 8.115,
+            "stdev": 1.368,
+            "samples": [
+              7.444,
+              10.557,
+              7.397,
+              7.587,
+              7.589
+            ]
+          },
+          "wall_ms": {
+            "median": 8.561,
+            "min": 8.434,
+            "max": 11.553
+          },
+          "max_rss_mb": 20.64
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "110:3372883254:64326936196",
+          "compute_ms": {
+            "median": 7.555,
+            "min": 7.445,
+            "max": 7.904,
+            "mean": 7.61,
+            "stdev": 0.175,
+            "samples": [
+              7.531,
+              7.445,
+              7.904,
+              7.615,
+              7.555
+            ]
+          },
+          "wall_ms": {
+            "median": 8.138,
+            "min": 7.972,
+            "max": 8.425
+          },
+          "max_rss_mb": 20.64
+        }
+      }
+    },
+    "ex07_bigint_crypto": {
+      "id": "EX07",
+      "title": "Arithmétique 128 bits, Carmichael & Pollard-Rho",
+      "params": "4 000 MR + 250 Rho",
+      "checksum": "5:164:3642f3b980e25b04",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "5:164:3642f3b980e25b04",
+          "compute_ms": {
+            "median": 142.945,
+            "min": 141.39,
+            "max": 145.667,
+            "mean": 143.161,
+            "stdev": 1.599,
+            "samples": [
+              142.341,
+              141.39,
+              142.945,
+              143.459,
+              145.667
+            ]
+          },
+          "wall_ms": {
+            "median": 172.586,
+            "min": 171.707,
+            "max": 174.883
+          },
+          "max_rss_mb": 20.64
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "5:164:3642f3b980e25b04",
+          "compute_ms": {
+            "median": 17.636,
+            "min": 17.578,
+            "max": 18.282,
+            "mean": 17.838,
+            "stdev": 0.325,
+            "samples": [
+              17.607,
+              17.578,
+              18.282,
+              18.089,
+              17.636
+            ]
+          },
+          "wall_ms": {
+            "median": 18.67,
+            "min": 18.534,
+            "max": 19.28
+          },
+          "max_rss_mb": 20.76
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "5:164:3642f3b980e25b04",
+          "compute_ms": {
+            "median": 17.745,
+            "min": 17.645,
+            "max": 18.252,
+            "mean": 17.821,
+            "stdev": 0.246,
+            "samples": [
+              17.686,
+              17.781,
+              18.252,
+              17.645,
+              17.745
+            ]
+          },
+          "wall_ms": {
+            "median": 18.254,
+            "min": 18.183,
+            "max": 18.784
+          },
+          "max_rss_mb": 20.76
+        }
+      }
+    },
+    "ex08_ieee754_mandelbrot": {
+      "id": "EX08",
+      "title": "Mandelbrot Profond & Torture IEEE-754",
+      "params": "200²×1k + 1,6M IEEE",
+      "checksum": "39240704:30214:200000:100000:100000:100000:29200000",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "39240704:30214:200000:100000:100000:100000:29200000",
+          "compute_ms": {
+            "median": 4716.143,
+            "min": 4012.383,
+            "max": 4909.211,
+            "mean": 4504.843,
+            "stdev": 389.903,
+            "samples": [
+              4012.383,
+              4169.534,
+              4716.943,
+              4716.143,
+              4909.211
+            ]
+          },
+          "wall_ms": {
+            "median": 4756.184,
+            "min": 4047.507,
+            "max": 4960.718
+          },
+          "max_rss_mb": 20.76
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "39240704:30214:200000:100000:100000:100000:29200000",
+          "compute_ms": {
+            "median": 139.459,
+            "min": 138.786,
+            "max": 142.383,
+            "mean": 139.818,
+            "stdev": 1.476,
+            "samples": [
+              142.383,
+              138.786,
+              139.459,
+              138.877,
+              139.584
+            ]
+          },
+          "wall_ms": {
+            "median": 140.509,
+            "min": 139.749,
+            "max": 143.37
+          },
+          "max_rss_mb": 20.76
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "39240704:30214:200000:100000:100000:100000:29200000",
+          "compute_ms": {
+            "median": 140.959,
+            "min": 140.134,
+            "max": 147.974,
+            "mean": 142.17,
+            "stdev": 3.263,
+            "samples": [
+              140.991,
+              140.793,
+              140.134,
+              140.959,
+              147.974
+            ]
+          },
+          "wall_ms": {
+            "median": 141.495,
+            "min": 140.702,
+            "max": 148.596
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex09_dijkstra_pathological": {
+      "id": "EX09",
+      "title": "Dijkstra sur Graphe Pathologique",
+      "params": "20k sommets × 14 src",
+      "checksum": "253502:196530:51a3f4498d3a3892",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "253502:196530:51a3f4498d3a3892",
+          "compute_ms": {
+            "median": 1470.672,
+            "min": 1365.428,
+            "max": 1520.259,
+            "mean": 1441.557,
+            "stdev": 71.419,
+            "samples": [
+              1365.428,
+              1520.259,
+              1485.14,
+              1470.672,
+              1366.284
+            ]
+          },
+          "wall_ms": {
+            "median": 1559.626,
+            "min": 1451.009,
+            "max": 1606.661
+          },
+          "max_rss_mb": 24.84
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "253502:196530:51a3f4498d3a3892",
+          "compute_ms": {
+            "median": 58.887,
+            "min": 56.95,
+            "max": 61.555,
+            "mean": 59.116,
+            "stdev": 1.924,
+            "samples": [
+              57.659,
+              56.95,
+              58.887,
+              61.555,
+              60.526
+            ]
+          },
+          "wall_ms": {
+            "median": 62.434,
+            "min": 60.429,
+            "max": 65.246
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "253502:196530:51a3f4498d3a3892",
+          "compute_ms": {
+            "median": 57.646,
+            "min": 56.382,
+            "max": 63.34,
+            "mean": 58.888,
+            "stdev": 2.734,
+            "samples": [
+              56.382,
+              59.538,
+              57.646,
+              57.535,
+              63.34
+            ]
+          },
+          "wall_ms": {
+            "median": 59.925,
+            "min": 58.661,
+            "max": 65.698
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex10_backtrack_dp": {
+      "id": "EX10",
+      "title": "Backtracking N-Reines & Levenshtein",
+      "params": "N=14 + DP 1200²",
+      "checksum": "11092:73712:365596:216:152",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "11092:73712:365596:216:152",
+          "compute_ms": {
+            "median": 7227.509,
+            "min": 7135.281,
+            "max": 7363.764,
+            "mean": 7250.276,
+            "stdev": 106.211,
+            "samples": [
+              7227.509,
+              7357.825,
+              7167.0,
+              7135.281,
+              7363.764
+            ]
+          },
+          "wall_ms": {
+            "median": 7256.978,
+            "min": 7164.64,
+            "max": 7393.088
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "11092:73712:365596:216:152",
+          "compute_ms": {
+            "median": 227.754,
+            "min": 225.85,
+            "max": 228.178,
+            "mean": 227.318,
+            "stdev": 0.917,
+            "samples": [
+              227.754,
+              225.85,
+              227.769,
+              227.041,
+              228.178
+            ]
+          },
+          "wall_ms": {
+            "median": 228.733,
+            "min": 226.825,
+            "max": 229.214
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "11092:73712:365596:216:152",
+          "compute_ms": {
+            "median": 226.167,
+            "min": 223.867,
+            "max": 228.197,
+            "mean": 226.061,
+            "stdev": 1.776,
+            "samples": [
+              226.167,
+              227.307,
+              223.867,
+              228.197,
+              224.767
+            ]
+          },
+          "wall_ms": {
+            "median": 226.744,
+            "min": 224.505,
+            "max": 228.776
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex11_ml_logreg": {
+      "id": "EX11",
+      "title": "ML — Régression Logistique (SGD L2)",
+      "params": "4k×32 × 120 ép.",
+      "checksum": "3937:103156:749926",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3937:103156:749926",
+          "compute_ms": {
+            "median": 1503.746,
+            "min": 1492.891,
+            "max": 1537.931,
+            "mean": 1507.318,
+            "stdev": 17.83,
+            "samples": [
+              1492.891,
+              1505.131,
+              1537.931,
+              1496.89,
+              1503.746
+            ]
+          },
+          "wall_ms": {
+            "median": 1599.615,
+            "min": 1587.794,
+            "max": 1633.495
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3937:103156:749926",
+          "compute_ms": {
+            "median": 28.367,
+            "min": 28.078,
+            "max": 29.148,
+            "mean": 28.536,
+            "stdev": 0.419,
+            "samples": [
+              28.367,
+              28.332,
+              28.078,
+              29.148,
+              28.756
+            ]
+          },
+          "wall_ms": {
+            "median": 30.008,
+            "min": 29.678,
+            "max": 30.92
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3937:103156:749926",
+          "compute_ms": {
+            "median": 24.829,
+            "min": 24.79,
+            "max": 24.953,
+            "mean": 24.856,
+            "stdev": 0.065,
+            "samples": [
+              24.79,
+              24.829,
+              24.82,
+              24.889,
+              24.953
+            ]
+          },
+          "wall_ms": {
+            "median": 26.038,
+            "min": 25.95,
+            "max": 26.345
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex12_ml_kmeans": {
+      "id": "EX12",
+      "title": "ML — Clustering K-Means++",
+      "params": "3200×32, K=16",
+      "checksum": "5:6867249:4f9fa78ee6a1af65",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "5:6867249:4f9fa78ee6a1af65",
+          "compute_ms": {
+            "median": 758.855,
+            "min": 749.285,
+            "max": 777.857,
+            "mean": 761.039,
+            "stdev": 10.543,
+            "samples": [
+              762.305,
+              758.855,
+              777.857,
+              749.285,
+              756.892
+            ]
+          },
+          "wall_ms": {
+            "median": 840.138,
+            "min": 829.419,
+            "max": 858.848
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "5:6867249:4f9fa78ee6a1af65",
+          "compute_ms": {
+            "median": 5.551,
+            "min": 5.459,
+            "max": 5.749,
+            "mean": 5.591,
+            "stdev": 0.139,
+            "samples": [
+              5.551,
+              5.468,
+              5.749,
+              5.459,
+              5.728
+            ]
+          },
+          "wall_ms": {
+            "median": 6.898,
+            "min": 6.776,
+            "max": 7.089
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "5:6867249:4f9fa78ee6a1af65",
+          "compute_ms": {
+            "median": 7.821,
+            "min": 7.699,
+            "max": 8.011,
+            "mean": 7.836,
+            "stdev": 0.112,
+            "samples": [
+              7.843,
+              7.806,
+              7.821,
+              7.699,
+              8.011
+            ]
+          },
+          "wall_ms": {
+            "median": 8.824,
+            "min": 8.734,
+            "max": 8.949
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex13_ml_gbdt": {
+      "id": "EX13",
+      "title": "ML — Gradient Boosted Trees (GBDT)",
+      "params": "2500×12, 40 arbres",
+      "checksum": "557:272047:52939",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "557:272047:52939",
+          "compute_ms": {
+            "median": 451.651,
+            "min": 447.553,
+            "max": 455.294,
+            "mean": 451.628,
+            "stdev": 2.831,
+            "samples": [
+              447.553,
+              455.294,
+              451.651,
+              450.837,
+              452.802
+            ]
+          },
+          "wall_ms": {
+            "median": 498.161,
+            "min": 495.277,
+            "max": 503.431
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "557:272047:52939",
+          "compute_ms": {
+            "median": 11.777,
+            "min": 11.545,
+            "max": 12.153,
+            "mean": 11.807,
+            "stdev": 0.237,
+            "samples": [
+              11.777,
+              12.153,
+              11.545,
+              11.651,
+              11.91
+            ]
+          },
+          "wall_ms": {
+            "median": 12.827,
+            "min": 12.623,
+            "max": 13.283
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "557:272047:52939",
+          "compute_ms": {
+            "median": 12.548,
+            "min": 11.961,
+            "max": 13.308,
+            "mean": 12.493,
+            "stdev": 0.562,
+            "samples": [
+              12.681,
+              11.966,
+              12.548,
+              11.961,
+              13.308
+            ]
+          },
+          "wall_ms": {
+            "median": 13.389,
+            "min": 12.668,
+            "max": 14.043
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex14_ml_mlp_adam": {
+      "id": "EX14",
+      "title": "ML — Réseau MLP + Backprop + Adam",
+      "params": "16→48→4 × 120 ép.",
+      "checksum": "510:14999:667:140692",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "510:14999:667:140692",
+          "compute_ms": {
+            "median": 8062.608,
+            "min": 7978.784,
+            "max": 8685.37,
+            "mean": 8184.143,
+            "stdev": 285.575,
+            "samples": [
+              8062.608,
+              8059.262,
+              7978.784,
+              8134.691,
+              8685.37
+            ]
+          },
+          "wall_ms": {
+            "median": 8097.148,
+            "min": 8015.513,
+            "max": 8720.794
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "510:14999:667:140692",
+          "compute_ms": {
+            "median": 34.69,
+            "min": 34.249,
+            "max": 35.824,
+            "mean": 34.84,
+            "stdev": 0.604,
+            "samples": [
+              34.69,
+              35.824,
+              34.506,
+              34.932,
+              34.249
+            ]
+          },
+          "wall_ms": {
+            "median": 35.785,
+            "min": 35.314,
+            "max": 36.922
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "510:14999:667:140692",
+          "compute_ms": {
+            "median": 28.624,
+            "min": 28.062,
+            "max": 30.157,
+            "mean": 28.937,
+            "stdev": 0.853,
+            "samples": [
+              30.157,
+              29.449,
+              28.062,
+              28.624,
+              28.394
+            ]
+          },
+          "wall_ms": {
+            "median": 29.271,
+            "min": 28.714,
+            "max": 30.811
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex15_ml_attention": {
+      "id": "EX15",
+      "title": "ML — Transformer Causal Self-Attention",
+      "params": "16×(T=96, d=64, 4H)",
+      "checksum": "1:983011:11235",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:983011:11235",
+          "compute_ms": {
+            "median": 2111.242,
+            "min": 2102.554,
+            "max": 2119.235,
+            "mean": 2111.301,
+            "stdev": 5.946,
+            "samples": [
+              2112.62,
+              2111.242,
+              2102.554,
+              2110.854,
+              2119.235
+            ]
+          },
+          "wall_ms": {
+            "median": 2193.945,
+            "min": 2186.786,
+            "max": 2200.147
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:983011:11235",
+          "compute_ms": {
+            "median": 11.987,
+            "min": 11.692,
+            "max": 12.657,
+            "mean": 12.052,
+            "stdev": 0.362,
+            "samples": [
+              11.987,
+              11.894,
+              12.03,
+              11.692,
+              12.657
+            ]
+          },
+          "wall_ms": {
+            "median": 13.574,
+            "min": 13.227,
+            "max": 14.249
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:983011:11235",
+          "compute_ms": {
+            "median": 9.44,
+            "min": 9.217,
+            "max": 10.2,
+            "mean": 9.599,
+            "stdev": 0.384,
+            "samples": [
+              9.402,
+              9.44,
+              10.2,
+              9.217,
+              9.737
+            ]
+          },
+          "wall_ms": {
+            "median": 10.533,
+            "min": 10.228,
+            "max": 11.249
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex16_ml_svm_rbf": {
+      "id": "EX16",
+      "title": "ML — SVM à Noyau RBF (SMO de Platt)",
+      "params": "N=320, D=8, RBF SMO",
+      "checksum": "304:306:28658",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "304:306:28658",
+          "compute_ms": {
+            "median": 203.403,
+            "min": 200.407,
+            "max": 207.247,
+            "mean": 203.361,
+            "stdev": 2.533,
+            "samples": [
+              203.703,
+              203.403,
+              200.407,
+              207.247,
+              202.048
+            ]
+          },
+          "wall_ms": {
+            "median": 237.11,
+            "min": 235.324,
+            "max": 240.539
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "304:306:28658",
+          "compute_ms": {
+            "median": 3.627,
+            "min": 3.497,
+            "max": 3.742,
+            "mean": 3.611,
+            "stdev": 0.093,
+            "samples": [
+              3.497,
+              3.742,
+              3.627,
+              3.637,
+              3.552
+            ]
+          },
+          "wall_ms": {
+            "median": 4.621,
+            "min": 4.424,
+            "max": 4.709
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "304:306:28658",
+          "compute_ms": {
+            "median": 2.937,
+            "min": 2.897,
+            "max": 2.992,
+            "mean": 2.944,
+            "stdev": 0.035,
+            "samples": [
+              2.958,
+              2.897,
+              2.937,
+              2.992,
+              2.934
+            ]
+          },
+          "wall_ms": {
+            "median": 3.547,
+            "min": 3.501,
+            "max": 3.642
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex17_ml_pca_svd": {
+      "id": "EX17",
+      "title": "ML — PCA / SVD Spectrale (Power + Déflation)",
+      "params": "2400×40 → K=8 comp.",
+      "checksum": "1:9998:596",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:9998:596",
+          "compute_ms": {
+            "median": 255.363,
+            "min": 253.449,
+            "max": 260.349,
+            "mean": 256.099,
+            "stdev": 2.565,
+            "samples": [
+              256.065,
+              255.27,
+              253.449,
+              255.363,
+              260.349
+            ]
+          },
+          "wall_ms": {
+            "median": 391.859,
+            "min": 387.714,
+            "max": 400.263
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:9998:596",
+          "compute_ms": {
+            "median": 1.742,
+            "min": 1.735,
+            "max": 1.875,
+            "mean": 1.777,
+            "stdev": 0.06,
+            "samples": [
+              1.794,
+              1.737,
+              1.735,
+              1.875,
+              1.742
+            ]
+          },
+          "wall_ms": {
+            "median": 3.402,
+            "min": 3.272,
+            "max": 3.537
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:9998:596",
+          "compute_ms": {
+            "median": 2.099,
+            "min": 2.047,
+            "max": 2.186,
+            "mean": 2.111,
+            "stdev": 0.058,
+            "samples": [
+              2.152,
+              2.186,
+              2.099,
+              2.069,
+              2.047
+            ]
+          },
+          "wall_ms": {
+            "median": 3.27,
+            "min": 3.166,
+            "max": 3.376
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex18_ml_kdtree_knn": {
+      "id": "EX18",
+      "title": "ML — KD-Tree Spatial + 5-NN Exact",
+      "params": "8192 réf. × 2000 req.",
+      "checksum": "2000:1351092:3247041",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "2000:1351092:3247041",
+          "compute_ms": {
+            "median": 1309.204,
+            "min": 1286.437,
+            "max": 1318.152,
+            "mean": 1304.87,
+            "stdev": 12.065,
+            "samples": [
+              1310.124,
+              1318.152,
+              1309.204,
+              1286.437,
+              1300.435
+            ]
+          },
+          "wall_ms": {
+            "median": 1384.452,
+            "min": 1366.187,
+            "max": 1394.509
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "2000:1351092:3247041",
+          "compute_ms": {
+            "median": 30.299,
+            "min": 29.843,
+            "max": 30.966,
+            "mean": 30.332,
+            "stdev": 0.406,
+            "samples": [
+              30.299,
+              30.966,
+              29.843,
+              30.199,
+              30.353
+            ]
+          },
+          "wall_ms": {
+            "median": 31.76,
+            "min": 31.369,
+            "max": 32.419
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "2000:1351092:3247041",
+          "compute_ms": {
+            "median": 29.059,
+            "min": 28.314,
+            "max": 30.066,
+            "mean": 28.987,
+            "stdev": 0.697,
+            "samples": [
+              28.425,
+              30.066,
+              29.059,
+              29.073,
+              28.314
+            ]
+          },
+          "wall_ms": {
+            "median": 30.091,
+            "min": 29.383,
+            "max": 31.105
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex19_ml_hmm_viterbi": {
+      "id": "EX19",
+      "title": "ML — Hidden Markov Model (Forward + Viterbi)",
+      "params": "180×T=100, S=20 états",
+      "checksum": "13686:421680:9a2e0810d91deae6",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "13686:421680:9a2e0810d91deae6",
+          "compute_ms": {
+            "median": 1077.966,
+            "min": 1032.546,
+            "max": 1169.976,
+            "mean": 1086.897,
+            "stdev": 58.277,
+            "samples": [
+              1035.446,
+              1118.55,
+              1032.546,
+              1077.966,
+              1169.976
+            ]
+          },
+          "wall_ms": {
+            "median": 1143.545,
+            "min": 1099.428,
+            "max": 1246.331
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "13686:421680:9a2e0810d91deae6",
+          "compute_ms": {
+            "median": 50.663,
+            "min": 50.185,
+            "max": 61.16,
+            "mean": 53.732,
+            "stdev": 4.811,
+            "samples": [
+              50.185,
+              56.072,
+              50.579,
+              61.16,
+              50.663
+            ]
+          },
+          "wall_ms": {
+            "median": 52.989,
+            "min": 52.434,
+            "max": 63.306
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "13686:421680:9a2e0810d91deae6",
+          "compute_ms": {
+            "median": 40.346,
+            "min": 39.781,
+            "max": 42.633,
+            "mean": 41.039,
+            "stdev": 1.425,
+            "samples": [
+              39.903,
+              42.633,
+              40.346,
+              42.531,
+              39.781
+            ]
+          },
+          "wall_ms": {
+            "median": 41.832,
+            "min": 41.189,
+            "max": 44.086
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex20_ml_cnn_int8": {
+      "id": "EX20",
+      "title": "ML — Vision CNN 2D + Dense Quantifié INT8",
+      "params": "96×28×28 + INT8→INT32",
+      "checksum": "1:94831d0ec16d0417:71753",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:94831d0ec16d0417:71753",
+          "compute_ms": {
+            "median": 3985.917,
+            "min": 3954.124,
+            "max": 4117.65,
+            "mean": 4010.968,
+            "stdev": 67.918,
+            "samples": [
+              3954.124,
+              4036.683,
+              4117.65,
+              3960.468,
+              3985.917
+            ]
+          },
+          "wall_ms": {
+            "median": 4071.768,
+            "min": 4043.802,
+            "max": 4210.297
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:94831d0ec16d0417:71753",
+          "compute_ms": {
+            "median": 23.053,
+            "min": 22.823,
+            "max": 24.154,
+            "mean": 23.255,
+            "stdev": 0.542,
+            "samples": [
+              22.896,
+              23.053,
+              22.823,
+              23.351,
+              24.154
+            ]
+          },
+          "wall_ms": {
+            "median": 24.791,
+            "min": 24.322,
+            "max": 25.701
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:94831d0ec16d0417:71753",
+          "compute_ms": {
+            "median": 41.709,
+            "min": 40.967,
+            "max": 43.897,
+            "mean": 42.246,
+            "stdev": 1.188,
+            "samples": [
+              43.028,
+              43.897,
+              41.709,
+              41.629,
+              40.967
+            ]
+          },
+          "wall_ms": {
+            "median": 42.781,
+            "min": 41.987,
+            "max": 44.978
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex21_am_multithread": {
+      "id": "EX21",
+      "title": "AM #1 — Multi-Thread, Atomiques & Contention Mutex",
+      "params": "8 threads · 4M CPU + 200k locks",
+      "checksum": "3140744:200000:1000000:1000000:1000000:1000000:1cbd0611fe951537",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3140744:200000:1000000:1000000:1000000:1000000:1cbd0611fe951537",
+          "compute_ms": {
+            "median": 4935.399,
+            "min": 4906.719,
+            "max": 4982.809,
+            "mean": 4940.694,
+            "stdev": 27.462,
+            "samples": [
+              4944.593,
+              4906.719,
+              4933.95,
+              4935.399,
+              4982.809
+            ]
+          },
+          "wall_ms": {
+            "median": 5060.982,
+            "min": 5023.313,
+            "max": 5116.077
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3140744:200000:1000000:1000000:1000000:1000000:1cbd0611fe951537",
+          "compute_ms": {
+            "median": 22.868,
+            "min": 20.031,
+            "max": 24.419,
+            "mean": 22.677,
+            "stdev": 1.662,
+            "samples": [
+              24.419,
+              22.868,
+              23.634,
+              20.031,
+              22.433
+            ]
+          },
+          "wall_ms": {
+            "median": 23.763,
+            "min": 21.018,
+            "max": 25.328
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3140744:200000:1000000:1000000:1000000:1000000:1cbd0611fe951537",
+          "compute_ms": {
+            "median": 11.817,
+            "min": 11.0,
+            "max": 13.83,
+            "mean": 12.085,
+            "stdev": 1.07,
+            "samples": [
+              12.209,
+              13.83,
+              11.567,
+              11.817,
+              11.0
+            ]
+          },
+          "wall_ms": {
+            "median": 12.336,
+            "min": 11.512,
+            "max": 14.416
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex22_am_async_pin": {
+      "id": "EX22",
+      "title": "AM #2 — Async, Coroutines & Pinning",
+      "params": "20 000 coroutines · 17 tours + cancel",
+      "checksum": "13000:7000:3cc05158757f1b78:943711bb21ca90a0",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "13000:7000:3cc05158757f1b78:943711bb21ca90a0",
+          "compute_ms": {
+            "median": 410.922,
+            "min": 395.948,
+            "max": 430.431,
+            "mean": 411.537,
+            "stdev": 12.704,
+            "samples": [
+              430.431,
+              414.755,
+              395.948,
+              410.922,
+              405.631
+            ]
+          },
+          "wall_ms": {
+            "median": 566.228,
+            "min": 562.448,
+            "max": 609.653
+          },
+          "max_rss_mb": 45.98
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "13000:7000:3cc05158757f1b78:943711bb21ca90a0",
+          "compute_ms": {
+            "median": 2.386,
+            "min": 2.37,
+            "max": 2.551,
+            "mean": 2.42,
+            "stdev": 0.076,
+            "samples": [
+              2.386,
+              2.375,
+              2.37,
+              2.551,
+              2.417
+            ]
+          },
+          "wall_ms": {
+            "median": 3.312,
+            "min": 3.244,
+            "max": 3.517
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "13000:7000:3cc05158757f1b78:943711bb21ca90a0",
+          "compute_ms": {
+            "median": 3.005,
+            "min": 2.741,
+            "max": 3.245,
+            "mean": 2.964,
+            "stdev": 0.21,
+            "samples": [
+              3.245,
+              2.771,
+              2.741,
+              3.005,
+              3.059
+            ]
+          },
+          "wall_ms": {
+            "median": 3.613,
+            "min": 3.377,
+            "max": 3.883
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex23_am_simd_contracts": {
+      "id": "EX23",
+      "title": "AM #3 — Rattle Pur : Contrats AnTT & SIMD Explicite",
+      "params": "2048×32×16 · Simd<f64,4> + exp_faithful",
+      "checksum": "222870:1154161",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "222870:1154161",
+          "compute_ms": {
+            "median": 1083.773,
+            "min": 1074.415,
+            "max": 1110.224,
+            "mean": 1086.908,
+            "stdev": 14.839,
+            "samples": [
+              1074.415,
+              1110.224,
+              1074.649,
+              1091.48,
+              1083.773
+            ]
+          },
+          "wall_ms": {
+            "median": 1112.184,
+            "min": 1103.444,
+            "max": 1139.78
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "222870:1154161",
+          "compute_ms": {
+            "median": 8.429,
+            "min": 8.365,
+            "max": 8.817,
+            "mean": 8.505,
+            "stdev": 0.18,
+            "samples": [
+              8.425,
+              8.365,
+              8.817,
+              8.429,
+              8.488
+            ]
+          },
+          "wall_ms": {
+            "median": 9.431,
+            "min": 9.39,
+            "max": 9.902
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "222870:1154161",
+          "compute_ms": {
+            "median": 3.425,
+            "min": 3.403,
+            "max": 3.793,
+            "mean": 3.529,
+            "stdev": 0.169,
+            "samples": [
+              3.603,
+              3.419,
+              3.403,
+              3.793,
+              3.425
+            ]
+          },
+          "wall_ms": {
+            "median": 3.951,
+            "min": 3.896,
+            "max": 4.28
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex24_am_io_compression": {
+      "id": "EX24",
+      "title": "AM #4 — OS I/O Disque sans glibc & Compression LZ77",
+      "params": "150k CSV + 1 MiB LZ77 disque",
+      "checksum": "150000:217718220136:274848:dec3bb148a682605:dec3bb148a682605",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "150000:217718220136:274848:dec3bb148a682605:dec3bb148a682605",
+          "compute_ms": {
+            "median": 601.498,
+            "min": 582.505,
+            "max": 650.767,
+            "mean": 611.688,
+            "stdev": 31.248,
+            "samples": [
+              650.767,
+              638.508,
+              582.505,
+              585.161,
+              601.498
+            ]
+          },
+          "wall_ms": {
+            "median": 695.121,
+            "min": 672.521,
+            "max": 744.362
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "150000:217718220136:274848:dec3bb148a682605:dec3bb148a682605",
+          "compute_ms": {
+            "median": 17.595,
+            "min": 17.492,
+            "max": 18.303,
+            "mean": 17.821,
+            "stdev": 0.367,
+            "samples": [
+              17.589,
+              18.128,
+              17.595,
+              17.492,
+              18.303
+            ]
+          },
+          "wall_ms": {
+            "median": 18.629,
+            "min": 18.417,
+            "max": 19.251
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "150000:217718220136:274848:dec3bb148a682605:dec3bb148a682605",
+          "compute_ms": {
+            "median": 17.868,
+            "min": 16.891,
+            "max": 18.48,
+            "mean": 17.807,
+            "stdev": 0.621,
+            "samples": [
+              18.48,
+              17.558,
+              17.868,
+              16.891,
+              18.238
+            ]
+          },
+          "wall_ms": {
+            "median": 18.561,
+            "min": 17.556,
+            "max": 19.274
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex25_am_memory_p99": {
+      "id": "EX25",
+      "title": "AM #5 — Empreinte RAM (Max RSS), Fragmentation & P99",
+      "params": "12k objets · 1 500 ticks + purges",
+      "checksum": "12403456:497cb715e7c32b0c",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "12403456:497cb715e7c32b0c",
+          "compute_ms": {
+            "median": 177.466,
+            "min": 166.173,
+            "max": 184.234,
+            "mean": 176.112,
+            "stdev": 7.034,
+            "samples": [
+              166.173,
+              180.294,
+              177.466,
+              184.234,
+              172.391
+            ]
+          },
+          "wall_ms": {
+            "median": 211.921,
+            "min": 196.974,
+            "max": 218.033
+          },
+          "max_rss_mb": 23.69,
+          "extra_median": {
+            "p50_us": 74.5,
+            "p95_us": 121.4,
+            "p99_us": 202.5,
+            "max_us": 3645.1
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "12403456:497cb715e7c32b0c",
+          "compute_ms": {
+            "median": 17.548,
+            "min": 17.2,
+            "max": 18.838,
+            "mean": 17.76,
+            "stdev": 0.637,
+            "samples": [
+              17.548,
+              17.778,
+              18.838,
+              17.438,
+              17.2
+            ]
+          },
+          "wall_ms": {
+            "median": 19.166,
+            "min": 18.704,
+            "max": 20.355
+          },
+          "max_rss_mb": 20.89,
+          "extra_median": {
+            "p50_us": 5.9,
+            "p95_us": 9.5,
+            "p99_us": 28.0,
+            "max_us": 453.7
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "12403456:497cb715e7c32b0c",
+          "compute_ms": {
+            "median": 11.657,
+            "min": 10.76,
+            "max": 13.677,
+            "mean": 12.194,
+            "stdev": 1.297,
+            "samples": [
+              13.454,
+              11.422,
+              13.677,
+              10.76,
+              11.657
+            ]
+          },
+          "wall_ms": {
+            "median": 12.64,
+            "min": 11.574,
+            "max": 14.696
+          },
+          "max_rss_mb": 20.89,
+          "extra_median": {
+            "p50_us": 3.7,
+            "p95_us": 6.0,
+            "p99_us": 24.7,
+            "max_us": 325.3
+          }
+        }
+      }
+    },
+    "ex26_am_polymorphism_dyn": {
+      "id": "EX26",
+      "title": "AM #6 — Polymorphisme dyn Trait & Génériques Swift-Style",
+      "params": "1,23M Box<dyn> + 600k génériques",
+      "checksum": "82965bfb0e216e82:6640cbf02579ad66",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "82965bfb0e216e82:6640cbf02579ad66",
+          "compute_ms": {
+            "median": 643.41,
+            "min": 636.266,
+            "max": 733.166,
+            "mean": 673.206,
+            "stdev": 45.749,
+            "samples": [
+              733.166,
+              636.266,
+              641.228,
+              643.41,
+              711.959
+            ]
+          },
+          "wall_ms": {
+            "median": 677.469,
+            "min": 671.751,
+            "max": 768.409
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "82965bfb0e216e82:6640cbf02579ad66",
+          "compute_ms": {
+            "median": 10.222,
+            "min": 10.139,
+            "max": 10.678,
+            "mean": 10.331,
+            "stdev": 0.216,
+            "samples": [
+              10.399,
+              10.222,
+              10.139,
+              10.678,
+              10.218
+            ]
+          },
+          "wall_ms": {
+            "median": 11.195,
+            "min": 11.057,
+            "max": 11.62
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "82965bfb0e216e82:6640cbf02579ad66",
+          "compute_ms": {
+            "median": 13.606,
+            "min": 13.134,
+            "max": 13.982,
+            "mean": 13.605,
+            "stdev": 0.308,
+            "samples": [
+              13.575,
+              13.982,
+              13.606,
+              13.726,
+              13.134
+            ]
+          },
+          "wall_ms": {
+            "median": 14.28,
+            "min": 13.692,
+            "max": 14.605
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex27_am_error_parser": {
+      "id": "EX27",
+      "title": "AM #7 — Gestion d'Erreurs Result/? & Parseur Adversarial",
+      "params": "150k paquets TLV/UTF-8 (50% fuzz)",
+      "checksum": "75000:12500:12500:12500:12500:12500:12500:000000000072d9f0",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "75000:12500:12500:12500:12500:12500:12500:000000000072d9f0",
+          "compute_ms": {
+            "median": 636.675,
+            "min": 629.369,
+            "max": 659.076,
+            "mean": 640.113,
+            "stdev": 12.125,
+            "samples": [
+              659.076,
+              644.42,
+              636.675,
+              631.023,
+              629.369
+            ]
+          },
+          "wall_ms": {
+            "median": 1119.656,
+            "min": 1101.108,
+            "max": 1174.012
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "75000:12500:12500:12500:12500:12500:12500:000000000072d9f0",
+          "compute_ms": {
+            "median": 6.7,
+            "min": 6.575,
+            "max": 6.922,
+            "mean": 6.736,
+            "stdev": 0.142,
+            "samples": [
+              6.922,
+              6.644,
+              6.837,
+              6.575,
+              6.7
+            ]
+          },
+          "wall_ms": {
+            "median": 21.561,
+            "min": 21.227,
+            "max": 21.953
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "75000:12500:12500:12500:12500:12500:12500:000000000072d9f0",
+          "compute_ms": {
+            "median": 6.269,
+            "min": 6.059,
+            "max": 6.359,
+            "mean": 6.211,
+            "stdev": 0.133,
+            "samples": [
+              6.269,
+              6.359,
+              6.059,
+              6.082,
+              6.284
+            ]
+          },
+          "wall_ms": {
+            "median": 15.645,
+            "min": 14.97,
+            "max": 16.149
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    },
+    "ex28_am_ml_sparse_mcmc_int4": {
+      "id": "EX28",
+      "title": "AM #8 — ML Niches : GNN Creux CSR, MCMC & INT4 Q4_0",
+      "params": "GNN 2k + MCMC 48k + INT4 2M MAC",
+      "checksum": "27522:28968:633:1158",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "27522:28968:633:1158",
+          "compute_ms": {
+            "median": 532.861,
+            "min": 528.582,
+            "max": 544.815,
+            "mean": 533.622,
+            "stdev": 6.591,
+            "samples": [
+              528.582,
+              544.815,
+              532.861,
+              528.927,
+              532.927
+            ]
+          },
+          "wall_ms": {
+            "median": 564.879,
+            "min": 558.551,
+            "max": 575.576
+          },
+          "max_rss_mb": 20.89
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "27522:28968:633:1158",
+          "compute_ms": {
+            "median": 6.818,
+            "min": 6.593,
+            "max": 6.913,
+            "mean": 6.781,
+            "stdev": 0.145,
+            "samples": [
+              6.913,
+              6.912,
+              6.593,
+              6.818,
+              6.668
+            ]
+          },
+          "wall_ms": {
+            "median": 7.851,
+            "min": 7.536,
+            "max": 8.002
+          },
+          "max_rss_mb": 20.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "27522:28968:633:1158",
+          "compute_ms": {
+            "median": 5.187,
+            "min": 5.113,
+            "max": 5.523,
+            "mean": 5.247,
+            "stdev": 0.162,
+            "samples": [
+              5.113,
+              5.248,
+              5.187,
+              5.162,
+              5.523
+            ]
+          },
+          "wall_ms": {
+            "median": 5.789,
+            "min": 5.644,
+            "max": 6.11
+          },
+          "max_rss_mb": 20.89
+        }
+      }
+    }
+  }
+}

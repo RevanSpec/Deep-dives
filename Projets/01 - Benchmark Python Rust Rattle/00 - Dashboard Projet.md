@@ -7,7 +7,7 @@ priorite: haute
 categorie: benchmark
 avancement: 100
 date_creation: 2026-12-22
-date_maj: 2026-12-25
+date_maj: 2026-12-27
 resume: Comparaison exhaustive sur 28 exercices (Fondamentaux + Cas limites + 10 algos ML + 8 Angles Morts : Multi-thread, Async, Rattle Pur SIMD/AnTT, OS I/O, RAM/P99, dyn/Génériques, Erreurs/Fuzzing, GNN/MCMC/INT4) sous Linux x86-64 entre Python 3.14, Rust 1.100 (-O3 LTO) et Rattle (proved-o3).
 tags:
   - cat/dashboard
@@ -114,7 +114,9 @@ xychart-beta
 
 ## 📑 Fiches synthèses par exercice (28 exercices — 5 séries) & Analyses
 
-> [!important] Rapports d'analyse transversaux du projet
+> [!important] Fiches de Synthèse par Machine (`LAB-01` & `LAB-01+`) & Rapports transversaux
+> - 🖥️ **Machine 1 (`i5-10600KF + RTX 3070 + 32 Go DDR4`, WSL2)** : [[Synthese - LAB-01 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthèse LAB-01 (i5 + RTX 3070)]] · [[Synthese - LAB-01+ - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthèse LAB-01+ 4 col. (i5 + RTX 3070)]]
+> - 💻 **Machine 2 (`i7-13700H + RTX A1000 + 32 Go DDR5`, Fedora 44)** : [[Synthese - LAB-01 - i7-13700H + RTX A1000 + 32 Go DDR5|Synthèse LAB-01 (i7 + RTX A1000)]] · [[Synthese - LAB-01+ - i7-13700H + RTX A1000 + 32 Go DDR5|Synthèse LAB-01+ (i7 + RTX A1000)]]
 > - 🏁 **[[05 - Synthese Globale LAB-01|05 - Synthèse Globale LAB-01 (Bilan complet : 28 exercices, 504 runs, RAM/P99 & Recommandations)]]**
 > - 🚀 **[[06 - Analyse Python+ (NumPy SciPy Numba) - Campagne i7-13700H|06 - Analyse Python+ (NumPy / SciPy / Numba) — Campagne i7-13700H (28/28 scripts, 504 runs : Python+ 18–10 Rust en calcul pur, coût démarrage & RAM)]]**
 > - 🧠 **[[03 - Analyse Rattle pour le Machine Learning|03 - Analyse Rattle pour le Machine Learning (Forces mesurées & Vraies limitations)]]**

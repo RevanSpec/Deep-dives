@@ -7,7 +7,7 @@ priorite: haute
 categorie: gpu
 avancement: 100
 date_creation: 2026-12-24
-date_maj: 2026-12-24
+date_maj: 2026-12-27
 resume: Comparaison exhaustive du calcul accéléré GPU sur NVIDIA RTX A1000 6GB (Ampere sm_86) + Intel UHD (portabilité Vulkan) entre Python (PyTorch, Triton), Rust (CUDA natif cudarc/cuBLAS, wgpu Vulkan/WGSL) et baseline CPU Rust sur 16 exercices en 4 séries (Roofline, Physique/Irrégulier, DL/LLM/INT4, Angles Morts GPU). Rattle disqualifié d'office (pas de cible GPU).
 tags:
   - cat/dashboard
@@ -107,7 +107,9 @@ xychart-beta
 
 ## 📑 Feuille de route & Fiches par exercice (4 séries · 16 exercices cibles)
 
-> [!important] Documents d'analyse & méthodologie
+> [!important] Fiches de Synthèse par Machine (`LAB-02`) & Méthodologie
+> - 🖥️ **Machine 1 (`i5-10600KF + RTX 3070 + 32 Go DDR4`)** : [[Synthese - LAB-02 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthèse LAB-02 — i5-10600KF + RTX 3070 (`16/16` ✅ · `418 GB/s` · `CUDA 7 / wgpu 5 / Triton 2 / PyTorch 2`)]]
+> - 💻 **Machine 2 (`i7-13700H + RTX A1000 + 32 Go DDR5`)** : [[Synthese - LAB-02 - i7-13700H + RTX A1000 + 32 Go DDR5|Synthèse LAB-02 — i7-13700H + RTX A1000 (`16/16` ✅ · Dual-GPU UHD · `CUDA 8 / Triton 5 / wgpu 2 / PyTorch 1`)]]
 > - 🏆 **[[03 - Synthese Globale LAB-02|03 - Synthèse Globale LAB-02 (16 Exercices, 5 Piles, 560 Runs & Matrice de Décision GPU)]]**
 > - 🗺️ **[[02 - Cartographie & Protocole LAB-02|02 - Cartographie des 16 Domaines GPU, 8 Cas Limites & Protocole de Mesure]]**
 

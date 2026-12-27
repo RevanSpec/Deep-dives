@@ -2,7 +2,7 @@
 type: dashboard-lab
 titre: Dashboard Général — Deep-dives (Lab)
 date_creation: 2026-12-22
-date_maj: 2026-12-26
+date_maj: 2026-12-27
 tags:
   - cat/dashboard
   - lab
@@ -17,6 +17,17 @@ tags:
 
 > [!summary] 🌐 Synthèse Transversale du Lab (`LAB-01`, `LAB-01+`, `LAB-02` & `LAB-03` — 100 % Terminés)
 > Consultez [[01 - Synthese Globale - LAB-01, LAB-01+ & LAB-02|01 - Synthèse Globale — LAB-01, LAB-01+, LAB-02 & LAB-03 (CPU · OS · GPU · Moteurs)]] : consolidation complète des **`2 250+` exécutions**, **`60` exercices uniques** (`28` CPU + `16` GPU + `16` Systèmes/Moteurs), **`8` familles de piles**, **`100 %` validés**, avec le **graphe de répartition des points forts et faibles par langage** (`Assets/profil_forces_faiblesses_langages.png`), les 7 lois transversales et la matrice de décision unifiée.
+
+---
+
+## 🖥️ Fiches de Synthèse par Machine (`4` Labs × `2` Machines)
+
+| Lab | 🖥️ `i5-10600KF + RTX 3070 + 32 Go DDR4` *(WSL2 + Win Vulkan)* | 💻 `i7-13700H + RTX A1000 + 32 Go DDR5` *(Fedora 44 natif)* |
+|---|---|---|
+| **LAB-01** (`28` exos CPU & Preuve) | 🟢 [[Projets/01 - Benchmark Python Rust Rattle/Synthese - LAB-01 - i5-10600KF + RTX 3070 + 32 Go DDR4\|Fiche i5 + RTX 3070]] (`Rattle 16–12 Rust`, `2,45 Mo`) | 🟡 [[Projets/01 - Benchmark Python Rust Rattle/Synthese - LAB-01 - i7-13700H + RTX A1000 + 32 Go DDR5\|Fiche i7 + RTX A1000]] (`Py/Rust 28/28`, Rattle en attente) |
+| **LAB-01+** (`28` exos `Python+`) | 🟢 [[Projets/01 - Benchmark Python Rust Rattle/Synthese - LAB-01+ - i5-10600KF + RTX 3070 + 32 Go DDR4\|Fiche i5 + RTX 3070]] (`4` col. : `Rattle 12 · Py+ 10 · Rust 6`) | 🟢 [[Projets/01 - Benchmark Python Rust Rattle/Synthese - LAB-01+ - i7-13700H + RTX A1000 + 32 Go DDR5\|Fiche i7 + RTX A1000]] (`3` col. : `Py+ 18–10 Rust`, `9–2` ML) |
+| **LAB-02** (`16` exos GPU) | 🟢 [[Projets/02 - Benchmark GPU Python Rust/Synthese - LAB-02 - i5-10600KF + RTX 3070 + 32 Go DDR4\|Fiche i5 + RTX 3070]] (`16/16` ✅ · `418 GB/s` · `CUDA 7 / wgpu 5 / Tr 2 / PT 2`) | 🟢 [[Projets/02 - Benchmark GPU Python Rust/Synthese - LAB-02 - i7-13700H + RTX A1000 + 32 Go DDR5\|Fiche i7 + RTX A1000]] (`16/16` ✅ · Dual-GPU UHD · `CUDA 8 / Tr 5 / wgpu 2 / PT 1`) |
+| **LAB-03** (`16` exos Systèmes & Moteurs) | 🟢 [[Projets/03 - Benchmark Systemes Moteurs & Architectures Completes/Synthese - LAB-03 - i5-10600KF + RTX 3070 + 32 Go DDR4\|Fiche i5 + RTX 3070]] (`16/16` ✅ · `104` configs · `Rust 13/16`) | ⏳ [[Projets/03 - Benchmark Systemes Moteurs & Architectures Completes/Synthese - LAB-03 - i7-13700H + RTX A1000 + 32 Go DDR5\|Fiche i7 + RTX A1000]] *(à exécuter sur portable)* |
 
 ---
 
@@ -119,3 +130,4 @@ Les couleurs ci-dessous sont configurées dans `.obsidian/graph.json` et appliqu
 | 2026-12-26 | **LAB-03** | Implémentation & campagne complète **Piste C — Inférence LLM Complète Bout-en-Bout (`EX09`→`EX12`)** sur `RTX 3070` WSL2 (`28` configurations de piles, `4/4` validations bit-à-bit) : `EX09` Rust `cuGraph` **`495,5 tok/s`** (`8,84×` vs eager) · `EX10` Rust `PagedAttention` **`2 089 tok/s`** (`P99 5,92 ms`, `99,24 %` VRAM utile, ordonnanceur `1,30 µs` vs `53,4 µs` Python) · `EX11` (`~352M` params) Rust `Q4_0 + cuGraph` **`748 tok/s`** (`233 Mo` VRAM, `-66 %`) et **`Speculative K=4` `1 174 tok/s`** (`1 940 tok/s` à `α=0,9`, `9,30 tok/J`) · `EX12` Pipeline BPE `32k` + Sampling GPU Rust **`290,3 tok/s E2E`** (`3,4 %` hors-GPU vs `41,3 %` en PyTorch CPU sampling) — `LAB-03` à `75 %` |
 | 2026-12-26 | **LAB-03** | Implémentation & campagne complète **Piste D — Rendu 3D & Simulation Physique (`EX13`→`EX16`)** sur `RTX 3070` CUDA + Windows Vulkan `wgpu` (`23` configurations de piles, `4/4` validés) : `EX13` Rust CUDA **`523,7 MRays/s`** (`PSNR 82,7 dB`, `wgpu 345,6 MRays/s`, `PyTorch 0,38`) · `EX14` **`Rust/wgpu` GPU-Driven `2 820 FPS`** (`CPU 49 µs`, `30,4×` vs draw calls CPU, `5/5` bit-exact) · `EX15` Rust CUDA `cuGraph` **`P50 0,398 / P99 0,428 ms/step`** (`Rust CPU` bat `Triton` en `P99`) · `EX16` **`Rust/wgpu` SPH 262k + Tissu `250,3 MPart·steps/s`** (`1,047 ms`, preuve Z-order `4,11×`) — **clôture `LAB-03` à `100 %`** + rédaction [[Projets/03 - Benchmark Systemes Moteurs & Architectures Completes/03 - Synthese Globale LAB-03\|03 - Synthèse Globale LAB-03]] |
 | 2026-12-26 | **Lab** | Mise à jour complète de la [[01 - Synthese Globale - LAB-01, LAB-01+ & LAB-02\|Synthèse Globale du Lab (`LAB-01` → `LAB-03`, 60 exercices)]] + génération du graphe haute résolution de répartition des forces & faiblesses par langage (`Assets/profil_forces_faiblesses_langages.png`) |
+| 2026-12-27 | **LAB-02 & Lab** | Exécution complète de **LAB-02** (`16/16` exos, `480` runs, `80/80` validés) sur **`i5-10600KF + RTX 3070 + 32 Go DDR4`** (`418 GB/s` `wgpu`, `385 GB/s` `Q4_0`, `11,2 TFLOP/s` FP32, `GM 35,7×` CUDA, taxe WDDM WSL2 prouvée `8,4×` sur `EX13` et PCIe Gen3 vs Gen4 `10,6` vs `20,4 GB/s` sur `EX14`) + création des **`8` fiches de synthèse dédiées par machine** (`4 labs × 2 machines`) et standardisation des JSON par machine (`results_i5_10600kf_rtx_3070.json` / `results_i7_13700h_rtx_a1000.json`) |

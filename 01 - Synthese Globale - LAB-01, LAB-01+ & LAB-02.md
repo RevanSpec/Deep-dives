@@ -2,7 +2,7 @@
 type: analyse
 titre: Synthèse Globale Transversale — LAB-01, LAB-01+, LAB-02 & LAB-03 (CPU · OS · GPU · Moteurs)
 date_creation: 2026-12-24
-date_maj: 2026-12-26
+date_maj: 2026-12-27
 tags:
   - cat/analyse
   - lab
@@ -40,10 +40,17 @@ tags:
 
 ## 1. Panorama consolidé des quatre campagnes (`100 %` terminées)
 
-> [!warning] Rigueur méthodologique — Séparation stricte des environnements matériels
-> Les chiffres absolus ne sont jamais mélangés d'une machine à l'autre ; dans chaque campagne, **Rust `-O3`** (et/ou **Rust CUDA**) sert de point d'ancrage commun re-mesuré localement :
-> - **`LAB-01` & `LAB-01+` (4 colonnes) & `LAB-03`** : `Intel Core i5-10600KF @ 4.10GHz` (`6C/12T`, WSL2 `Ubuntu-26.04`) + **`NVIDIA GeForce RTX 3070` (`8 GiB`, `sm_86`)** + Windows 11 Vulkan natif (`wgpu 31.0.1`).
-> - **`LAB-01+` (campagne mobile) & `LAB-02`** : `Intel Core i7-13700H` (`14C/20T`, Fedora 44 natif) + **`NVIDIA RTX A1000 6GB`** (`sm_86`) + **`Intel UHD (RPL-P)`**.
+> [!warning] Rigueur méthodologique — Séparation stricte des deux machines (1 fiche dédiée par lab et par machine)
+> Les chiffres absolus ne sont jamais mélangés d'une machine à l'autre ; chaque projet dispose désormais de **deux fiches de synthèse machine** et de fichiers JSON séparés :
+> - **Machine 1 — `i5-10600KF + RTX 3070 + 32 Go DDR4`** (`6C/12T @ 4,10 GHz`, PCIe Gen3, `RTX 3070 8 Go`, WSL2 `Ubuntu-26.04` + Windows 11 Vulkan `wgpu`) : **4 / 4 labs exécutés et validés (`LAB-01`, `LAB-01+` 4 col., `LAB-02`, `LAB-03`)**.
+> - **Machine 2 — `i7-13700H + RTX A1000 + 32 Go DDR5`** (`14C/20T`, PCIe Gen4, `RTX A1000 6 Go` + `Intel UHD`, Fedora 44 Linux natif) : **`LAB-01` (`Py/Rs`), `LAB-01+` (`3` col.) et `LAB-02` (`16/16` Dual-GPU)** exécutés ; `LAB-03` prêt à exécuter.
+
+| Lab | 🖥️ Fiche `i5-10600KF + RTX 3070 + 32 Go DDR4` | 💻 Fiche `i7-13700H + RTX A1000 + 32 Go DDR5` |
+|---|---|---|
+| **LAB-01** | 🟢 [[Projets/01 - Benchmark Python Rust Rattle/Synthese - LAB-01 - i5-10600KF + RTX 3070 + 32 Go DDR4\|Synthese - LAB-01 (i5 + RTX 3070)]] (`Rattle 16–12 Rust`) | 🟡 [[Projets/01 - Benchmark Python Rust Rattle/Synthese - LAB-01 - i7-13700H + RTX A1000 + 32 Go DDR5\|Synthese - LAB-01 (i7 + RTX A1000)]] (`Rust 28–0 Py`, Rattle en attente) |
+| **LAB-01+** | 🟢 [[Projets/01 - Benchmark Python Rust Rattle/Synthese - LAB-01+ - i5-10600KF + RTX 3070 + 32 Go DDR4\|Synthese - LAB-01+ (i5 + RTX 3070)]] (`4` col. : `Rt 12 / Py+ 10 / Rs 6`) | 🟢 [[Projets/01 - Benchmark Python Rust Rattle/Synthese - LAB-01+ - i7-13700H + RTX A1000 + 32 Go DDR5\|Synthese - LAB-01+ (i7 + RTX A1000)]] (`3` col. : `Py+ 18–10 Rs`) |
+| **LAB-02** | 🟢 [[Projets/02 - Benchmark GPU Python Rust/Synthese - LAB-02 - i5-10600KF + RTX 3070 + 32 Go DDR4\|Synthese - LAB-02 (i5 + RTX 3070)]] (`CUDA 7 / wgpu 5 / Tr 2 / PT 2`, `418 GB/s`) | 🟢 [[Projets/02 - Benchmark GPU Python Rust/Synthese - LAB-02 - i7-13700H + RTX A1000 + 32 Go DDR5\|Synthese - LAB-02 (i7 + RTX A1000)]] (`CUDA 8 / Tr 5 / wgpu 2 / PT 1`, Dual-GPU) |
+| **LAB-03** | 🟢 [[Projets/03 - Benchmark Systemes Moteurs & Architectures Completes/Synthese - LAB-03 - i5-10600KF + RTX 3070 + 32 Go DDR4\|Synthese - LAB-03 (i5 + RTX 3070)]] (`Rust 13 / Tr 1 / PT 1 / Rt 1`) | ⏳ [[Projets/03 - Benchmark Systemes Moteurs & Architectures Completes/Synthese - LAB-03 - i7-13700H + RTX A1000 + 32 Go DDR5\|Synthese - LAB-03 (i7 + RTX A1000)]] *(en attente)* |
 
 | Critère | **LAB-01** *(CPU & Preuve)* | **LAB-01+** *(4 col. `Python+`)* | **LAB-02** *(GPU Kernels)* | **LAB-03** *(Systèmes & Moteurs)* | **TOTAL LAB** |
 |---|---|---|---|---|---|

@@ -1,0 +1,3239 @@
+{
+  "metadata": {
+    "date": "2026-12-25",
+    "timestamp": "2026-12-25 23:02:44",
+    "environment": "Linux 6.18.33.2-microsoft-standard-WSL2 (x86_64)",
+    "cpu": "Intel(R) Core(TM) i5-10600KF CPU @ 4.10GHz",
+    "runs": 5,
+    "warmup": 1,
+    "rattle_mode": "proved-o3",
+    "versions": {
+      "python": "3.14.4",
+      "rust": "1.100.1 (20ddd0171 2026-11-25)",
+      "rattle": "bootstrapped (proved-o3)",
+      "python_plus": "NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1"
+    },
+    "build_times_s": {
+      "rust": 0.246,
+      "rattle": 16.999
+    }
+  },
+  "exercises": {
+    "ex01_sieve": {
+      "id": "EX01",
+      "title": "Crible d'Ératosthène",
+      "params": "N = 5 000 000",
+      "checksum": "348513:838596693108",
+      "checksum_valid": true,
+      "winner": "Python+",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "348513:838596693108",
+          "compute_ms": {
+            "median": 502.041,
+            "min": 499.46,
+            "max": 518.187,
+            "mean": 505.381,
+            "stdev": 7.763,
+            "samples": [
+              499.46,
+              500.104,
+              518.187,
+              502.041,
+              507.113
+            ]
+          },
+          "wall_ms": {
+            "median": 532.752,
+            "min": 528.809,
+            "max": 547.707
+          },
+          "max_rss_mb": 14.48
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "348513:838596693108",
+          "compute_ms": {
+            "median": 14.262,
+            "min": 13.473,
+            "max": 16.706,
+            "mean": 14.702,
+            "stdev": 1.313,
+            "samples": [
+              13.785,
+              14.262,
+              13.473,
+              16.706,
+              15.286
+            ]
+          },
+          "wall_ms": {
+            "median": 796.242,
+            "min": 730.54,
+            "max": 832.585
+          },
+          "max_rss_mb": 158.47
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "348513:838596693108",
+          "compute_ms": {
+            "median": 16.029,
+            "min": 15.176,
+            "max": 17.713,
+            "mean": 16.217,
+            "stdev": 0.951,
+            "samples": [
+              15.749,
+              17.713,
+              16.421,
+              16.029,
+              15.176
+            ]
+          },
+          "wall_ms": {
+            "median": 17.845,
+            "min": 16.8,
+            "max": 19.313
+          },
+          "max_rss_mb": 6.9
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "348513:838596693108",
+          "compute_ms": {
+            "median": 18.865,
+            "min": 17.891,
+            "max": 21.065,
+            "mean": 19.061,
+            "stdev": 1.208,
+            "samples": [
+              18.421,
+              17.891,
+              18.865,
+              19.062,
+              21.065
+            ]
+          },
+          "wall_ms": {
+            "median": 20.754,
+            "min": 19.539,
+            "max": 22.648
+          },
+          "max_rss_mb": 4.88
+        }
+      }
+    },
+    "ex02_matmul": {
+      "id": "EX02",
+      "title": "Multiplication de Matrices (f64)",
+      "params": "256 × 256 f64",
+      "checksum": "14173191297",
+      "checksum_valid": true,
+      "winner": "Python+",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "14173191297",
+          "compute_ms": {
+            "median": 971.89,
+            "min": 959.486,
+            "max": 992.905,
+            "mean": 974.373,
+            "stdev": 13.031,
+            "samples": [
+              966.466,
+              992.905,
+              971.89,
+              959.486,
+              981.12
+            ]
+          },
+          "wall_ms": {
+            "median": 1019.429,
+            "min": 1006.898,
+            "max": 1041.135
+          },
+          "max_rss_mb": 17.52
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "14173191297",
+          "compute_ms": {
+            "median": 0.832,
+            "min": 0.819,
+            "max": 1.396,
+            "mean": 0.942,
+            "stdev": 0.254,
+            "samples": [
+              0.822,
+              1.396,
+              0.832,
+              0.839,
+              0.819
+            ]
+          },
+          "wall_ms": {
+            "median": 180.407,
+            "min": 159.076,
+            "max": 188.933
+          },
+          "max_rss_mb": 30.5
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "14173191297",
+          "compute_ms": {
+            "median": 5.01,
+            "min": 4.913,
+            "max": 5.103,
+            "mean": 5.002,
+            "stdev": 0.072,
+            "samples": [
+              5.103,
+              4.913,
+              5.01,
+              5.027,
+              4.956
+            ]
+          },
+          "wall_ms": {
+            "median": 7.179,
+            "min": 7.143,
+            "max": 7.362
+          },
+          "max_rss_mb": 3.68
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "14173191297",
+          "compute_ms": {
+            "median": 3.795,
+            "min": 3.525,
+            "max": 3.95,
+            "mean": 3.76,
+            "stdev": 0.192,
+            "samples": [
+              3.795,
+              3.93,
+              3.6,
+              3.525,
+              3.95
+            ]
+          },
+          "wall_ms": {
+            "median": 5.537,
+            "min": 5.244,
+            "max": 5.733
+          },
+          "max_rss_mb": 1.63
+        }
+      }
+    },
+    "ex03_sort": {
+      "id": "EX03",
+      "title": "Tri Quicksort itératif",
+      "params": "N = 300 000 u64",
+      "checksum": "1:6d1fb7a6b7f550e3",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:6d1fb7a6b7f550e3",
+          "compute_ms": {
+            "median": 412.791,
+            "min": 395.826,
+            "max": 454.271,
+            "mean": 416.366,
+            "stdev": 22.522,
+            "samples": [
+              415.06,
+              403.884,
+              395.826,
+              454.271,
+              412.791
+            ]
+          },
+          "wall_ms": {
+            "median": 668.019,
+            "min": 652.178,
+            "max": 714.696
+          },
+          "max_rss_mb": 25.86
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:6d1fb7a6b7f550e3",
+          "compute_ms": {
+            "median": 19.354,
+            "min": 19.137,
+            "max": 19.42,
+            "mean": 19.313,
+            "stdev": 0.114,
+            "samples": [
+              19.42,
+              19.137,
+              19.39,
+              19.354,
+              19.265
+            ]
+          },
+          "wall_ms": {
+            "median": 807.389,
+            "min": 773.989,
+            "max": 817.97
+          },
+          "max_rss_mb": 156.42
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:6d1fb7a6b7f550e3",
+          "compute_ms": {
+            "median": 17.137,
+            "min": 16.973,
+            "max": 18.088,
+            "mean": 17.293,
+            "stdev": 0.452,
+            "samples": [
+              17.193,
+              17.071,
+              17.137,
+              16.973,
+              18.088
+            ]
+          },
+          "wall_ms": {
+            "median": 20.342,
+            "min": 20.215,
+            "max": 21.637
+          },
+          "max_rss_mb": 4.39
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:6d1fb7a6b7f550e3",
+          "compute_ms": {
+            "median": 17.426,
+            "min": 17.395,
+            "max": 17.614,
+            "mean": 17.462,
+            "stdev": 0.091,
+            "samples": [
+              17.614,
+              17.4,
+              17.395,
+              17.426,
+              17.478
+            ]
+          },
+          "wall_ms": {
+            "median": 20.116,
+            "min": 20.114,
+            "max": 20.26
+          },
+          "max_rss_mb": 2.4
+        }
+      }
+    },
+    "ex04_montecarlo": {
+      "id": "EX04",
+      "title": "Simulation Monte Carlo Pi",
+      "params": "N = 5 000 000",
+      "checksum": "3926861:3.141489",
+      "checksum_valid": true,
+      "winner": "Python+",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3926861:3.141489",
+          "compute_ms": {
+            "median": 4084.493,
+            "min": 4047.298,
+            "max": 4214.695,
+            "mean": 4116.045,
+            "stdev": 67.255,
+            "samples": [
+              4084.493,
+              4153.187,
+              4047.298,
+              4080.55,
+              4214.695
+            ]
+          },
+          "wall_ms": {
+            "median": 4115.265,
+            "min": 4074.813,
+            "max": 4242.815
+          },
+          "max_rss_mb": 10.13
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3926861:3.141489",
+          "compute_ms": {
+            "median": 18.348,
+            "min": 18.244,
+            "max": 19.555,
+            "mean": 18.574,
+            "stdev": 0.551,
+            "samples": [
+              18.316,
+              19.555,
+              18.409,
+              18.244,
+              18.348
+            ]
+          },
+          "wall_ms": {
+            "median": 812.926,
+            "min": 768.895,
+            "max": 827.565
+          },
+          "max_rss_mb": 153.83
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3926861:3.141489",
+          "compute_ms": {
+            "median": 19.902,
+            "min": 19.791,
+            "max": 25.04,
+            "mean": 20.91,
+            "stdev": 2.31,
+            "samples": [
+              19.902,
+              19.853,
+              25.04,
+              19.962,
+              19.791
+            ]
+          },
+          "wall_ms": {
+            "median": 21.567,
+            "min": 21.352,
+            "max": 27.182
+          },
+          "max_rss_mb": 2.0
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3926861:3.141489",
+          "compute_ms": {
+            "median": 31.625,
+            "min": 31.264,
+            "max": 33.367,
+            "mean": 31.881,
+            "stdev": 0.855,
+            "samples": [
+              31.371,
+              33.367,
+              31.264,
+              31.625,
+              31.775
+            ]
+          },
+          "wall_ms": {
+            "median": 33.02,
+            "min": 32.637,
+            "max": 34.672
+          },
+          "max_rss_mb": 0.38
+        }
+      }
+    },
+    "ex05_wordfreq": {
+      "id": "EX05",
+      "title": "Fréquence de Mots & HashMap",
+      "params": "300 000 mots",
+      "checksum": "2039:300000:a735d117bf69816b",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "2039:300000:a735d117bf69816b",
+          "compute_ms": {
+            "median": 211.065,
+            "min": 205.681,
+            "max": 212.139,
+            "mean": 209.675,
+            "stdev": 2.778,
+            "samples": [
+              205.681,
+              211.065,
+              207.888,
+              212.139,
+              211.601
+            ]
+          },
+          "wall_ms": {
+            "median": 433.583,
+            "min": 417.921,
+            "max": 440.881
+          },
+          "max_rss_mb": 19.61
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "2039:300000:a735d117bf69816b",
+          "compute_ms": {
+            "median": 12.519,
+            "min": 12.391,
+            "max": 13.395,
+            "mean": 12.678,
+            "stdev": 0.413,
+            "samples": [
+              12.656,
+              12.391,
+              12.429,
+              13.395,
+              12.519
+            ]
+          },
+          "wall_ms": {
+            "median": 974.705,
+            "min": 941.273,
+            "max": 1008.046
+          },
+          "max_rss_mb": 166.69
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "2039:300000:a735d117bf69816b",
+          "compute_ms": {
+            "median": 16.519,
+            "min": 16.319,
+            "max": 17.295,
+            "mean": 16.646,
+            "stdev": 0.39,
+            "samples": [
+              16.697,
+              16.4,
+              17.295,
+              16.519,
+              16.319
+            ]
+          },
+          "wall_ms": {
+            "median": 26.708,
+            "min": 26.19,
+            "max": 27.045
+          },
+          "max_rss_mb": 4.75
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "2039:300000:a735d117bf69816b",
+          "compute_ms": {
+            "median": 10.948,
+            "min": 10.831,
+            "max": 11.197,
+            "mean": 10.974,
+            "stdev": 0.135,
+            "samples": [
+              10.94,
+              10.955,
+              10.831,
+              11.197,
+              10.948
+            ]
+          },
+          "wall_ms": {
+            "median": 16.346,
+            "min": 15.998,
+            "max": 16.502
+          },
+          "max_rss_mb": 2.8
+        }
+      }
+    },
+    "ex06_nbody": {
+      "id": "EX06",
+      "title": "Simulation N-Corps 3D & Singularités",
+      "params": "32 corps × 2 000 pas",
+      "checksum": "110:3372883254:64326936196",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "110:3372883254:64326936196",
+          "compute_ms": {
+            "median": 402.948,
+            "min": 398.643,
+            "max": 415.806,
+            "mean": 404.419,
+            "stdev": 6.758,
+            "samples": [
+              400.237,
+              415.806,
+              398.643,
+              402.948,
+              404.463
+            ]
+          },
+          "wall_ms": {
+            "median": 436.842,
+            "min": 432.665,
+            "max": 448.696
+          },
+          "max_rss_mb": 10.7
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "110:3372883254:64326936196",
+          "compute_ms": {
+            "median": 8.351,
+            "min": 8.19,
+            "max": 8.761,
+            "mean": 8.4,
+            "stdev": 0.219,
+            "samples": [
+              8.761,
+              8.351,
+              8.425,
+              8.19,
+              8.276
+            ]
+          },
+          "wall_ms": {
+            "median": 788.712,
+            "min": 759.303,
+            "max": 801.773
+          },
+          "max_rss_mb": 154.8
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "110:3372883254:64326936196",
+          "compute_ms": {
+            "median": 7.524,
+            "min": 7.452,
+            "max": 7.637,
+            "mean": 7.531,
+            "stdev": 0.069,
+            "samples": [
+              7.493,
+              7.637,
+              7.452,
+              7.548,
+              7.524
+            ]
+          },
+          "wall_ms": {
+            "median": 9.157,
+            "min": 9.039,
+            "max": 9.211
+          },
+          "max_rss_mb": 1.97
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "110:3372883254:64326936196",
+          "compute_ms": {
+            "median": 7.492,
+            "min": 7.417,
+            "max": 7.62,
+            "mean": 7.495,
+            "stdev": 0.077,
+            "samples": [
+              7.417,
+              7.501,
+              7.446,
+              7.492,
+              7.62
+            ]
+          },
+          "wall_ms": {
+            "median": 8.787,
+            "min": 8.715,
+            "max": 8.906
+          },
+          "max_rss_mb": 0.38
+        }
+      }
+    },
+    "ex07_bigint_crypto": {
+      "id": "EX07",
+      "title": "Arithmétique 128 bits, Carmichael & Pollard-Rho",
+      "params": "4 000 MR + 250 Rho",
+      "checksum": "5:164:3642f3b980e25b04",
+      "checksum_valid": true,
+      "winner": "Python+",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "5:164:3642f3b980e25b04",
+          "compute_ms": {
+            "median": 142.126,
+            "min": 140.558,
+            "max": 144.235,
+            "mean": 142.328,
+            "stdev": 1.404,
+            "samples": [
+              142.126,
+              144.235,
+              140.558,
+              143.091,
+              141.629
+            ]
+          },
+          "wall_ms": {
+            "median": 172.985,
+            "min": 170.494,
+            "max": 175.383
+          },
+          "max_rss_mb": 10.46
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "5:164:3642f3b980e25b04",
+          "compute_ms": {
+            "median": 5.399,
+            "min": 5.337,
+            "max": 5.432,
+            "mean": 5.394,
+            "stdev": 0.036,
+            "samples": [
+              5.411,
+              5.399,
+              5.392,
+              5.432,
+              5.337
+            ]
+          },
+          "wall_ms": {
+            "median": 795.659,
+            "min": 780.651,
+            "max": 819.897
+          },
+          "max_rss_mb": 154.82
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "5:164:3642f3b980e25b04",
+          "compute_ms": {
+            "median": 17.456,
+            "min": 17.381,
+            "max": 17.649,
+            "mean": 17.479,
+            "stdev": 0.108,
+            "samples": [
+              17.456,
+              17.398,
+              17.512,
+              17.649,
+              17.381
+            ]
+          },
+          "wall_ms": {
+            "median": 19.093,
+            "min": 18.997,
+            "max": 19.241
+          },
+          "max_rss_mb": 2.0
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "5:164:3642f3b980e25b04",
+          "compute_ms": {
+            "median": 17.739,
+            "min": 17.681,
+            "max": 18.564,
+            "mean": 17.896,
+            "stdev": 0.375,
+            "samples": [
+              18.564,
+              17.761,
+              17.681,
+              17.739,
+              17.736
+            ]
+          },
+          "wall_ms": {
+            "median": 19.024,
+            "min": 18.936,
+            "max": 20.032
+          },
+          "max_rss_mb": 0.38
+        }
+      }
+    },
+    "ex08_ieee754_mandelbrot": {
+      "id": "EX08",
+      "title": "Mandelbrot Profond & Torture IEEE-754",
+      "params": "200²×1k + 1,6M IEEE",
+      "checksum": "39240704:30214:200000:100000:100000:100000:29200000",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "39240704:30214:200000:100000:100000:100000:29200000",
+          "compute_ms": {
+            "median": 4072.217,
+            "min": 4015.144,
+            "max": 4254.361,
+            "mean": 4094.303,
+            "stdev": 95.307,
+            "samples": [
+              4031.494,
+              4098.301,
+              4072.217,
+              4015.144,
+              4254.361
+            ]
+          },
+          "wall_ms": {
+            "median": 4110.965,
+            "min": 4052.334,
+            "max": 4294.281
+          },
+          "max_rss_mb": 10.77
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "39240704:30214:200000:100000:100000:100000:29200000",
+          "compute_ms": {
+            "median": 143.119,
+            "min": 142.179,
+            "max": 143.98,
+            "mean": 143.091,
+            "stdev": 0.642,
+            "samples": [
+              143.98,
+              142.179,
+              143.198,
+              143.119,
+              142.98
+            ]
+          },
+          "wall_ms": {
+            "median": 904.908,
+            "min": 880.892,
+            "max": 936.351
+          },
+          "max_rss_mb": 154.19
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "39240704:30214:200000:100000:100000:100000:29200000",
+          "compute_ms": {
+            "median": 138.835,
+            "min": 138.647,
+            "max": 141.584,
+            "mean": 139.775,
+            "stdev": 1.452,
+            "samples": [
+              141.125,
+              141.584,
+              138.686,
+              138.647,
+              138.835
+            ]
+          },
+          "wall_ms": {
+            "median": 140.486,
+            "min": 140.287,
+            "max": 143.236
+          },
+          "max_rss_mb": 2.02
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "39240704:30214:200000:100000:100000:100000:29200000",
+          "compute_ms": {
+            "median": 139.778,
+            "min": 139.47,
+            "max": 143.722,
+            "mean": 141.162,
+            "stdev": 2.161,
+            "samples": [
+              143.722,
+              139.47,
+              139.52,
+              139.778,
+              143.319
+            ]
+          },
+          "wall_ms": {
+            "median": 141.443,
+            "min": 140.788,
+            "max": 145.029
+          },
+          "max_rss_mb": 0.38
+        }
+      }
+    },
+    "ex09_dijkstra_pathological": {
+      "id": "EX09",
+      "title": "Dijkstra sur Graphe Pathologique",
+      "params": "20k sommets × 14 src",
+      "checksum": "253502:196530:51a3f4498d3a3892",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "253502:196530:51a3f4498d3a3892",
+          "compute_ms": {
+            "median": 1341.938,
+            "min": 1309.323,
+            "max": 1368.478,
+            "mean": 1334.86,
+            "stdev": 25.054,
+            "samples": [
+              1344.066,
+              1309.323,
+              1341.938,
+              1310.495,
+              1368.478
+            ]
+          },
+          "wall_ms": {
+            "median": 1427.989,
+            "min": 1398.826,
+            "max": 1455.635
+          },
+          "max_rss_mb": 24.81
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "253502:196530:51a3f4498d3a3892",
+          "compute_ms": {
+            "median": 81.492,
+            "min": 79.623,
+            "max": 92.456,
+            "mean": 83.698,
+            "stdev": 5.355,
+            "samples": [
+              85.055,
+              92.456,
+              79.866,
+              81.492,
+              79.623
+            ]
+          },
+          "wall_ms": {
+            "median": 856.596,
+            "min": 846.923,
+            "max": 894.136
+          },
+          "max_rss_mb": 157.8
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "253502:196530:51a3f4498d3a3892",
+          "compute_ms": {
+            "median": 66.388,
+            "min": 62.427,
+            "max": 73.318,
+            "mean": 67.077,
+            "stdev": 3.925,
+            "samples": [
+              66.344,
+              62.427,
+              66.909,
+              66.388,
+              73.318
+            ]
+          },
+          "wall_ms": {
+            "median": 70.76,
+            "min": 66.875,
+            "max": 78.322
+          },
+          "max_rss_mb": 5.92
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "253502:196530:51a3f4498d3a3892",
+          "compute_ms": {
+            "median": 59.303,
+            "min": 58.153,
+            "max": 61.085,
+            "mean": 59.537,
+            "stdev": 1.106,
+            "samples": [
+              60.084,
+              61.085,
+              58.153,
+              59.061,
+              59.303
+            ]
+          },
+          "wall_ms": {
+            "median": 62.344,
+            "min": 61.294,
+            "max": 64.644
+          },
+          "max_rss_mb": 3.9
+        }
+      }
+    },
+    "ex10_backtrack_dp": {
+      "id": "EX10",
+      "title": "Backtracking N-Reines & Levenshtein",
+      "params": "N=14 + DP 1200²",
+      "checksum": "11092:73712:365596:216:152",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "11092:73712:365596:216:152",
+          "compute_ms": {
+            "median": 7233.639,
+            "min": 7189.219,
+            "max": 7491.538,
+            "mean": 7285.548,
+            "stdev": 120.347,
+            "samples": [
+              7233.639,
+              7226.17,
+              7287.172,
+              7491.538,
+              7189.219
+            ]
+          },
+          "wall_ms": {
+            "median": 7264.984,
+            "min": 7221.094,
+            "max": 7523.474
+          },
+          "max_rss_mb": 10.41
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "11092:73712:365596:216:152",
+          "compute_ms": {
+            "median": 238.619,
+            "min": 237.576,
+            "max": 244.184,
+            "mean": 240.219,
+            "stdev": 2.904,
+            "samples": [
+              238.306,
+              242.408,
+              238.619,
+              237.576,
+              244.184
+            ]
+          },
+          "wall_ms": {
+            "median": 1018.95,
+            "min": 986.095,
+            "max": 1030.698
+          },
+          "max_rss_mb": 155.56
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "11092:73712:365596:216:152",
+          "compute_ms": {
+            "median": 230.684,
+            "min": 226.577,
+            "max": 232.879,
+            "mean": 230.514,
+            "stdev": 2.508,
+            "samples": [
+              226.577,
+              232.453,
+              232.879,
+              230.684,
+              229.979
+            ]
+          },
+          "wall_ms": {
+            "median": 232.4,
+            "min": 228.35,
+            "max": 234.591
+          },
+          "max_rss_mb": 2.18
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "11092:73712:365596:216:152",
+          "compute_ms": {
+            "median": 232.152,
+            "min": 225.257,
+            "max": 243.997,
+            "mean": 232.692,
+            "stdev": 7.055,
+            "samples": [
+              225.257,
+              228.77,
+              243.997,
+              233.281,
+              232.152
+            ]
+          },
+          "wall_ms": {
+            "median": 233.517,
+            "min": 226.642,
+            "max": 245.388
+          },
+          "max_rss_mb": 0.38
+        }
+      }
+    },
+    "ex11_ml_logreg": {
+      "id": "EX11",
+      "title": "ML — Régression Logistique (SGD L2)",
+      "params": "4k×32 × 120 ép.",
+      "checksum": "3937:103156:749926",
+      "checksum_valid": true,
+      "winner": "Python+",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3937:103156:749926",
+          "compute_ms": {
+            "median": 1543.797,
+            "min": 1484.149,
+            "max": 1654.479,
+            "mean": 1545.441,
+            "stdev": 66.787,
+            "samples": [
+              1543.797,
+              1498.611,
+              1654.479,
+              1484.149,
+              1546.172
+            ]
+          },
+          "wall_ms": {
+            "median": 1642.912,
+            "min": 1579.809,
+            "max": 1752.827
+          },
+          "max_rss_mb": 15.57
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3937:103156:749926",
+          "compute_ms": {
+            "median": 23.753,
+            "min": 23.495,
+            "max": 25.339,
+            "mean": 24.079,
+            "stdev": 0.756,
+            "samples": [
+              23.753,
+              25.339,
+              23.595,
+              24.21,
+              23.495
+            ]
+          },
+          "wall_ms": {
+            "median": 783.031,
+            "min": 772.237,
+            "max": 809.184
+          },
+          "max_rss_mb": 155.52
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3937:103156:749926",
+          "compute_ms": {
+            "median": 28.568,
+            "min": 28.078,
+            "max": 29.25,
+            "mean": 28.591,
+            "stdev": 0.494,
+            "samples": [
+              29.25,
+              28.898,
+              28.163,
+              28.078,
+              28.568
+            ]
+          },
+          "wall_ms": {
+            "median": 30.795,
+            "min": 30.344,
+            "max": 31.477
+          },
+          "max_rss_mb": 3.77
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3937:103156:749926",
+          "compute_ms": {
+            "median": 24.701,
+            "min": 24.472,
+            "max": 25.029,
+            "mean": 24.705,
+            "stdev": 0.211,
+            "samples": [
+              24.576,
+              24.472,
+              24.747,
+              24.701,
+              25.029
+            ]
+          },
+          "wall_ms": {
+            "median": 26.556,
+            "min": 26.355,
+            "max": 26.806
+          },
+          "max_rss_mb": 1.14
+        }
+      }
+    },
+    "ex12_ml_kmeans": {
+      "id": "EX12",
+      "title": "ML — Clustering K-Means++",
+      "params": "3200×32, K=16",
+      "checksum": "5:6867249:4f9fa78ee6a1af65",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "5:6867249:4f9fa78ee6a1af65",
+          "compute_ms": {
+            "median": 760.381,
+            "min": 755.661,
+            "max": 778.206,
+            "mean": 764.906,
+            "stdev": 10.338,
+            "samples": [
+              778.206,
+              755.661,
+              773.642,
+              760.381,
+              756.641
+            ]
+          },
+          "wall_ms": {
+            "median": 842.04,
+            "min": 836.241,
+            "max": 860.851
+          },
+          "max_rss_mb": 14.72
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "5:6867249:4f9fa78ee6a1af65",
+          "compute_ms": {
+            "median": 7.03,
+            "min": 6.998,
+            "max": 7.366,
+            "mean": 7.088,
+            "stdev": 0.156,
+            "samples": [
+              7.03,
+              7.043,
+              6.998,
+              7.005,
+              7.366
+            ]
+          },
+          "wall_ms": {
+            "median": 779.662,
+            "min": 742.514,
+            "max": 791.816
+          },
+          "max_rss_mb": 155.83
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "5:6867249:4f9fa78ee6a1af65",
+          "compute_ms": {
+            "median": 5.52,
+            "min": 5.439,
+            "max": 5.807,
+            "mean": 5.55,
+            "stdev": 0.149,
+            "samples": [
+              5.807,
+              5.52,
+              5.536,
+              5.439,
+              5.451
+            ]
+          },
+          "wall_ms": {
+            "median": 7.665,
+            "min": 7.535,
+            "max": 7.891
+          },
+          "max_rss_mb": 2.89
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "5:6867249:4f9fa78ee6a1af65",
+          "compute_ms": {
+            "median": 7.811,
+            "min": 7.745,
+            "max": 8.373,
+            "mean": 7.915,
+            "stdev": 0.263,
+            "samples": [
+              7.898,
+              8.373,
+              7.811,
+              7.747,
+              7.745
+            ]
+          },
+          "wall_ms": {
+            "median": 9.557,
+            "min": 9.449,
+            "max": 10.261
+          },
+          "max_rss_mb": 1.02
+        }
+      }
+    },
+    "ex13_ml_gbdt": {
+      "id": "EX13",
+      "title": "ML — Gradient Boosted Trees (GBDT)",
+      "params": "2500×12, 40 arbres",
+      "checksum": "557:272047:52939",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "557:272047:52939",
+          "compute_ms": {
+            "median": 456.346,
+            "min": 449.348,
+            "max": 459.88,
+            "mean": 455.099,
+            "stdev": 4.136,
+            "samples": [
+              459.88,
+              456.346,
+              449.348,
+              452.624,
+              457.297
+            ]
+          },
+          "wall_ms": {
+            "median": 503.669,
+            "min": 497.514,
+            "max": 510.691
+          },
+          "max_rss_mb": 11.35
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "557:272047:52939",
+          "compute_ms": {
+            "median": 15.802,
+            "min": 15.378,
+            "max": 16.36,
+            "mean": 15.777,
+            "stdev": 0.408,
+            "samples": [
+              15.378,
+              15.404,
+              15.942,
+              16.36,
+              15.802
+            ]
+          },
+          "wall_ms": {
+            "median": 797.116,
+            "min": 767.343,
+            "max": 1019.104
+          },
+          "max_rss_mb": 155.02
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "557:272047:52939",
+          "compute_ms": {
+            "median": 11.535,
+            "min": 11.31,
+            "max": 11.926,
+            "mean": 11.613,
+            "stdev": 0.283,
+            "samples": [
+              11.535,
+              11.399,
+              11.895,
+              11.31,
+              11.926
+            ]
+          },
+          "wall_ms": {
+            "median": 13.511,
+            "min": 12.99,
+            "max": 13.826
+          },
+          "max_rss_mb": 2.41
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "557:272047:52939",
+          "compute_ms": {
+            "median": 12.98,
+            "min": 12.301,
+            "max": 14.23,
+            "mean": 13.107,
+            "stdev": 0.703,
+            "samples": [
+              14.23,
+              12.887,
+              12.98,
+              13.137,
+              12.301
+            ]
+          },
+          "wall_ms": {
+            "median": 14.447,
+            "min": 13.892,
+            "max": 15.72
+          },
+          "max_rss_mb": 2.85
+        }
+      }
+    },
+    "ex14_ml_mlp_adam": {
+      "id": "EX14",
+      "title": "ML — Réseau MLP + Backprop + Adam",
+      "params": "16→48→4 × 120 ép.",
+      "checksum": "510:14999:667:140692",
+      "checksum_valid": true,
+      "winner": "Python+",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "510:14999:667:140692",
+          "compute_ms": {
+            "median": 8003.658,
+            "min": 7989.997,
+            "max": 8070.257,
+            "mean": 8015.051,
+            "stdev": 31.816,
+            "samples": [
+              8003.658,
+              7989.997,
+              8011.499,
+              8070.257,
+              7999.845
+            ]
+          },
+          "wall_ms": {
+            "median": 8039.284,
+            "min": 8026.203,
+            "max": 8107.406
+          },
+          "max_rss_mb": 12.91
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "510:14999:667:140692",
+          "compute_ms": {
+            "median": 20.136,
+            "min": 19.452,
+            "max": 21.524,
+            "mean": 20.284,
+            "stdev": 0.758,
+            "samples": [
+              21.524,
+              20.225,
+              20.136,
+              20.085,
+              19.452
+            ]
+          },
+          "wall_ms": {
+            "median": 812.277,
+            "min": 790.108,
+            "max": 816.482
+          },
+          "max_rss_mb": 157.2
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "510:14999:667:140692",
+          "compute_ms": {
+            "median": 34.456,
+            "min": 34.276,
+            "max": 34.995,
+            "mean": 34.602,
+            "stdev": 0.32,
+            "samples": [
+              34.892,
+              34.276,
+              34.995,
+              34.456,
+              34.389
+            ]
+          },
+          "wall_ms": {
+            "median": 36.178,
+            "min": 36.127,
+            "max": 36.747
+          },
+          "max_rss_mb": 3.12
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "510:14999:667:140692",
+          "compute_ms": {
+            "median": 28.2,
+            "min": 27.955,
+            "max": 28.778,
+            "mean": 28.322,
+            "stdev": 0.325,
+            "samples": [
+              28.157,
+              28.778,
+              28.518,
+              28.2,
+              27.955
+            ]
+          },
+          "wall_ms": {
+            "median": 29.516,
+            "min": 29.294,
+            "max": 30.102
+          },
+          "max_rss_mb": 0.66
+        }
+      }
+    },
+    "ex15_ml_attention": {
+      "id": "EX15",
+      "title": "ML — Transformer Causal Self-Attention",
+      "params": "16×(T=96, d=64, 4H)",
+      "checksum": "1:983011:11235",
+      "checksum_valid": true,
+      "winner": "Python+",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:983011:11235",
+          "compute_ms": {
+            "median": 2137.255,
+            "min": 2098.635,
+            "max": 2333.218,
+            "mean": 2165.58,
+            "stdev": 96.132,
+            "samples": [
+              2333.218,
+              2151.308,
+              2098.635,
+              2107.483,
+              2137.255
+            ]
+          },
+          "wall_ms": {
+            "median": 2217.703,
+            "min": 2181.522,
+            "max": 2427.874
+          },
+          "max_rss_mb": 16.52
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:983011:11235",
+          "compute_ms": {
+            "median": 7.987,
+            "min": 7.918,
+            "max": 8.228,
+            "mean": 8.047,
+            "stdev": 0.146,
+            "samples": [
+              7.918,
+              7.987,
+              8.178,
+              8.228,
+              7.926
+            ]
+          },
+          "wall_ms": {
+            "median": 779.776,
+            "min": 752.877,
+            "max": 797.395
+          },
+          "max_rss_mb": 156.78
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:983011:11235",
+          "compute_ms": {
+            "median": 11.821,
+            "min": 11.514,
+            "max": 13.549,
+            "mean": 12.104,
+            "stdev": 0.819,
+            "samples": [
+              11.821,
+              11.767,
+              11.514,
+              13.549,
+              11.868
+            ]
+          },
+          "wall_ms": {
+            "median": 14.073,
+            "min": 13.749,
+            "max": 15.965
+          },
+          "max_rss_mb": 3.93
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:983011:11235",
+          "compute_ms": {
+            "median": 9.483,
+            "min": 9.377,
+            "max": 10.272,
+            "mean": 9.706,
+            "stdev": 0.386,
+            "samples": [
+              9.377,
+              9.456,
+              9.483,
+              10.272,
+              9.942
+            ]
+          },
+          "wall_ms": {
+            "median": 11.246,
+            "min": 11.107,
+            "max": 12.099
+          },
+          "max_rss_mb": 1.27
+        }
+      }
+    },
+    "ex16_ml_svm_rbf": {
+      "id": "EX16",
+      "title": "ML — SVM à Noyau RBF (SMO de Platt)",
+      "params": "N=320, D=8, RBF SMO",
+      "checksum": "304:306:28658",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "304:306:28658",
+          "compute_ms": {
+            "median": 207.215,
+            "min": 201.37,
+            "max": 214.181,
+            "mean": 207.445,
+            "stdev": 4.754,
+            "samples": [
+              201.37,
+              214.181,
+              209.227,
+              207.215,
+              205.232
+            ]
+          },
+          "wall_ms": {
+            "median": 241.28,
+            "min": 234.731,
+            "max": 249.027
+          },
+          "max_rss_mb": 13.18
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "304:306:28658",
+          "compute_ms": {
+            "median": 3.54,
+            "min": 3.26,
+            "max": 3.612,
+            "mean": 3.493,
+            "stdev": 0.136,
+            "samples": [
+              3.612,
+              3.546,
+              3.54,
+              3.507,
+              3.26
+            ]
+          },
+          "wall_ms": {
+            "median": 786.644,
+            "min": 749.014,
+            "max": 792.843
+          },
+          "max_rss_mb": 155.88
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "304:306:28658",
+          "compute_ms": {
+            "median": 3.671,
+            "min": 3.564,
+            "max": 3.862,
+            "mean": 3.681,
+            "stdev": 0.119,
+            "samples": [
+              3.587,
+              3.671,
+              3.719,
+              3.564,
+              3.862
+            ]
+          },
+          "wall_ms": {
+            "median": 5.31,
+            "min": 5.162,
+            "max": 5.579
+          },
+          "max_rss_mb": 3.55
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "304:306:28658",
+          "compute_ms": {
+            "median": 2.909,
+            "min": 2.812,
+            "max": 3.602,
+            "mean": 3.03,
+            "stdev": 0.325,
+            "samples": [
+              2.909,
+              3.602,
+              2.972,
+              2.853,
+              2.812
+            ]
+          },
+          "wall_ms": {
+            "median": 4.203,
+            "min": 4.185,
+            "max": 5.031
+          },
+          "max_rss_mb": 1.0
+        }
+      }
+    },
+    "ex17_ml_pca_svd": {
+      "id": "EX17",
+      "title": "ML — PCA / SVD Spectrale (Power + Déflation)",
+      "params": "2400×40 → K=8 comp.",
+      "checksum": "1:9998:596",
+      "checksum_valid": true,
+      "winner": "Python+",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:9998:596",
+          "compute_ms": {
+            "median": 256.402,
+            "min": 253.534,
+            "max": 266.305,
+            "mean": 257.856,
+            "stdev": 4.905,
+            "samples": [
+              256.024,
+              256.402,
+              253.534,
+              257.016,
+              266.305
+            ]
+          },
+          "wall_ms": {
+            "median": 389.241,
+            "min": 387.2,
+            "max": 411.696
+          },
+          "max_rss_mb": 18.05
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:9998:596",
+          "compute_ms": {
+            "median": 1.78,
+            "min": 1.713,
+            "max": 2.022,
+            "mean": 1.837,
+            "stdev": 0.122,
+            "samples": [
+              1.892,
+              1.713,
+              1.777,
+              2.022,
+              1.78
+            ]
+          },
+          "wall_ms": {
+            "median": 781.279,
+            "min": 754.279,
+            "max": 793.447
+          },
+          "max_rss_mb": 158.58
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:9998:596",
+          "compute_ms": {
+            "median": 1.818,
+            "min": 1.744,
+            "max": 1.964,
+            "mean": 1.828,
+            "stdev": 0.086,
+            "samples": [
+              1.818,
+              1.744,
+              1.964,
+              1.768,
+              1.848
+            ]
+          },
+          "wall_ms": {
+            "median": 4.039,
+            "min": 3.959,
+            "max": 4.356
+          },
+          "max_rss_mb": 3.5
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:9998:596",
+          "compute_ms": {
+            "median": 2.105,
+            "min": 2.065,
+            "max": 2.184,
+            "mean": 2.109,
+            "stdev": 0.046,
+            "samples": [
+              2.107,
+              2.082,
+              2.105,
+              2.065,
+              2.184
+            ]
+          },
+          "wall_ms": {
+            "median": 3.843,
+            "min": 3.795,
+            "max": 4.399
+          },
+          "max_rss_mb": 1.63
+        }
+      }
+    },
+    "ex18_ml_kdtree_knn": {
+      "id": "EX18",
+      "title": "ML — KD-Tree Spatial + 5-NN Exact",
+      "params": "8192 réf. × 2000 req.",
+      "checksum": "2000:1351092:3247041",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "2000:1351092:3247041",
+          "compute_ms": {
+            "median": 1376.132,
+            "min": 1333.566,
+            "max": 1469.529,
+            "mean": 1399.534,
+            "stdev": 59.438,
+            "samples": [
+              1363.697,
+              1333.566,
+              1376.132,
+              1454.746,
+              1469.529
+            ]
+          },
+          "wall_ms": {
+            "median": 1452.861,
+            "min": 1413.696,
+            "max": 1547.082
+          },
+          "max_rss_mb": 14.77
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "2000:1351092:3247041",
+          "compute_ms": {
+            "median": 28.576,
+            "min": 28.075,
+            "max": 30.244,
+            "mean": 29.075,
+            "stdev": 1.079,
+            "samples": [
+              28.075,
+              30.237,
+              28.576,
+              28.245,
+              30.244
+            ]
+          },
+          "wall_ms": {
+            "median": 812.654,
+            "min": 770.206,
+            "max": 833.211
+          },
+          "max_rss_mb": 155.95
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "2000:1351092:3247041",
+          "compute_ms": {
+            "median": 30.412,
+            "min": 29.924,
+            "max": 32.303,
+            "mean": 30.678,
+            "stdev": 0.94,
+            "samples": [
+              30.562,
+              29.924,
+              30.412,
+              32.303,
+              30.188
+            ]
+          },
+          "wall_ms": {
+            "median": 32.416,
+            "min": 32.009,
+            "max": 34.387
+          },
+          "max_rss_mb": 3.14
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "2000:1351092:3247041",
+          "compute_ms": {
+            "median": 28.537,
+            "min": 28.295,
+            "max": 28.806,
+            "mean": 28.575,
+            "stdev": 0.201,
+            "samples": [
+              28.806,
+              28.537,
+              28.506,
+              28.729,
+              28.295
+            ]
+          },
+          "wall_ms": {
+            "median": 30.295,
+            "min": 30.023,
+            "max": 30.59
+          },
+          "max_rss_mb": 1.13
+        }
+      }
+    },
+    "ex19_ml_hmm_viterbi": {
+      "id": "EX19",
+      "title": "ML — Hidden Markov Model (Forward + Viterbi)",
+      "params": "180×T=100, S=20 états",
+      "checksum": "13686:421680:9a2e0810d91deae6",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "13686:421680:9a2e0810d91deae6",
+          "compute_ms": {
+            "median": 1047.018,
+            "min": 1030.206,
+            "max": 1073.556,
+            "mean": 1053.501,
+            "stdev": 18.525,
+            "samples": [
+              1073.556,
+              1071.372,
+              1030.206,
+              1045.354,
+              1047.018
+            ]
+          },
+          "wall_ms": {
+            "median": 1112.715,
+            "min": 1093.301,
+            "max": 1139.332
+          },
+          "max_rss_mb": 11.29
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "13686:421680:9a2e0810d91deae6",
+          "compute_ms": {
+            "median": 49.462,
+            "min": 48.676,
+            "max": 55.244,
+            "mean": 50.648,
+            "stdev": 2.697,
+            "samples": [
+              55.244,
+              48.676,
+              49.021,
+              50.837,
+              49.462
+            ]
+          },
+          "wall_ms": {
+            "median": 817.904,
+            "min": 810.528,
+            "max": 850.553
+          },
+          "max_rss_mb": 155.52
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "13686:421680:9a2e0810d91deae6",
+          "compute_ms": {
+            "median": 48.531,
+            "min": 48.261,
+            "max": 49.568,
+            "mean": 48.656,
+            "stdev": 0.533,
+            "samples": [
+              48.531,
+              48.261,
+              48.295,
+              48.624,
+              49.568
+            ]
+          },
+          "wall_ms": {
+            "median": 51.12,
+            "min": 50.799,
+            "max": 52.127
+          },
+          "max_rss_mb": 3.04
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "13686:421680:9a2e0810d91deae6",
+          "compute_ms": {
+            "median": 38.559,
+            "min": 37.325,
+            "max": 45.499,
+            "mean": 40.484,
+            "stdev": 3.77,
+            "samples": [
+              38.559,
+              37.325,
+              43.521,
+              45.499,
+              37.517
+            ]
+          },
+          "wall_ms": {
+            "median": 40.59,
+            "min": 39.409,
+            "max": 47.995
+          },
+          "max_rss_mb": 0.53
+        }
+      }
+    },
+    "ex20_ml_cnn_int8": {
+      "id": "EX20",
+      "title": "ML — Vision CNN 2D + Dense Quantifié INT8",
+      "params": "96×28×28 + INT8→INT32",
+      "checksum": "1:94831d0ec16d0417:71753",
+      "checksum_valid": true,
+      "winner": "Python+",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:94831d0ec16d0417:71753",
+          "compute_ms": {
+            "median": 3945.533,
+            "min": 3917.344,
+            "max": 3963.746,
+            "mean": 3941.189,
+            "stdev": 21.27,
+            "samples": [
+              3920.835,
+              3945.533,
+              3917.344,
+              3958.486,
+              3963.746
+            ]
+          },
+          "wall_ms": {
+            "median": 4030.037,
+            "min": 4003.407,
+            "max": 4046.922
+          },
+          "max_rss_mb": 14.16
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:94831d0ec16d0417:71753",
+          "compute_ms": {
+            "median": 10.106,
+            "min": 9.973,
+            "max": 10.741,
+            "mean": 10.222,
+            "stdev": 0.3,
+            "samples": [
+              10.103,
+              10.186,
+              9.973,
+              10.741,
+              10.106
+            ]
+          },
+          "wall_ms": {
+            "median": 790.971,
+            "min": 762.113,
+            "max": 807.081
+          },
+          "max_rss_mb": 156.56
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:94831d0ec16d0417:71753",
+          "compute_ms": {
+            "median": 22.968,
+            "min": 22.837,
+            "max": 23.57,
+            "mean": 23.168,
+            "stdev": 0.354,
+            "samples": [
+              22.968,
+              22.931,
+              23.535,
+              22.837,
+              23.57
+            ]
+          },
+          "wall_ms": {
+            "median": 25.153,
+            "min": 24.845,
+            "max": 25.68
+          },
+          "max_rss_mb": 2.77
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "1:94831d0ec16d0417:71753",
+          "compute_ms": {
+            "median": 40.965,
+            "min": 40.786,
+            "max": 41.881,
+            "mean": 41.179,
+            "stdev": 0.447,
+            "samples": [
+              40.965,
+              41.881,
+              41.356,
+              40.905,
+              40.786
+            ]
+          },
+          "wall_ms": {
+            "median": 42.752,
+            "min": 42.614,
+            "max": 43.749
+          },
+          "max_rss_mb": 0.88
+        }
+      }
+    },
+    "ex21_am_multithread": {
+      "id": "EX21",
+      "title": "AM #1 — Multi-Thread, Atomiques & Contention Mutex",
+      "params": "8 threads · 4M CPU + 200k locks",
+      "checksum": "3140744:200000:1000000:1000000:1000000:1000000:1cbd0611fe951537",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3140744:200000:1000000:1000000:1000000:1000000:1cbd0611fe951537",
+          "compute_ms": {
+            "median": 4889.26,
+            "min": 4850.796,
+            "max": 5100.657,
+            "mean": 4932.989,
+            "stdev": 98.644,
+            "samples": [
+              4937.318,
+              4886.913,
+              4889.26,
+              5100.657,
+              4850.796
+            ]
+          },
+          "wall_ms": {
+            "median": 5010.311,
+            "min": 4967.068,
+            "max": 5219.39
+          },
+          "max_rss_mb": 14.59
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3140744:200000:1000000:1000000:1000000:1000000:1cbd0611fe951537",
+          "compute_ms": {
+            "median": 101.85,
+            "min": 100.399,
+            "max": 104.184,
+            "mean": 102.109,
+            "stdev": 1.505,
+            "samples": [
+              101.118,
+              100.399,
+              101.85,
+              104.184,
+              102.993
+            ]
+          },
+          "wall_ms": {
+            "median": 860.006,
+            "min": 816.653,
+            "max": 897.165
+          },
+          "max_rss_mb": 154.14
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3140744:200000:1000000:1000000:1000000:1000000:1cbd0611fe951537",
+          "compute_ms": {
+            "median": 22.503,
+            "min": 17.99,
+            "max": 23.587,
+            "mean": 21.682,
+            "stdev": 2.182,
+            "samples": [
+              23.587,
+              21.597,
+              17.99,
+              22.503,
+              22.735
+            ]
+          },
+          "wall_ms": {
+            "median": 23.984,
+            "min": 19.465,
+            "max": 25.142
+          },
+          "max_rss_mb": 2.38
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "3140744:200000:1000000:1000000:1000000:1000000:1cbd0611fe951537",
+          "compute_ms": {
+            "median": 10.938,
+            "min": 10.907,
+            "max": 11.368,
+            "mean": 11.074,
+            "stdev": 0.212,
+            "samples": [
+              11.233,
+              11.368,
+              10.907,
+              10.938,
+              10.925
+            ]
+          },
+          "wall_ms": {
+            "median": 12.195,
+            "min": 12.048,
+            "max": 12.639
+          },
+          "max_rss_mb": 0.38
+        }
+      }
+    },
+    "ex22_am_async_pin": {
+      "id": "EX22",
+      "title": "AM #2 — Async, Coroutines & Pinning",
+      "params": "20 000 coroutines · 17 tours + cancel",
+      "checksum": "13000:7000:3cc05158757f1b78:943711bb21ca90a0",
+      "checksum_valid": true,
+      "winner": "Rust",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "13000:7000:3cc05158757f1b78:943711bb21ca90a0",
+          "compute_ms": {
+            "median": 411.974,
+            "min": 390.623,
+            "max": 435.638,
+            "mean": 411.982,
+            "stdev": 16.476,
+            "samples": [
+              390.623,
+              435.638,
+              411.974,
+              416.639,
+              405.034
+            ]
+          },
+          "wall_ms": {
+            "median": 567.023,
+            "min": 538.931,
+            "max": 587.107
+          },
+          "max_rss_mb": 45.81
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "13000:7000:3cc05158757f1b78:943711bb21ca90a0",
+          "compute_ms": {
+            "median": 93.049,
+            "min": 92.046,
+            "max": 99.89,
+            "mean": 94.227,
+            "stdev": 3.197,
+            "samples": [
+              92.046,
+              92.965,
+              99.89,
+              93.049,
+              93.186
+            ]
+          },
+          "wall_ms": {
+            "median": 128.596,
+            "min": 126.871,
+            "max": 133.901
+          },
+          "max_rss_mb": 20.97
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "13000:7000:3cc05158757f1b78:943711bb21ca90a0",
+          "compute_ms": {
+            "median": 2.455,
+            "min": 2.333,
+            "max": 2.486,
+            "mean": 2.422,
+            "stdev": 0.067,
+            "samples": [
+              2.369,
+              2.469,
+              2.455,
+              2.333,
+              2.486
+            ]
+          },
+          "wall_ms": {
+            "median": 3.917,
+            "min": 3.812,
+            "max": 4.006
+          },
+          "max_rss_mb": 3.96
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "13000:7000:3cc05158757f1b78:943711bb21ca90a0",
+          "compute_ms": {
+            "median": 2.583,
+            "min": 2.559,
+            "max": 2.675,
+            "mean": 2.605,
+            "stdev": 0.05,
+            "samples": [
+              2.638,
+              2.675,
+              2.583,
+              2.57,
+              2.559
+            ]
+          },
+          "wall_ms": {
+            "median": 3.975,
+            "min": 3.858,
+            "max": 4.077
+          },
+          "max_rss_mb": 3.28
+        }
+      }
+    },
+    "ex23_am_simd_contracts": {
+      "id": "EX23",
+      "title": "AM #3 — Rattle Pur : Contrats AnTT & SIMD Explicite",
+      "params": "2048×32×16 · Simd<f64,4> + exp_faithful",
+      "checksum": "222870:1154161",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "222870:1154161",
+          "compute_ms": {
+            "median": 1085.083,
+            "min": 1075.549,
+            "max": 1090.288,
+            "mean": 1082.936,
+            "stdev": 6.116,
+            "samples": [
+              1077.747,
+              1075.549,
+              1086.012,
+              1085.083,
+              1090.288
+            ]
+          },
+          "wall_ms": {
+            "median": 1114.08,
+            "min": 1102.048,
+            "max": 1120.571
+          },
+          "max_rss_mb": 12.77
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "222870:1154161",
+          "compute_ms": {
+            "median": 7.385,
+            "min": 6.791,
+            "max": 7.789,
+            "mean": 7.378,
+            "stdev": 0.387,
+            "samples": [
+              7.272,
+              6.791,
+              7.385,
+              7.652,
+              7.789
+            ]
+          },
+          "wall_ms": {
+            "median": 752.911,
+            "min": 747.648,
+            "max": 777.808
+          },
+          "max_rss_mb": 156.44
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "222870:1154161",
+          "compute_ms": {
+            "median": 8.389,
+            "min": 8.218,
+            "max": 8.616,
+            "mean": 8.415,
+            "stdev": 0.159,
+            "samples": [
+              8.616,
+              8.389,
+              8.218,
+              8.527,
+              8.325
+            ]
+          },
+          "wall_ms": {
+            "median": 10.272,
+            "min": 10.035,
+            "max": 10.394
+          },
+          "max_rss_mb": 3.31
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "222870:1154161",
+          "compute_ms": {
+            "median": 3.496,
+            "min": 3.407,
+            "max": 3.777,
+            "mean": 3.55,
+            "stdev": 0.14,
+            "samples": [
+              3.777,
+              3.496,
+              3.575,
+              3.493,
+              3.407
+            ]
+          },
+          "wall_ms": {
+            "median": 4.724,
+            "min": 4.613,
+            "max": 5.036
+          },
+          "max_rss_mb": 0.65
+        }
+      }
+    },
+    "ex24_am_io_compression": {
+      "id": "EX24",
+      "title": "AM #4 — OS I/O Disque sans glibc & Compression LZ77",
+      "params": "150k CSV + 1 MiB LZ77 disque",
+      "checksum": "150000:217718220136:274848:dec3bb148a682605:dec3bb148a682605",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "150000:217718220136:274848:dec3bb148a682605:dec3bb148a682605",
+          "compute_ms": {
+            "median": 688.972,
+            "min": 647.437,
+            "max": 1016.463,
+            "mean": 773.378,
+            "stdev": 160.203,
+            "samples": [
+              647.437,
+              1016.463,
+              857.13,
+              688.972,
+              656.889
+            ]
+          },
+          "wall_ms": {
+            "median": 792.591,
+            "min": 763.837,
+            "max": 1412.749
+          },
+          "max_rss_mb": 16.2
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "150000:217718220136:274848:dec3bb148a682605:dec3bb148a682605",
+          "compute_ms": {
+            "median": 28.897,
+            "min": 24.299,
+            "max": 36.117,
+            "mean": 29.232,
+            "stdev": 4.396,
+            "samples": [
+              36.117,
+              29.859,
+              24.299,
+              28.897,
+              26.986
+            ]
+          },
+          "wall_ms": {
+            "median": 1165.448,
+            "min": 977.541,
+            "max": 1355.96
+          },
+          "max_rss_mb": 163.82
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "150000:217718220136:274848:dec3bb148a682605:dec3bb148a682605",
+          "compute_ms": {
+            "median": 20.389,
+            "min": 19.223,
+            "max": 22.844,
+            "mean": 20.842,
+            "stdev": 1.7,
+            "samples": [
+              20.389,
+              19.34,
+              19.223,
+              22.413,
+              22.844
+            ]
+          },
+          "wall_ms": {
+            "median": 23.319,
+            "min": 21.11,
+            "max": 24.743
+          },
+          "max_rss_mb": 4.75
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "150000:217718220136:274848:dec3bb148a682605:dec3bb148a682605",
+          "compute_ms": {
+            "median": 20.19,
+            "min": 18.016,
+            "max": 23.02,
+            "mean": 20.64,
+            "stdev": 2.162,
+            "samples": [
+              22.675,
+              18.016,
+              19.299,
+              23.02,
+              20.19
+            ]
+          },
+          "wall_ms": {
+            "median": 21.94,
+            "min": 19.503,
+            "max": 24.819
+          },
+          "max_rss_mb": 2.9
+        }
+      }
+    },
+    "ex25_am_memory_p99": {
+      "id": "EX25",
+      "title": "AM #5 — Empreinte RAM (Max RSS), Fragmentation & P99",
+      "params": "12k objets · 1 500 ticks + purges",
+      "checksum": "12403456:497cb715e7c32b0c",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "12403456:497cb715e7c32b0c",
+          "compute_ms": {
+            "median": 212.646,
+            "min": 179.084,
+            "max": 244.111,
+            "mean": 213.602,
+            "stdev": 25.015,
+            "samples": [
+              229.637,
+              212.646,
+              202.53,
+              179.084,
+              244.111
+            ]
+          },
+          "wall_ms": {
+            "median": 255.418,
+            "min": 212.552,
+            "max": 279.345
+          },
+          "max_rss_mb": 23.7,
+          "extra_median": {
+            "p50_us": 82.8,
+            "p95_us": 159.9,
+            "p99_us": 291.6,
+            "max_us": 4517.1
+          }
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "12403456:497cb715e7c32b0c",
+          "compute_ms": {
+            "median": 55.824,
+            "min": 35.366,
+            "max": 65.536,
+            "mean": 53.053,
+            "stdev": 11.398,
+            "samples": [
+              35.366,
+              65.536,
+              55.824,
+              49.776,
+              58.761
+            ]
+          },
+          "wall_ms": {
+            "median": 1076.307,
+            "min": 976.477,
+            "max": 1108.65
+          },
+          "max_rss_mb": 168.99,
+          "extra_median": {
+            "p50_us": 20.6,
+            "p95_us": 39.0,
+            "p99_us": 90.8,
+            "max_us": 1703.9
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "12403456:497cb715e7c32b0c",
+          "compute_ms": {
+            "median": 30.428,
+            "min": 25.584,
+            "max": 40.152,
+            "mean": 31.38,
+            "stdev": 5.455,
+            "samples": [
+              28.703,
+              25.584,
+              30.428,
+              32.031,
+              40.152
+            ]
+          },
+          "wall_ms": {
+            "median": 32.706,
+            "min": 27.689,
+            "max": 43.0
+          },
+          "max_rss_mb": 15.02,
+          "extra_median": {
+            "p50_us": 11.4,
+            "p95_us": 18.3,
+            "p99_us": 58.2,
+            "max_us": 944.9
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "12403456:497cb715e7c32b0c",
+          "compute_ms": {
+            "median": 23.178,
+            "min": 21.136,
+            "max": 26.93,
+            "mean": 23.943,
+            "stdev": 2.713,
+            "samples": [
+              23.178,
+              26.93,
+              26.673,
+              21.798,
+              21.136
+            ]
+          },
+          "wall_ms": {
+            "median": 25.258,
+            "min": 23.169,
+            "max": 29.094
+          },
+          "max_rss_mb": 18.17,
+          "extra_median": {
+            "p50_us": 7.4,
+            "p95_us": 11.6,
+            "p99_us": 45.0,
+            "max_us": 1179.4
+          }
+        }
+      }
+    },
+    "ex26_am_polymorphism_dyn": {
+      "id": "EX26",
+      "title": "AM #6 — Polymorphisme dyn Trait & Génériques Swift-Style",
+      "params": "1,23M Box<dyn> + 600k génériques",
+      "checksum": "82965bfb0e216e82:6640cbf02579ad66",
+      "checksum_valid": true,
+      "winner": "Python+",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "82965bfb0e216e82:6640cbf02579ad66",
+          "compute_ms": {
+            "median": 679.373,
+            "min": 663.151,
+            "max": 772.731,
+            "mean": 694.381,
+            "stdev": 44.868,
+            "samples": [
+              668.386,
+              663.151,
+              688.265,
+              679.373,
+              772.731
+            ]
+          },
+          "wall_ms": {
+            "median": 715.333,
+            "min": 700.013,
+            "max": 805.18
+          },
+          "max_rss_mb": 10.98
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "82965bfb0e216e82:6640cbf02579ad66",
+          "compute_ms": {
+            "median": 8.795,
+            "min": 8.659,
+            "max": 9.262,
+            "mean": 8.908,
+            "stdev": 0.251,
+            "samples": [
+              8.795,
+              9.262,
+              8.751,
+              9.073,
+              8.659
+            ]
+          },
+          "wall_ms": {
+            "median": 2069.11,
+            "min": 1978.645,
+            "max": 2122.762
+          },
+          "max_rss_mb": 177.54
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "82965bfb0e216e82:6640cbf02579ad66",
+          "compute_ms": {
+            "median": 10.346,
+            "min": 10.171,
+            "max": 11.739,
+            "mean": 10.57,
+            "stdev": 0.661,
+            "samples": [
+              10.171,
+              10.346,
+              10.184,
+              10.411,
+              11.739
+            ]
+          },
+          "wall_ms": {
+            "median": 12.12,
+            "min": 11.749,
+            "max": 13.694
+          },
+          "max_rss_mb": 2.17
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "82965bfb0e216e82:6640cbf02579ad66",
+          "compute_ms": {
+            "median": 13.441,
+            "min": 13.215,
+            "max": 14.044,
+            "mean": 13.549,
+            "stdev": 0.354,
+            "samples": [
+              14.044,
+              13.441,
+              13.266,
+              13.781,
+              13.215
+            ]
+          },
+          "wall_ms": {
+            "median": 14.957,
+            "min": 14.75,
+            "max": 15.502
+          },
+          "max_rss_mb": 0.38
+        }
+      }
+    },
+    "ex27_am_error_parser": {
+      "id": "EX27",
+      "title": "AM #7 — Gestion d'Erreurs Result/? & Parseur Adversarial",
+      "params": "150k paquets TLV/UTF-8 (50% fuzz)",
+      "checksum": "75000:12500:12500:12500:12500:12500:12500:000000000072d9f0",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "75000:12500:12500:12500:12500:12500:12500:000000000072d9f0",
+          "compute_ms": {
+            "median": 714.183,
+            "min": 667.839,
+            "max": 743.357,
+            "mean": 709.393,
+            "stdev": 28.379,
+            "samples": [
+              667.839,
+              698.26,
+              743.357,
+              714.183,
+              723.328
+            ]
+          },
+          "wall_ms": {
+            "median": 1248.986,
+            "min": 1206.629,
+            "max": 1311.963
+          },
+          "max_rss_mb": 20.58
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "75000:12500:12500:12500:12500:12500:12500:000000000072d9f0",
+          "compute_ms": {
+            "median": 6.887,
+            "min": 6.756,
+            "max": 8.198,
+            "mean": 7.126,
+            "stdev": 0.603,
+            "samples": [
+              6.95,
+              6.756,
+              6.84,
+              6.887,
+              8.198
+            ]
+          },
+          "wall_ms": {
+            "median": 933.306,
+            "min": 894.041,
+            "max": 1056.261
+          },
+          "max_rss_mb": 159.9
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "75000:12500:12500:12500:12500:12500:12500:000000000072d9f0",
+          "compute_ms": {
+            "median": 6.923,
+            "min": 6.724,
+            "max": 7.203,
+            "mean": 6.949,
+            "stdev": 0.192,
+            "samples": [
+              7.073,
+              6.824,
+              6.724,
+              7.203,
+              6.923
+            ]
+          },
+          "wall_ms": {
+            "median": 23.701,
+            "min": 22.434,
+            "max": 23.983
+          },
+          "max_rss_mb": 12.39
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "75000:12500:12500:12500:12500:12500:12500:000000000072d9f0",
+          "compute_ms": {
+            "median": 6.035,
+            "min": 5.992,
+            "max": 6.145,
+            "mean": 6.066,
+            "stdev": 0.068,
+            "samples": [
+              6.025,
+              6.132,
+              6.035,
+              5.992,
+              6.145
+            ]
+          },
+          "wall_ms": {
+            "median": 16.296,
+            "min": 15.844,
+            "max": 17.718
+          },
+          "max_rss_mb": 11.55
+        }
+      }
+    },
+    "ex28_am_ml_sparse_mcmc_int4": {
+      "id": "EX28",
+      "title": "AM #8 — ML Niches : GNN Creux CSR, MCMC & INT4 Q4_0",
+      "params": "GNN 2k + MCMC 48k + INT4 2M MAC",
+      "checksum": "27522:28968:633:1158",
+      "checksum_valid": true,
+      "winner": "Rattle",
+      "languages": {
+        "python": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "27522:28968:633:1158",
+          "compute_ms": {
+            "median": 557.697,
+            "min": 552.118,
+            "max": 573.074,
+            "mean": 561.707,
+            "stdev": 8.929,
+            "samples": [
+              573.074,
+              569.115,
+              556.531,
+              552.118,
+              557.697
+            ]
+          },
+          "wall_ms": {
+            "median": 589.952,
+            "min": 584.554,
+            "max": 607.691
+          },
+          "max_rss_mb": 16.96
+        },
+        "python_plus": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "27522:28968:633:1158",
+          "compute_ms": {
+            "median": 5.984,
+            "min": 5.901,
+            "max": 6.118,
+            "mean": 5.986,
+            "stdev": 0.087,
+            "samples": [
+              5.984,
+              5.901,
+              6.011,
+              5.914,
+              6.118
+            ]
+          },
+          "wall_ms": {
+            "median": 873.914,
+            "min": 841.937,
+            "max": 978.541
+          },
+          "max_rss_mb": 157.18
+        },
+        "rust": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "27522:28968:633:1158",
+          "compute_ms": {
+            "median": 6.984,
+            "min": 6.751,
+            "max": 7.57,
+            "mean": 7.122,
+            "stdev": 0.334,
+            "samples": [
+              6.751,
+              7.359,
+              6.944,
+              7.57,
+              6.984
+            ]
+          },
+          "wall_ms": {
+            "median": 8.918,
+            "min": 8.731,
+            "max": 9.887
+          },
+          "max_rss_mb": 4.33
+        },
+        "rattle": {
+          "status": "ok",
+          "runs": 5,
+          "warmup": 1,
+          "checksum": "27522:28968:633:1158",
+          "compute_ms": {
+            "median": 5.24,
+            "min": 5.181,
+            "max": 5.549,
+            "mean": 5.311,
+            "stdev": 0.147,
+            "samples": [
+              5.549,
+              5.233,
+              5.353,
+              5.181,
+              5.24
+            ]
+          },
+          "wall_ms": {
+            "median": 6.665,
+            "min": 6.497,
+            "max": 6.958
+          },
+          "max_rss_mb": 1.66
+        }
+      }
+    }
+  }
+}
