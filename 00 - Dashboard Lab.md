@@ -15,8 +15,8 @@ tags:
 > Ce vault Obsidian / dépôt GitHub (`Deep-dives`) centralise mes expérimentations techniques, benchmarks reproductibles, prototypes et études empiriques. Chaque projet vit dans son propre dossier sous `Projets/` avec son dashboard dédié, ses scripts reproductibles et ses synthèses.
 > *(Miroir GitHub public : [[README|README.md]].)*
 
-> [!summary] 🌐 Synthèse Transversale du Lab (`LAB-01`, `LAB-01+`, `LAB-02` & `LAB-03` — 100 % Terminés)
-> Consultez [[01 - Synthese Globale - LAB-01, LAB-01+ & LAB-02|01 - Synthèse Globale — LAB-01, LAB-01+, LAB-02 & LAB-03 (CPU · OS · GPU · Moteurs)]] : consolidation complète des **`2 250+` exécutions**, **`60` exercices uniques** (`28` CPU + `16` GPU + `16` Systèmes/Moteurs), **`8` familles de piles**, **`100 %` validés**, avec le **graphe de répartition des points forts et faibles par langage** (`Assets/profil_forces_faiblesses_langages.png`), les 7 lois transversales et la matrice de décision unifiée.
+> [!summary] 🌐 Synthèse Transversale du Lab (`LAB-01`, `LAB-01+`, `LAB-02` & `LAB-03` — `8 / 8` campagnes `100 %` terminées)
+> Consultez [[01 - Synthese Globale - LAB-01, LAB-01+ & LAB-02|01 - Synthèse Globale — LAB-01, LAB-01+, LAB-02 & LAB-03 (CPU · OS · GPU · Moteurs)]] : consolidation complète des **`3 900+` exécutions sur 2 machines**, **`60` exercices uniques** (`28` CPU + `16` GPU + `16` Systèmes/Moteurs), **`8` familles de piles**, **`100 %` validés**, avec le **graphe de répartition des points forts et faibles par langage** (`Assets/profil_forces_faiblesses_langages.png`), les 7 lois transversales et la matrice de décision unifiée.
 
 ---
 
