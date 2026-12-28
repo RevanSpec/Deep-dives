@@ -7,8 +7,8 @@ gpu: NVIDIA RTX A1000 6 Go + Intel UHD (non sollicités en LAB-01+)
 ram: 32 Go DDR5
 os: Fedora 44 Linux natif (x86_64)
 statut: termine
-date_mesure: 2026-12-24
-date_maj: 2026-12-27
+date_mesure: 2026-12-28
+date_maj: 2026-12-28
 donnees_json: Resultats/results_lab01plus_i7_13700h_rtx_a1000.json
 tags:
   - cat/analyse
@@ -18,64 +18,66 @@ tags:
   - machine/i7-13700h-rtxa1000
 ---
 
-# 💻 Synthèse LAB-01+ — `i7-13700H + RTX A1000 + 32 Go DDR5`
+# 💻 Synthèse LAB-01+ (4 Colonnes) — `i7-13700H + RTX A1000 + 32 Go DDR5`
 
 ← [[00 - Dashboard Projet|Dashboard LAB-01 / 01+]] | [[Synthese - LAB-01+ - i5-10600KF + RTX 3070 + 32 Go DDR4|Comparer avec i5-10600KF + RTX 3070]] | [[06 - Analyse Python+ (NumPy SciPy Numba) - Campagne i7-13700H|Analyse détaillée Python+ (i7)]] | [[00 - Dashboard Lab|Dashboard Lab]]
 
-> [!summary] Fiche Machine & Verdict — `LAB-01+` (`Python pur` vs `Python+` vs `Rust`, Fedora 44 natif)
+> [!summary] Fiche Machine & Verdict — `LAB-01+` **Campagne complète 4 colonnes (`Python` · `Python+` · `Rust` · `Rattle proved-o3`, Fedora 44 natif)**
 > - **Configuration matérielle** : `13th Gen Intel Core i7-13700H` (`14C/20T`, AVX2/FMA) · `NVIDIA RTX A1000 6 Go` + `Intel UHD` *(inactifs — CPU)* · `32 Go DDR5` · **Fedora 44 Linux natif**.
-> - **Protocole** : **`504` runs** (`5` + `1` warmup × `28` exercices × `3` piles) · **`84 / 84` checksums identiques (`100 %`)**. *(Colonne Rattle en attente de bootstrap Fedora 44.)*
-> - **Source JSON** : `Resultats/results_lab01plus_i7_13700h_rtx_a1000.json` (`2026-12-24`).
-> - **Verdict** : Sur ce processeur moderne AVX2/FMA + DDR5, **`Python+` (`NumPy / SciPy / Numba -mcpu=native`) bat Rust (`-O3` SSE2 portable) `18 – 10` en calcul pur** (et **`9 – 2` en ML** ! `GM 56,60×` vs `54,63×`). Mais en **temps total *wall* (`9,64 s` vs `0,63 s`)**, **démarrage (`318,9` vs `1,93 ms`, `165×`)**, **RAM (`147,2` vs `3,88 Mo`, `38×`)** et **angles morts système (`EX21`, `EX22`, `EX24`, `EX25`, `EX27`)**, **Rust conserve une avance structurelle décisive**.
+> - **Protocole** : **`672` runs** (`5` + `1` warmup × `28` exercices × `4` piles) · **`112 / 112` checksums identiques (`100 %`)** · `28/28` binaires Rattle formellement prouvés (`proved-o3`).
+> - **Source JSON** : `Resultats/results_lab01plus_i7_13700h_rtx_a1000.json` (`2026-12-28`).
+> - **Verdict** : Sur ce CPU Raptor Lake AVX2/FMA + DDR5, **`Python+` (`NumPy / SciPy / Numba -mcpu=native`) remporte `16` victoires en calcul pur (`8/11` en ML, `GM 56,14×`)** devant **Rattle `proved-o3` (`7` victoires, `GM 54,05×`, `2,43 Mo` RAM)** et **Rust (`5` victoires, `GM 54,31×`, `3,89 Mo` RAM)**. En revanche, en **temps *wall* cumulé**, **Rust (`0,63 s`)** et **Rattle (`0,64 s`)** sont **`15×` plus rapides que `Python+` (`9,43 s`)**, démarrent **`156×` à `174×` plus vite** (`1,99` / `1,79 ms` vs `311,3 ms`), consomment **`38×` à `61×` moins de RAM** (`3,89` / `2,43 Mo` vs `147,2 Mo`) et dominent les **8 Angles Morts système (`6/8` victoires pour Rattle)** !
 
 ---
 
-## 1. KPIs consolidés (`3` colonnes sur `i7-13700H DDR5`)
+## 1. KPIs consolidés (`4` colonnes sur `i7-13700H DDR5`)
 
-| Pile | Victoires (`28` exos) | Victoires ML (`11`) | Cumul calcul (`28` méd.) | Cumul *wall* | GM vs Py pur | Boot méd. | `Max RSS` moy. | Gain calcul vs `i5 DDR4` |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Python pur (`3.14`)** | 0 | 0 | `30 937,9 ms` | `32 141,4 ms` | `1,00×` | `21,58 ms` | `15,65 Mo` | `1,56×` |
-| **`Python+` (`NumPy/SciPy/Numba`)** | **18** | **9** | `639,7 ms` | `9 637,0 ms` | **`56,60×`** | `318,93 ms` | `147,23 Mo` | **`1,59×`** *(et boot `2,45×` plus vite)* |
-| **Rust (`-O3 fat-LTO`)** | 10 | 2 | **`561,9 ms`** | **`632,3 ms`** | `54,63×` | **`1,93 ms`** | **`3,88 Mo`** | `1,50×` |
+| Pile | Victoires (`28` exos) | Victoires ML (`11`) | Duels gagnés | Cumul calcul (`28` méd.) | Cumul *wall* | GM vs Py pur | Boot méd. | `Max RSS` moy. | Gain GM vs `i5 DDR4` |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|
+| **Python pur (`3.14.11`)** | 0 | 0 | `0` | `30 472,5 ms` | `31 690,2 ms` | `1,00×` | `21,27 ms` | `15,66 Mo` | `1,65×` |
+| **`Python+` (`NumPy/SciPy/Numba`)** | **16** | **8** | **`16–12` vs Rust · `18–10` vs Rattle** | `635,2 ms` | `9 431,7 ms` | **`56,14×`** | `311,25 ms` | `147,21 Mo` | **`1,65×`** *(boot `2,51×`)* |
+| **Rust (`-O3 fat-LTO`)** | 5 | 2 | `12–16` vs `Py+` · `14–14` vs Rattle | **`554,9 ms`** | **`628,6 ms`** | `54,31×` | `1,99 ms` | `3,89 Mo` | `1,53×` |
+| **Rattle (`proved-o3`)** | 7 | 1 | `10–18` vs `Py+` · `14–14` vs Rust | `576,3 ms` | `635,3 ms` | `54,05×` | **`1,79 ms`** | **`2,43 Mo`** | `1,42×` |
 
 ---
 
-## 2. Tableau complet des `28` exercices (`i7-13700H DDR5`, Fedora 44)
+## 2. Tableau complet des `28` exercices (`4` colonnes, `i7-13700H DDR5`, Fedora 44)
 
-| ID | Exercice | Python pur (ms) | `Python+` (ms) | Rust (ms) | Ratio `Py+` / Rust | `Max RSS` Py+ / Rs (Mo) | Gagnant |
+| ID | Exercice | Python pur (ms) | `Python+` (ms) | Rust (ms) | Rattle (ms) | `Max RSS` Py+ / Rs / Rt (Mo) | Gagnant 4 col. |
 |---|---|---:|---:|---:|---:|---|---|
-| **EX01** | Crible d'Ératosthène | 322,54 | **11,66** | 13,05 | **1,12×** | 157,0 / **6,5** | **`Python+`** |
-| **EX02** | MatMul `f64` | 618,48 | **0,73** | 3,40 | **4,64×** | 30,9 / **3,3** | **`Python+`** *(OpenBLAS)* |
-| **EX03** | Tri Quicksort itératif | 235,37 | 17,63 | **14,22** | 0,81× | 154,6 / **4,0** | **Rust** |
-| **EX04** | Monte Carlo Pi | 2 349,82 | **14,41** | 15,00 | **1,04×** | 152,1 / **1,9** | **`Python+`** |
-| **EX05** | Fréquence de Mots & HashMap | 119,17 | **8,32** | 11,12 | **1,34×** | 165,3 / **4,5** | **`Python+`** |
-| **EX06** | N-Corps 3D & Singularités | 265,16 | **3,99** | 7,08 | **1,77×** | 153,3 / **1,9** | **`Python+`** |
-| **EX07** | Arithmétique 128b & Pollard-Rho | 82,66 | **3,90** | 4,13 | **1,06×** | 153,3 / **2,0** | **`Python+`** |
-| **EX08** | Mandelbrot IEEE-754 | 2 929,58 | 85,37 | **85,18** | 1,00× | 152,6 / **1,8** | **Rust** |
-| **EX09** | Dijkstra Pathologique | 848,53 | 58,34 | **45,56** | 0,78× | 156,4 / **5,6** | **Rust** |
-| **EX10** | N-Reines & Levenshtein | 4 848,67 | **164,68** | 167,78 | **1,02×** | 154,3 / **2,0** | **`Python+`** |
-| **EX11** | ML — Régression Logistique | 1 038,04 | **11,73** | 12,48 | **1,06×** | 153,7 / **3,5** | **`Python+`** |
-| **EX12** | ML — K-Means++ | 462,79 | **2,75** | 2,90 | **1,05×** | 154,4 / **2,7** | **`Python+`** |
-| **EX13** | ML — GBDT | 310,03 | 10,37 | **7,91** | 0,76× | 153,6 / **2,2** | **Rust** |
-| **EX14** | ML — MLP + Backprop + Adam | 5 176,27 | **12,29** | 19,37 | **1,58×** | 155,3 / **2,9** | **`Python+`** |
-| **EX15** | ML — Transformer Attention | 1 371,75 | **4,40** | 7,25 | **1,65×** | 155,7 / **3,6** | **`Python+`** |
-| **EX16** | ML — SVM RBF (SMO) | 143,63 | **1,93** | 2,92 | **1,51×** | 154,3 / **3,3** | **`Python+`** |
-| **EX17** | ML — PCA / SVD Spectrale | 178,90 | **0,98** | 1,51 | **1,54×** | 157,2 / **3,4** | **`Python+`** |
-| **EX18** | ML — KD-Tree + 5-NN | 862,14 | **17,93** | 21,58 | **1,20×** | 154,3 / **2,9** | **`Python+`** |
-| **EX19** | ML — HMM (Forward + Viterbi) | 715,74 | 31,75 | **28,09** | 0,88× | 153,9 / **2,7** | **Rust** |
-| **EX20** | ML — Vision CNN 2D + `INT8` | 2 433,31 | **5,60** | 13,16 | **2,35×** | 154,9 / **2,4** | **`Python+`** |
-| **EX21** | AM #1 — Multi-Thread & Mutex | 3 076,56 | 64,66 | **27,45** | 0,42× | 152,5 / **2,1** | **Rust** |
-| **EX22** | AM #2 — Async `20k` Coroutines | 234,93 | 53,97 | **2,12** | 0,04× | 20,7 / **3,7** | **Rust** |
-| **EX23** | AM #3 — AnTT & SIMD Explicite | 764,40 | **4,15** | 5,80 | **1,40×** | 155,2 / **3,1** | **`Python+`** |
-| **EX24** | AM #4 — OS I/O Disque & LZ77 | 347,00 | 15,97 | **13,30** | 0,83× | 162,4 / **4,6** | **Rust** |
-| **EX25** | AM #5 — `Max RSS` & `P99` | 90,79 | 18,23 | **11,32** | 0,62× | 167,3 / **14,8** | **Rust** |
-| **EX26** | AM #6 — `dyn` & Génériques | 371,33 | **5,21** | 8,68 | **1,67×** | 173,3 / **2,0** | **`Python+`** |
-| **EX27** | AM #7 — `Result`/`?` & Parseur | 401,85 | 4,91 | **4,10** | 0,83× | 158,6 / **11,9** | **Rust** |
-| **EX28** | AM #8 — GNN, MCMC & `INT4` | 338,52 | **3,82** | 5,47 | **1,43×** | 155,5 / **3,8** | **`Python+`** |
+| **EX01** | Crible d'Ératosthène | 323,56 | **11,35** | 13,70 | 17,23 | 156,6 / 6,7 / **4,7** | **`Python+`** |
+| **EX02** | MatMul `f64` | 603,37 | **0,71** | 3,42 | 3,40 | 30,7 / 3,2 / **1,7** | **`Python+`** *(OpenBLAS)* |
+| **EX03** | Tri Quicksort itératif | 226,61 | 17,31 | **13,95** | 15,01 | 154,9 / 4,1 / **2,5** | **Rust** |
+| **EX04** | Monte Carlo Pi | 2 313,40 | **14,25** | 15,26 | 24,90 | 152,2 / 1,8 / **0,4** | **`Python+`** |
+| **EX05** | Fréquence de Mots & HashMap | 116,30 | **8,09** | 11,10 | 8,27 | 165,1 / 4,3 / **2,8** | **`Python+`** |
+| **EX06** | N-Corps 3D & Singularités | 259,50 | 3,94 | **3,82** | 3,84 | 153,4 / 1,8 / **0,4** | **Rust** |
+| **EX07** | Arithmétique 128b & Pollard-Rho | 81,50 | **3,83** | 5,10 | 5,24 | 153,3 / 1,9 / **0,4** | **`Python+`** |
+| **EX08** | Mandelbrot IEEE-754 | 2 879,25 | 84,06 | **84,00** | 95,34 | 152,7 / 1,8 / **0,4** | **Rust** |
+| **EX09** | Dijkstra Pathologique | 816,36 | 57,22 | 46,30 | **45,21** | 156,2 / 5,7 / **3,8** | **Rattle** |
+| **EX10** | N-Reines & Levenshtein | 4 779,28 | **161,44** | 164,79 | 170,48 | 154,0 / 1,8 / **0,4** | **`Python+`** |
+| **EX11** | ML — Régression Logistique | 1 019,56 | 11,79 | **11,70** | 13,06 | 154,3 / 3,5 / **1,1** | **Rust** |
+| **EX12** | ML — K-Means++ | 460,80 | **2,68** | 3,38 | 5,94 | 154,3 / 2,8 / **1,1** | **`Python+`** |
+| **EX13** | ML — GBDT | 305,54 | 10,11 | **9,41** | 10,01 | 153,4 / **2,1** / 2,8 | **Rust** |
+| **EX14** | ML — MLP + Backprop + Adam | 5 081,15 | **14,01** | 17,96 | 16,66 | 155,4 / 2,8 / **0,6** | **`Python+`** |
+| **EX15** | ML — Transformer Attention | 1 356,00 | **4,21** | 6,47 | 6,03 | 155,9 / 3,6 / **1,3** | **`Python+`** |
+| **EX16** | ML — SVM RBF (SMO) | 136,81 | **1,87** | 2,93 | 3,29 | 154,5 / 3,5 / **1,1** | **`Python+`** |
+| **EX17** | ML — PCA / SVD Spectrale | 168,94 | **0,99** | 1,33 | 1,42 | 157,0 / 3,4 / **1,6** | **`Python+`** |
+| **EX18** | ML — KD-Tree + 5-NN | 841,07 | **17,53** | 20,04 | 18,35 | 154,3 / 2,7 / **1,1** | **`Python+`** |
+| **EX19** | ML — HMM (Forward + Viterbi) | 707,77 | 31,27 | 29,35 | **23,72** | 154,1 / 2,6 / **0,5** | **Rattle** |
+| **EX20** | ML — Vision CNN 2D + `INT8` | 2 383,58 | **5,47** | 12,24 | 29,37 | 155,2 / 2,6 / **0,8** | **`Python+`** |
+| **EX21** | AM #1 — Multi-Thread & Mutex | 3 086,04 | 67,69 | 26,14 | **13,18** | 152,2 / 2,1 / **0,4** | **Rattle** |
+| **EX22** | AM #2 — Async `20k` Coroutines | 240,19 | 53,67 | 2,44 | **1,95** | 20,5 / 3,7 / **3,3** | **Rattle** |
+| **EX23** | AM #3 — AnTT & SIMD Explicite | 746,33 | **4,15** | 6,77 | 4,24 | 155,1 / 3,2 / **0,7** | **`Python+`** *(ex æquo Rt `4,24`)* |
+| **EX24** | AM #4 — OS I/O Disque & LZ77 | 350,44 | 16,08 | 15,11 | **13,38** | 161,9 / 4,5 / **2,9** | **Rattle** |
+| **EX25** | AM #5 — `Max RSS` & `P99` | 90,32 | 17,48 | 10,52 | **7,48** | 167,2 / **14,8** / 18,2 | **Rattle** |
+| **EX26** | AM #6 — `dyn` & Génériques | 365,37 | **5,35** | 8,34 | 11,35 | 173,3 / 2,0 / **0,4** | **`Python+`** |
+| **EX27** | AM #7 — `Result`/`?` & Parseur | 399,43 | 4,86 | 4,14 | **3,40** | 158,4 / 12,0 / **11,5** | **Rattle** |
+| **EX28** | AM #8 — GNN, MCMC & `INT4` | 333,98 | **3,78** | 5,24 | 4,51 | 155,7 / 3,9 / **1,6** | **`Python+`** |
 
 ---
 
-## 3. Spécificités observées sur `i7-13700H + 32 Go DDR5`
+## 3. Spécificités observées sur `i7-13700H + 32 Go DDR5` (`4` colonnes)
 
-- **Pourquoi `Python+` creuse l'écart sur `i7-13700H` (`18–10` vs `16–12` sur `i5`)** : Numba compile automatiquement en `-mcpu=native` (AVX2/FMA Raptor Lake), alors que `cargo --release` cible par défaut `x86-64` SSE2 portable. L'expérience de contrôle `-C target-cpu=native` (détaillée dans [[06 - Analyse Python+ (NumPy SciPy Numba) - Campagne i7-13700H|06 - Analyse Python+]]) fait regagner `+15 %` à `+31 %` à Rust.
-- **Taxe système réduite mais toujours massive** : Fedora 44 natif divise le démarrage de `Python+` par `2,45×` par rapport à WSL2 (`318,9` vs `781,3 ms`), mais il reste **`165×` plus lent que Rust (`1,93 ms`)** avec **`38×` plus de RAM (`147,2` vs `3,88 Mo`)**.
+- **Changement de leader en calcul pur (`Python+ 16` vs `Rattle 12` sur `i5`)** : sur Raptor Lake AVX2/FMA + DDR5, Numba (`-mcpu=native`) exploite directement les FMA/AVX2 modernes et bascule en tête sur le ML (`8/11`) et plusieurs noyaux arithmétiques (`EX05`, `EX16`, `EX18`, `EX23`, `EX28`), là où Rattle et Rust compilent par défaut pour une cible portable.
+- **Domination absolue de Rattle sur les Angles Morts système (`5/8` victoires absolues, `7/8` face à Rust)** : `EX21` (`5,1×` vs `Python+`), `EX22` (`27,6×` vs `Python+`), `EX24`, `EX25` (`2,3×` vs `Python+` & `9,2×` moins de RAM) et `EX27` (`1,43×` vs `Python+`), avec en bonus `EX23` au coude-à-coude (`4,24` vs `4,15 ms`, min `2,46 ms` en Rattle !).
+- **Taxe système toujours rédhibitoire pour les tâches courtes en `Python+`** : même sous Fedora 44 natif (`2,51×` plus rapide qu'en WSL2 au démarrage), `Python+` paie **`311,3 ms`** de boot et **`147,2 Mo`** de RAM contre **`1,79 ms`** / **`2,43 Mo`** pour **Rattle `proved-o3`** et **`1,99 ms`** / **`3,89 Mo`** pour **Rust**.

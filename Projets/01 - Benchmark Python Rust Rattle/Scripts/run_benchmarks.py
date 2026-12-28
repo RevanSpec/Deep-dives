@@ -471,8 +471,8 @@ def get_rust_target_dir(rust_dir: Path) -> Path:
 
 
 def prepare_rattle_workspace(rattle_src_dir: Path) -> Path:
-    """Sur WSL2 (/mnt/c), synchronise le module Bazel vers ext4 (~/.cache) pour eviter les limites de symlinks NTFS."""
-    if platform.system() == "Linux" and str(rattle_src_dir).startswith("/mnt/"):
+    """Synchronise le module Bazel vers ~/.cache/lab01_rattle_ws si sous /mnt/ (WSL2) ou chemin avec espaces."""
+    if platform.system() == "Linux" and (str(rattle_src_dir).startswith("/mnt/") or " " in str(rattle_src_dir)):
         ws_dir = Path.home() / ".cache" / "lab01_rattle_ws"
         ws_dir.mkdir(parents=True, exist_ok=True)
         for item in rattle_src_dir.iterdir():
