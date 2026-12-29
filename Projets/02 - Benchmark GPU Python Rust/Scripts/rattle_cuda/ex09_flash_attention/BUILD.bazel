@@ -1,0 +1,14 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "lab02_ex09",
+    axioms = ["rcuda_sys"],
+    cc_deps = ["//rcuda_sys:rcuda_shim_c"],
+    o3 = True,
+    proved = True,
+    deps = [
+        "//rcuda_sys",
+        "//rcuda_util",
+        "@rattle//library/std",
+    ],
+)

@@ -1,0 +1,128 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const W: usize = 4096;
+const H: usize = 2048;
+const N: usize = W * H;
+
+fn build_hdr() -> Vec<f32> {
+    let mut img = vec![0.0f32; N];
+    let scale = 4.0f32 / 4096.0f32;
+    let mut i: usize = 0;
+    while i < N {
+        img[i] = (((i as u32).wrapping_mul(2654435761) >> 20) as f32) * scale;
+        i += 1;
+    }
+    img
+}
+
+fn parse_ptx(default_path: &str) -> String {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx = String::from(default_path);
+    let mut i: usize = 1;
+    while i + 1 < args.len() {
+        if args[i] == "--ptx" {
+            ptx = args[i + 1].clone();
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    ptx
+}
+
+fn main() {
+    let ptx_path = parse_ptx(
+        "/mnt/c/Deep-dives/Projets/02 - Benchmark GPU Python Rust/Scripts/rattle_cuda/ptx/ex16_am_multi_gpu_portability.ptx",
+    );
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    let f_bh = rcuda_module_get_func(module, b"blur_h");
+    let f_bv = rcuda_module_get_func(module, b"blur_v");
+    let f_ac = rcuda_module_get_func(module, b"aces_gamma");
+
+    let img = build_hdr();
+    let d_in = rcuda_mem_alloc_zero(N * 4);
+    let d_t1 = rcuda_mem_alloc_zero(N * 4);
+    let d_t2 = rcuda_mem_alloc_zero(N * 4);
+
+    let mut a_bh = args_new();
+    arg_ptr(&mut a_bh, d_in);
+    arg_ptr(&mut a_bh, d_t1);
+    arg_i32(&mut a_bh, W as i32);
+    arg_i32(&mut a_bh, H as i32);
+
+    let mut a_bv = args_new();
+    arg_ptr(&mut a_bv, d_t1);
+    arg_ptr(&mut a_bv, d_t2);
+    arg_i32(&mut a_bv, W as i32);
+    arg_i32(&mut a_bv, H as i32);
+
+    let mut a_ac = args_new();
+    arg_ptr(&mut a_ac, d_t2);
+    arg_ptr(&mut a_ac, d_t1);
+    arg_i32(&mut a_ac, N as i32);
+
+    let gx2 = (W as u32) / 16;
+    let gy2 = (H as u32) / 16;
+    let gx1 = (N as u32) / 256;
+
+    // Warmup
+    let _ = rcuda_htod_f32(d_in, &img, stream);
+    let _ = launch_2d(f_bh, gx2, gy2, 16, 16, 0, stream, &a_bh);
+    let _ = launch_2d(f_bv, gx2, gy2, 16, 16, 0, stream, &a_bv);
+    let _ = launch_1d(f_ac, gx1, 256, 0, stream, &a_ac);
+    let _ = rcuda_stream_sync(stream);
+
+    // Measure
+    let ev_s = rcuda_event_create(0);
+    let ev_e = rcuda_event_create(0);
+    let mut out = vec![0.0f32; N];
+    let t_e2e = Instant::now();
+    let _ = rcuda_htod_f32(d_in, &img, stream);
+    let _ = rcuda_event_record(ev_s, stream);
+    let _ = launch_2d(f_bh, gx2, gy2, 16, 16, 0, stream, &a_bh);
+    let _ = launch_2d(f_bv, gx2, gy2, 16, 16, 0, stream, &a_bv);
+    let _ = launch_1d(f_ac, gx1, 256, 0, stream, &a_ac);
+    let _ = rcuda_event_record(ev_e, stream);
+    let _ = rcuda_dtoh_f32(&mut out, d_t1, stream);
+    let _ = rcuda_stream_sync(stream);
+    let e2e_ms = t_e2e.elapsed().as_secs_f64() * 1000.0;
+    let _ = rcuda_event_sync(ev_e);
+    let kernel_ms = rcuda_event_elapsed_ms(ev_s, ev_e) as f64;
+
+    let mut sum = 0.0f64;
+    let mut sum_sq = 0.0f64;
+    let mut i: usize = 0;
+    while i < N {
+        let vf = out[i] as f64;
+        sum += vf;
+        sum_sq += vf * vf;
+        i += 1;
+    }
+    let l2 = sum_sq.sqrt();
+    let bytes = 3.0 * 2.0 * (N as f64) * 4.0;
+    let gbs = bytes / (kernel_ms * 1.0e6);
+    let vram_mb = ((3 * N * 4) as f64) / (1024.0 * 1024.0);
+
+    println!(
+        "RESULT|exercise=ex16_am_multi_gpu_portability|lang=rattle_cuda|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=GB/s|metric_val={:.3}|checksum=fp:{:.4}:{:.4}:{:.5}:{:.5}:{:.5}",
+        kernel_ms, e2e_ms, vram_mb, gbs, l2, sum, out[0], out[(H / 2) * W + (W / 2)], out[N - 1]
+    );
+
+    let _ = rcuda_event_destroy(ev_s);
+    let _ = rcuda_event_destroy(ev_e);
+    let _ = rcuda_mem_free(d_in);
+    let _ = rcuda_mem_free(d_t1);
+    let _ = rcuda_mem_free(d_t2);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

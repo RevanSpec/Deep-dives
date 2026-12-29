@@ -1,0 +1,148 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const BH: usize = 16;
+const T: usize = 2048;
+const D: usize = 64;
+
+fn build_qkv() -> (Vec<f32>, Vec<f32>, Vec<f32>) {
+    let total = BH * T * D;
+    let mut q = vec![0.0f32; total];
+    let mut k = vec![0.0f32; total];
+    let mut v = vec![0.0f32; total];
+    let mut h: usize = 0;
+    while h < BH {
+        let mut t: usize = 0;
+        while t < T {
+            let outlier = (t % 127) == 0;
+            let base = (h * T + t) * D;
+            let mut d: usize = 0;
+            while d < D {
+                let idx = (base + d) as u32;
+                let mut qv = (((idx.wrapping_mul(2654435761) >> 24) as i32 - 128) as f32) * 0.015;
+                let mut kv = (((idx.wrapping_mul(2246822519) >> 24) as i32 - 128) as f32) * 0.015;
+                let vv = (((idx.wrapping_mul(3266489917) >> 24) as i32 - 128) as f32) * 0.015;
+                if outlier && d < 8 {
+                    qv *= 4.0;
+                    kv *= 4.0;
+                }
+                q[base + d] = qv;
+                k[base + d] = kv;
+                v[base + d] = vv;
+                d += 1;
+            }
+            t += 1;
+        }
+        h += 1;
+    }
+    (q, k, v)
+}
+
+fn parse_ptx(default_path: &str) -> String {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx = String::from(default_path);
+    let mut i: usize = 1;
+    while i + 1 < args.len() {
+        if args[i] == "--ptx" {
+            ptx = args[i + 1].clone();
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    ptx
+}
+
+fn main() {
+    let ptx_path = parse_ptx(
+        "/mnt/c/Deep-dives/Projets/02 - Benchmark GPU Python Rust/Scripts/rattle_cuda/ptx/ex09_flash_attention.ptx",
+    );
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    let func = rcuda_module_get_func(module, b"flash_attn_causal_f32");
+
+    let (q, k, v) = build_qkv();
+    let total = BH * T * D;
+    let d_q = rcuda_mem_alloc_zero(total * 4);
+    let d_k = rcuda_mem_alloc_zero(total * 4);
+    let d_v = rcuda_mem_alloc_zero(total * 4);
+    let d_o = rcuda_mem_alloc_zero(total * 4);
+
+    let mut ka = args_new();
+    arg_ptr(&mut ka, d_q);
+    arg_ptr(&mut ka, d_k);
+    arg_ptr(&mut ka, d_v);
+    arg_ptr(&mut ka, d_o);
+    arg_i32(&mut ka, T as i32);
+
+    let gx = (T as u32) / 32;
+    let gy = BH as u32;
+
+    // Warmup
+    let _ = rcuda_htod_f32(d_q, &q, stream);
+    let _ = rcuda_htod_f32(d_k, &k, stream);
+    let _ = rcuda_htod_f32(d_v, &v, stream);
+    let _ = launch_2d(func, gx, gy, 256, 1, 0, stream, &ka);
+    let _ = rcuda_stream_sync(stream);
+
+    // Measure
+    let ev_s = rcuda_event_create(0);
+    let ev_e = rcuda_event_create(0);
+    let mut out = vec![0.0f32; total];
+    let t_e2e = Instant::now();
+    let _ = rcuda_htod_f32(d_q, &q, stream);
+    let _ = rcuda_htod_f32(d_k, &k, stream);
+    let _ = rcuda_htod_f32(d_v, &v, stream);
+    let _ = rcuda_event_record(ev_s, stream);
+    let _ = launch_2d(func, gx, gy, 256, 1, 0, stream, &ka);
+    let _ = rcuda_event_record(ev_e, stream);
+    let _ = rcuda_dtoh_f32(&mut out, d_o, stream);
+    let _ = rcuda_stream_sync(stream);
+    let e2e_ms = t_e2e.elapsed().as_secs_f64() * 1000.0;
+    let _ = rcuda_event_sync(ev_e);
+    let kernel_ms = rcuda_event_elapsed_ms(ev_s, ev_e) as f64;
+
+    let mut sum = 0.0f64;
+    let mut sum_sq = 0.0f64;
+    let mut i: usize = 0;
+    while i < total {
+        let xf = out[i] as f64;
+        sum += xf;
+        sum_sq += xf * xf;
+        i += 1;
+    }
+    let l2 = sum_sq.sqrt();
+    let flops = 2.0 * (BH as f64) * (T as f64) * (T as f64) * (D as f64);
+    let tflops = flops / (kernel_ms * 1.0e9);
+    let vram_mb = ((total * 4 * 4) as f64) / (1024.0 * 1024.0);
+
+    println!(
+        "RESULT|exercise=ex09_flash_attention|lang=rattle_cuda|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=TFLOP/s|metric_val={:.4}|checksum=fp:{:.4}:{:.4}:{:.5}:{:.5}:{:.5}",
+        kernel_ms,
+        e2e_ms,
+        vram_mb,
+        tflops,
+        l2,
+        sum,
+        out[0],
+        out[1024 * D + 31],
+        out[((BH - 1) * T + (T - 1)) * D + (D - 1)]
+    );
+
+    let _ = rcuda_event_destroy(ev_s);
+    let _ = rcuda_event_destroy(ev_e);
+    let _ = rcuda_mem_free(d_q);
+    let _ = rcuda_mem_free(d_k);
+    let _ = rcuda_mem_free(d_v);
+    let _ = rcuda_mem_free(d_o);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

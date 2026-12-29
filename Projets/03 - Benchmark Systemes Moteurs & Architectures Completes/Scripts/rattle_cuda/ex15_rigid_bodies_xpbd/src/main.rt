@@ -1,0 +1,433 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const N_BODIES: usize = 16_384;
+const N_STEPS: usize = 240;
+const SUBSTEPS: usize = 4;
+const MAX_NEIGH: usize = 24;
+const CELL_SIZE: f32 = 0.62;
+const GMIN_X: f32 = -8.06;
+const GMIN_Y: f32 = -0.20;
+const GMIN_Z: f32 = -8.06;
+const GX: usize = 26;
+const GY: usize = 48;
+const GZ: usize = 26;
+const N_CELLS: usize = GX * GY * GZ;
+const N_CELLS_PAD: usize = 32_768;
+const BOX_HX: f32 = 7.5;
+const BOX_HZ: f32 = 7.5;
+const BOX_YMAX: f32 = 36.0;
+const CU_STREAM_CAPTURE_MODE_THREAD_LOCAL: u32 = 1;
+
+fn pcg_u32(mut v: u32) -> u32 {
+    v = v.wrapping_mul(747796405).wrapping_add(2891336453);
+    let w = ((v >> ((v >> 28).wrapping_add(4))) ^ v).wrapping_mul(277803737);
+    (w >> 22) ^ w
+}
+
+fn build_init_scene() -> (Vec<f32>, Vec<f32>, Vec<f32>, Vec<f32>) {
+    let mut pos_r = Vec::with_capacity(N_BODIES * 4);
+    let mut vel_im = Vec::with_capacity(N_BODIES * 4);
+    let mut omega_ii = Vec::with_capacity(N_BODIES * 4);
+    let mut quat = Vec::with_capacity(N_BODIES * 4);
+    let mut i: usize = 0;
+    while i < N_BODIES {
+        let ix = i % 32;
+        let iz = (i / 32) % 32;
+        let iy = i / 1024;
+        let h = pcg_u32((i as u32).wrapping_mul(747796405).wrapping_add(12345));
+        let u0 = ((h & 0xFFFF) as f32) / 65535.0;
+        let u1 = (((h >> 16) & 0xFFFF) as f32) / 65535.0;
+        let r = 0.10 + 0.20 * u0;
+        let m = 1.0 + 9.0 * u1;
+        let inv_m = 1.0 / m;
+        let inv_i = 1.0 / (0.4 * m * r * r);
+        let x = -6.7 + (ix as f32) * (13.4 / 31.0) + (u0 - 0.5) * 0.06;
+        let z = -6.7 + (iz as f32) * (13.4 / 31.0) + (u1 - 0.5) * 0.06;
+        let y = 13.0 + (iy as f32) * 0.68 + ((u0 + u1) - 1.0) * 0.04;
+        pos_r.push(x); pos_r.push(y); pos_r.push(z); pos_r.push(r);
+        vel_im.push(0.0); vel_im.push(0.0); vel_im.push(0.0); vel_im.push(inv_m);
+        omega_ii.push(0.0); omega_ii.push(0.0); omega_ii.push(0.0); omega_ii.push(inv_i);
+        quat.push(0.0); quat.push(0.0); quat.push(0.0); quat.push(1.0);
+        i += 1;
+    }
+    (pos_r, vel_im, omega_ii, quat)
+}
+
+fn clamp_i(v: isize, lo: isize, hi: isize) -> usize {
+    if v < lo { lo as usize } else if v > hi { hi as usize } else { v as usize }
+}
+
+fn cell_coords(px: f32, py: f32, pz: f32) -> (usize, usize, usize) {
+    let fx = (px - GMIN_X) / CELL_SIZE;
+    let fy = (py - GMIN_Y) / CELL_SIZE;
+    let fz = (pz - GMIN_Z) / CELL_SIZE;
+    let ix = if fx < 0.0 { (fx as isize) - 1 } else { fx as isize };
+    let iy = if fy < 0.0 { (fy as isize) - 1 } else { fy as isize };
+    let iz = if fz < 0.0 { (fz as isize) - 1 } else { fz as isize };
+    (clamp_i(ix, 0, (GX - 1) as isize), clamp_i(iy, 0, (GY - 1) as isize), clamp_i(iz, 0, (GZ - 1) as isize))
+}
+
+fn is_fin(v: f32) -> bool {
+    let bits = v.to_bits();
+    ((bits >> 23) & 0xFF) != 0xFF
+}
+
+fn eval_final_stats(pos_r: &[f32], vel_im: &[f32], omega_ii: &[f32]) -> (f64, f64, f64, f64, f64, usize, usize) {
+    let mut cell_cnt = vec![0usize; N_CELLS];
+    let mut bcell = vec![0usize; N_BODIES];
+    let mut i: usize = 0;
+    while i < N_BODIES {
+        let (cx, cy, cz) = cell_coords(pos_r[i * 4], pos_r[i * 4 + 1], pos_r[i * 4 + 2]);
+        let c = (cy * GZ + cz) * GX + cx;
+        bcell[i] = c;
+        cell_cnt[c] += 1;
+        i += 1;
+    }
+    let mut cstart = vec![0usize; N_CELLS + 1];
+    let mut c: usize = 0;
+    while c < N_CELLS { cstart[c + 1] = cstart[c] + cell_cnt[c]; c += 1; }
+    let mut cursor = vec![0usize; N_CELLS];
+    let mut c2: usize = 0;
+    while c2 < N_CELLS { cursor[c2] = cstart[c2]; c2 += 1; }
+    let mut sorted = vec![0usize; N_BODIES];
+    let mut i2: usize = 0;
+    while i2 < N_BODIES {
+        let cc = bcell[i2];
+        sorted[cursor[cc]] = i2;
+        cursor[cc] += 1;
+        i2 += 1;
+    }
+
+    let mut nan_cnt: usize = 0;
+    let mut oob_cnt: usize = 0;
+    let mut com_y = 0.0f64;
+    let mut tot_m = 0.0f64;
+    let mut max_y = 0.0f64;
+    let mut total_energy = 0.0f64;
+    let mut max_pen_mm = 0.0f64;
+    let mut sum_pen_ratio = 0.0f64;
+    let mut pen_cnt: u64 = 0;
+
+    let mut bi: usize = 0;
+    while bi < N_BODIES {
+        let b = bi * 4;
+        let px = pos_r[b]; let py = pos_r[b + 1]; let pz = pos_r[b + 2]; let r = pos_r[b + 3];
+        let vx = vel_im[b]; let vy = vel_im[b + 1]; let vz = vel_im[b + 2]; let inv_m = vel_im[b + 3];
+        let wx = omega_ii[b]; let wy = omega_ii[b + 1]; let wz = omega_ii[b + 2]; let inv_i = omega_ii[b + 3];
+        if !is_fin(px) || !is_fin(py) || !is_fin(pz) || !is_fin(vx) || !is_fin(vy) || !is_fin(vz) {
+            nan_cnt += 1; bi += 1; continue;
+        }
+        let apx = if px < 0.0 { -px } else { px };
+        let apz = if pz < 0.0 { -pz } else { pz };
+        if apx > BOX_HX + 0.05 || apz > BOX_HZ + 0.05 || py < -0.05 || py > BOX_YMAX + 0.5 {
+            oob_cnt += 1;
+        }
+        let m = (1.0 / inv_m) as f64;
+        let inertia = (1.0 / inv_i) as f64;
+        com_y += m * (py as f64);
+        tot_m += m;
+        if ((py + r) as f64) > max_y { max_y = (py + r) as f64; }
+        let v2 = (vx * vx + vy * vy + vz * vz) as f64;
+        let w2 = (wx * wx + wy * wy + wz * wz) as f64;
+        total_energy += 0.5 * m * v2 + 0.5 * inertia * w2 + m * 9.81 * (py as f64);
+
+        let (cx, cy, cz) = cell_coords(px, py, pz);
+        let mut dy: isize = -1;
+        while dy <= 1 {
+            let ny = (cy as isize) + dy;
+            if ny >= 0 && ny < (GY as isize) {
+                let mut dz: isize = -1;
+                while dz <= 1 {
+                    let nz = (cz as isize) + dz;
+                    if nz >= 0 && nz < (GZ as isize) {
+                        let mut dx: isize = -1;
+                        while dx <= 1 {
+                            let nx = (cx as isize) + dx;
+                            if nx >= 0 && nx < (GX as isize) {
+                                let cell = ((ny as usize) * GZ + (nz as usize)) * GX + (nx as usize);
+                                let mut s = cstart[cell];
+                                let en = cstart[cell + 1];
+                                while s < en {
+                                    let j = sorted[s];
+                                    if j > bi {
+                                        let jb = j * 4;
+                                        let ddx = px - pos_r[jb];
+                                        let ddy = py - pos_r[jb + 1];
+                                        let ddz = pz - pos_r[jb + 2];
+                                        let rs = r + pos_r[jb + 3];
+                                        let d2 = ddx * ddx + ddy * ddy + ddz * ddz;
+                                        if d2 < rs * rs {
+                                            let pen = (rs - d2.sqrt()) as f64;
+                                            if pen * 1000.0 > max_pen_mm { max_pen_mm = pen * 1000.0; }
+                                            sum_pen_ratio += pen / (0.5 * (rs as f64));
+                                            pen_cnt += 1;
+                                        }
+                                    }
+                                    s += 1;
+                                }
+                            }
+                            dx += 1;
+                        }
+                    }
+                    dz += 1;
+                }
+            }
+            dy += 1;
+        }
+        bi += 1;
+    }
+    let mean_pen_pct = if pen_cnt > 0 { 100.0 * sum_pen_ratio / (pen_cnt as f64) } else { 0.0 };
+    let denom = if tot_m > 1e-9 { tot_m } else { 1e-9 };
+    (com_y / denom, max_y, total_energy, max_pen_mm, mean_pen_pct, nan_cnt, oob_cnt)
+}
+
+#[derive(Clone, Copy)]
+struct Kernels {
+    zero: u64, pred: u64, scan1: u64, scan2: u64, scan3: u64,
+    scat: u64, narrow: u64, xpbd: u64, vel: u64,
+}
+
+fn enqueue_substep(
+    stream: u64,
+    k: &Kernels,
+    a_zero: &RcKernelArgs, a_pred: &RcKernelArgs, a_s1: &RcKernelArgs, a_s2: &RcKernelArgs,
+    a_s3: &RcKernelArgs, a_scat: &RcKernelArgs, a_nar: &RcKernelArgs,
+    a_x1: &RcKernelArgs, a_x2: &RcKernelArgs, a_vel: &RcKernelArgs,
+) {
+    let gx_b = (N_BODIES as u32) / 256;
+    let gx_c = (N_CELLS_PAD as u32) / 256;
+    let _ = launch_1d(k.zero, gx_c, 256, 0, stream, a_zero);
+    let _ = launch_1d(k.pred, gx_b, 256, 0, stream, a_pred);
+    let _ = launch_1d(k.scan1, gx_c, 256, 0, stream, a_s1);
+    let _ = launch_1d(k.scan2, 1, 128, 0, stream, a_s2);
+    let _ = launch_1d(k.scan3, gx_c, 256, 0, stream, a_s3);
+    let _ = launch_1d(k.scat, gx_b, 256, 0, stream, a_scat);
+    let _ = launch_1d(k.narrow, gx_b, 256, 0, stream, a_nar);
+    let _ = launch_1d(k.xpbd, gx_b, 256, 0, stream, a_x1);
+    let _ = launch_1d(k.xpbd, gx_b, 256, 0, stream, a_x2);
+    let _ = launch_1d(k.vel, gx_b, 256, 0, stream, a_vel);
+}
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    let mut mode = String::from("cuda");
+    let mut ptx_path = String::from(
+        "/mnt/c/Deep-dives/Projets/03 - Benchmark Systemes Moteurs & Architectures Completes/Scripts/rattle_cuda/ptx/ex15_rigid_bodies_xpbd.ptx",
+    );
+    let mut i: usize = 1;
+    while i < args.len() {
+        if args[i] == "--mode" && i + 1 < args.len() { mode = args[i + 1].clone(); i += 2; }
+        else if args[i] == "--ptx" && i + 1 < args.len() { ptx_path = args[i + 1].clone(); i += 2; }
+        else { i += 1; }
+    }
+    let use_graph = mode == "cuda_cugraph";
+
+    let (pos0, vel0, om0, q0) = build_init_scene();
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    assert!(module != 0);
+
+    let krn = Kernels {
+        zero: rcuda_module_get_func(module, b"zero_u32"),
+        pred: rcuda_module_get_func(module, b"predict_and_count"),
+        scan1: rcuda_module_get_func(module, b"scan_blocks_256"),
+        scan2: rcuda_module_get_func(module, b"scan_block_sums_128"),
+        scan3: rcuda_module_get_func(module, b"scan_add_offsets"),
+        scat: rcuda_module_get_func(module, b"scatter_bodies"),
+        narrow: rcuda_module_get_func(module, b"narrowphase_contacts"),
+        xpbd: rcuda_module_get_func(module, b"xpbd_jacobi_iter"),
+        vel: rcuda_module_get_func(module, b"update_velocities"),
+    };
+
+    let b4_bytes = N_BODIES * 16;
+    let d_pos0 = rcuda_mem_alloc(b4_bytes);
+    let d_vel0 = rcuda_mem_alloc(b4_bytes);
+    let d_om0 = rcuda_mem_alloc(b4_bytes);
+    let d_q0 = rcuda_mem_alloc(b4_bytes);
+    let _ = rcuda_htod_f32(d_pos0, &pos0, stream);
+    let _ = rcuda_htod_f32(d_vel0, &vel0, stream);
+    let _ = rcuda_htod_f32(d_om0, &om0, stream);
+    let _ = rcuda_htod_f32(d_q0, &q0, stream);
+
+    let d_pos_a = rcuda_mem_alloc_zero(b4_bytes);
+    let d_pos_b = rcuda_mem_alloc_zero(b4_bytes);
+    let d_prev = rcuda_mem_alloc_zero(b4_bytes);
+    let d_vel = rcuda_mem_alloc_zero(b4_bytes);
+    let d_om = rcuda_mem_alloc_zero(b4_bytes);
+    let d_q = rcuda_mem_alloc_zero(b4_bytes);
+    let d_dom = rcuda_mem_alloc_zero(b4_bytes);
+
+    let d_ccnt = rcuda_mem_alloc_zero(N_CELLS_PAD * 4);
+    let d_cstart = rcuda_mem_alloc_zero(N_CELLS_PAD * 4);
+    let d_cursor = rcuda_mem_alloc_zero(N_CELLS_PAD * 4);
+    let d_bsums = rcuda_mem_alloc_zero(128 * 4);
+    let d_bcell = rcuda_mem_alloc_zero(N_BODIES * 4);
+    let d_sorted = rcuda_mem_alloc_zero(N_BODIES * 4);
+    let d_nidx = rcuda_mem_alloc_zero(N_BODIES * MAX_NEIGH * 4);
+    let d_ncnt = rcuda_mem_alloc_zero(N_BODIES * 4);
+    let d_pairs = rcuda_mem_alloc_zero(8);
+
+    let mut a_zero = args_new(); arg_ptr(&mut a_zero, d_ccnt); arg_i32(&mut a_zero, N_CELLS_PAD as i32);
+    let mut a_pred = args_new();
+    arg_ptr(&mut a_pred, d_pos_a); arg_ptr(&mut a_pred, d_prev); arg_ptr(&mut a_pred, d_vel);
+    arg_ptr(&mut a_pred, d_om); arg_ptr(&mut a_pred, d_q); arg_ptr(&mut a_pred, d_ccnt);
+    arg_ptr(&mut a_pred, d_bcell); arg_ptr(&mut a_pred, d_dom);
+    let mut a_s1 = args_new(); arg_ptr(&mut a_s1, d_ccnt); arg_ptr(&mut a_s1, d_cstart); arg_ptr(&mut a_s1, d_bsums);
+    let mut a_s2 = args_new(); arg_ptr(&mut a_s2, d_bsums);
+    let mut a_s3 = args_new(); arg_ptr(&mut a_s3, d_cstart); arg_ptr(&mut a_s3, d_cursor); arg_ptr(&mut a_s3, d_bsums);
+    let mut a_scat = args_new(); arg_ptr(&mut a_scat, d_bcell); arg_ptr(&mut a_scat, d_cursor); arg_ptr(&mut a_scat, d_sorted);
+    let mut a_nar = args_new();
+    arg_ptr(&mut a_nar, d_pos_a); arg_ptr(&mut a_nar, d_cstart); arg_ptr(&mut a_nar, d_ccnt);
+    arg_ptr(&mut a_nar, d_sorted); arg_ptr(&mut a_nar, d_nidx); arg_ptr(&mut a_nar, d_ncnt); arg_ptr(&mut a_nar, d_pairs);
+    let mut a_x1 = args_new();
+    arg_ptr(&mut a_x1, d_pos_a); arg_ptr(&mut a_x1, d_pos_b); arg_ptr(&mut a_x1, d_prev);
+    arg_ptr(&mut a_x1, d_vel); arg_ptr(&mut a_x1, d_om); arg_ptr(&mut a_x1, d_nidx); arg_ptr(&mut a_x1, d_ncnt); arg_ptr(&mut a_x1, d_dom);
+    let mut a_x2 = args_new();
+    arg_ptr(&mut a_x2, d_pos_b); arg_ptr(&mut a_x2, d_pos_a); arg_ptr(&mut a_x2, d_prev);
+    arg_ptr(&mut a_x2, d_vel); arg_ptr(&mut a_x2, d_om); arg_ptr(&mut a_x2, d_nidx); arg_ptr(&mut a_x2, d_ncnt); arg_ptr(&mut a_x2, d_dom);
+    let mut a_vel = args_new();
+    arg_ptr(&mut a_vel, d_pos_a); arg_ptr(&mut a_vel, d_prev); arg_ptr(&mut a_vel, d_vel); arg_ptr(&mut a_vel, d_om); arg_ptr(&mut a_vel, d_dom);
+
+    // Warmup 2 steps
+    let _ = rcuda_dtod_async(d_pos_a, d_pos0, b4_bytes, stream);
+    let _ = rcuda_dtod_async(d_vel, d_vel0, b4_bytes, stream);
+    let _ = rcuda_dtod_async(d_om, d_om0, b4_bytes, stream);
+    let _ = rcuda_dtod_async(d_q, d_q0, b4_bytes, stream);
+    let _ = rcuda_memset_zero_async(d_pairs, 8, stream);
+    let mut w: usize = 0;
+    while w < 2 * SUBSTEPS {
+        enqueue_substep(stream, &krn, &a_zero, &a_pred, &a_s1, &a_s2, &a_s3, &a_scat, &a_nar, &a_x1, &a_x2, &a_vel);
+        w += 1;
+    }
+    let _ = rcuda_stream_sync(stream);
+
+    // Reset state
+    let _ = rcuda_dtod_async(d_pos_a, d_pos0, b4_bytes, stream);
+    let _ = rcuda_dtod_async(d_vel, d_vel0, b4_bytes, stream);
+    let _ = rcuda_dtod_async(d_om, d_om0, b4_bytes, stream);
+    let _ = rcuda_dtod_async(d_q, d_q0, b4_bytes, stream);
+    let _ = rcuda_memset_zero_async(d_pairs, 8, stream);
+    let _ = rcuda_stream_sync(stream);
+
+    let mut step_ms = vec![0.0f64; N_STEPS];
+    let mut broad_ms_tot = 0.0f64;
+    let mut narrow_ms_tot = 0.0f64;
+    let mut solver_ms_tot = 0.0f64;
+    let ev0 = rcuda_event_create(0);
+    let ev1 = rcuda_event_create(0);
+    let ev2 = rcuda_event_create(0);
+    let ev3 = rcuda_event_create(0);
+
+    let total_ms = if use_graph {
+        let _ = rcuda_stream_begin_capture(stream, CU_STREAM_CAPTURE_MODE_THREAD_LOCAL);
+        let mut sub: usize = 0;
+        while sub < SUBSTEPS {
+            enqueue_substep(stream, &krn, &a_zero, &a_pred, &a_s1, &a_s2, &a_s3, &a_scat, &a_nar, &a_x1, &a_x2, &a_vel);
+            sub += 1;
+        }
+        let gexec = rcuda_stream_end_capture_and_instantiate(stream);
+        assert!(gexec != 0);
+        let _ = rcuda_stream_sync(stream);
+
+        let t_all = Instant::now();
+        let mut st: usize = 0;
+        while st < N_STEPS {
+            let _ = rcuda_event_record(ev0, stream);
+            let _ = rcuda_graph_launch(gexec, stream);
+            let _ = rcuda_event_record(ev1, stream);
+            let _ = rcuda_event_sync(ev1);
+            step_ms[st] = rcuda_event_elapsed_ms(ev0, ev1) as f64;
+            st += 1;
+        }
+        let tm = t_all.elapsed().as_secs_f64() * 1000.0;
+        let _ = rcuda_graph_exec_destroy(gexec);
+        tm
+    } else {
+        let gx_b = (N_BODIES as u32) / 256;
+        let gx_c = (N_CELLS_PAD as u32) / 256;
+        let t_all = Instant::now();
+        let mut st: usize = 0;
+        while st < N_STEPS {
+            let ts0 = Instant::now();
+            let profile = (st % 12) == 0;
+            let mut sub: usize = 0;
+            while sub < SUBSTEPS {
+                if profile { let _ = rcuda_event_record(ev0, stream); }
+                let _ = launch_1d(krn.zero, gx_c, 256, 0, stream, &a_zero);
+                let _ = launch_1d(krn.pred, gx_b, 256, 0, stream, &a_pred);
+                let _ = launch_1d(krn.scan1, gx_c, 256, 0, stream, &a_s1);
+                let _ = launch_1d(krn.scan2, 1, 128, 0, stream, &a_s2);
+                let _ = launch_1d(krn.scan3, gx_c, 256, 0, stream, &a_s3);
+                let _ = launch_1d(krn.scat, gx_b, 256, 0, stream, &a_scat);
+                if profile { let _ = rcuda_event_record(ev1, stream); }
+                let _ = launch_1d(krn.narrow, gx_b, 256, 0, stream, &a_nar);
+                if profile { let _ = rcuda_event_record(ev2, stream); }
+                let _ = launch_1d(krn.xpbd, gx_b, 256, 0, stream, &a_x1);
+                let _ = launch_1d(krn.xpbd, gx_b, 256, 0, stream, &a_x2);
+                let _ = launch_1d(krn.vel, gx_b, 256, 0, stream, &a_vel);
+                if profile {
+                    let _ = rcuda_event_record(ev3, stream);
+                    let _ = rcuda_event_sync(ev3);
+                    broad_ms_tot += rcuda_event_elapsed_ms(ev0, ev1) as f64;
+                    narrow_ms_tot += rcuda_event_elapsed_ms(ev1, ev2) as f64;
+                    solver_ms_tot += rcuda_event_elapsed_ms(ev2, ev3) as f64;
+                }
+                sub += 1;
+            }
+            let _ = rcuda_stream_sync(stream);
+            step_ms[st] = ts0.elapsed().as_secs_f64() * 1000.0;
+            st += 1;
+        }
+        t_all.elapsed().as_secs_f64() * 1000.0
+    };
+
+    let mut pos_f = vec![0.0f32; N_BODIES * 4];
+    let mut vel_f = vec![0.0f32; N_BODIES * 4];
+    let mut om_f = vec![0.0f32; N_BODIES * 4];
+    let mut pairs_h = [0u64; 1];
+    let _ = rcuda_dtoh_f32(&mut pos_f, d_pos_a, stream);
+    let _ = rcuda_dtoh_f32(&mut vel_f, d_vel, stream);
+    let _ = rcuda_dtoh_f32(&mut om_f, d_om, stream);
+    let _ = rcuda_dtoh_u64(&mut pairs_h, d_pairs, stream);
+    let _ = rcuda_stream_sync(stream);
+
+    let (com_y, max_y, energy, max_pen_mm, mean_pen_pct, nan_cnt, oob_cnt) = eval_final_stats(&pos_f, &vel_f, &om_f);
+    assert!(nan_cnt == 0 && oob_cnt == 0);
+
+    sort_f64(&mut step_ms);
+    let avg_ms = total_ms / (N_STEPS as f64);
+    let p50 = step_ms[N_STEPS / 2];
+    let p99_i = ((N_STEPS as f64) * 0.99) as usize;
+    let p99 = step_ms[if p99_i >= N_STEPS { N_STEPS - 1 } else { p99_i }];
+    let pmax = step_ms[N_STEPS - 1];
+    let avg_contacts = (pairs_h[0] as f64) / ((N_STEPS * SUBSTEPS) as f64);
+    let prof_steps = (N_STEPS / 12) as f64;
+    let (bm, nm, sm) = if use_graph { (0.0, 0.0, 0.0) } else { (broad_ms_tot / prof_steps, narrow_ms_tot / prof_steps, solver_ms_tot / prof_steps) };
+    let vram_mb = ((N_BODIES * 16 * 11 + N_CELLS_PAD * 12 + N_BODIES * MAX_NEIGH * 4) as f64) / (1024.0 * 1024.0);
+    let lang = if use_graph { "rattle_cuda_cugraph" } else { "rattle_cuda" };
+
+    println!(
+        "RESULT|exercise=ex15_rigid_bodies_xpbd|lang={}|kernel_ms={:.4}|e2e_ms={:.4}|vram_mb={:.2}|metric_name=ms/step|metric_val={:.3}|checksum=fp:{:.3}:{:.3}:{:.0}",
+        lang, avg_ms, total_ms, vram_mb, p50, com_y, max_y, energy
+    );
+    println!(
+        "EXTRA|p50_ms={:.3}|p99_ms={:.3}|max_ms={:.3}|broad_ms={:.3}|narrow_ms={:.3}|solver_ms={:.3}|contacts={:.0}|max_pen_mm={:.2}|mean_pen_pct={:.2}|com_y={:.3}|pile_h={:.3}|energy={:.1}|nan={}|oob={}",
+        p50, p99, pmax, bm, nm, sm, avg_contacts, max_pen_mm, mean_pen_pct, com_y, max_y, energy, nan_cnt, oob_cnt
+    );
+
+    let _ = rcuda_event_destroy(ev0);
+    let _ = rcuda_event_destroy(ev1);
+    let _ = rcuda_event_destroy(ev2);
+    let _ = rcuda_event_destroy(ev3);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

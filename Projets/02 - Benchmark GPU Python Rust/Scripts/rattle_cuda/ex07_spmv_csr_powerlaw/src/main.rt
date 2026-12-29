@@ -1,0 +1,280 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const M: usize = 262_144;
+const ITERS: usize = 20;
+
+fn build_csr() -> (Vec<u32>, Vec<u32>, Vec<f32>, Vec<f32>, Vec<f32>) {
+    let mut row_ptr = Vec::with_capacity(M + 1);
+    row_ptr.push(0u32);
+    let mut total: u32 = 0;
+    let mut r: usize = 0;
+    while r < M {
+        let deg: u32 = if (r & 4095) == 0 {
+            16_384
+        } else if (r & 255) == 0 {
+            512
+        } else {
+            16
+        };
+        total += deg;
+        row_ptr.push(total);
+        r += 1;
+    }
+    let nnz = total as usize;
+    let mut col_idx = vec![0u32; nnz];
+    let mut vals = vec![0.0f32; nnz];
+    let mut r2: usize = 0;
+    while r2 < M {
+        let start = row_ptr[r2] as usize;
+        let end = row_ptr[r2 + 1] as usize;
+        let deg = end - start;
+        let scale = 0.85f32 / (deg as f32);
+        let rh = (r2 as u32).wrapping_mul(2654435761);
+        let mut k: usize = 0;
+        while k < deg {
+            let p = start + k;
+            let col = ((rh ^ (k as u32).wrapping_mul(2246822519)) >> 14) & 0x3FFFF;
+            col_idx[p] = col;
+            let sign = if ((r2 ^ k) & 1) == 0 { 1.0f32 } else { -0.5f32 };
+            vals[p] = sign * scale;
+            k += 1;
+        }
+        r2 += 1;
+    }
+    let mut x = vec![0.0f32; M];
+    let mut b = vec![0.0f32; M];
+    let mut r3: usize = 0;
+    while r3 < M {
+        x[r3] = 1.0 + ((r3 & 63) as f32) * 0.01;
+        b[r3] = 0.15 + (((r3.wrapping_mul(17)) & 31) as f32) * 0.01;
+        r3 += 1;
+    }
+    (row_ptr, col_idx, vals, x, b)
+}
+
+fn parse_ptx(default_path: &str) -> String {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx = String::from(default_path);
+    let mut i: usize = 1;
+    while i + 1 < args.len() {
+        if args[i] == "--ptx" {
+            ptx = args[i + 1].clone();
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    ptx
+}
+
+fn make_part_args(
+    rows: u64,
+    n_rows: i32,
+    d_rp: u64,
+    d_ci: u64,
+    d_va: u64,
+    d_in: u64,
+    d_b: u64,
+    d_out: u64,
+) -> RcKernelArgs {
+    let mut a = args_new();
+    arg_ptr(&mut a, rows);
+    arg_i32(&mut a, n_rows);
+    arg_ptr(&mut a, d_rp);
+    arg_ptr(&mut a, d_ci);
+    arg_ptr(&mut a, d_va);
+    arg_ptr(&mut a, d_in);
+    arg_ptr(&mut a, d_b);
+    arg_ptr(&mut a, d_out);
+    a
+}
+
+fn make_naive_args(
+    m_i32: i32,
+    d_rp: u64,
+    d_ci: u64,
+    d_va: u64,
+    d_in: u64,
+    d_b: u64,
+    d_out: u64,
+) -> RcKernelArgs {
+    let mut a = args_new();
+    arg_i32(&mut a, m_i32);
+    arg_ptr(&mut a, d_rp);
+    arg_ptr(&mut a, d_ci);
+    arg_ptr(&mut a, d_va);
+    arg_ptr(&mut a, d_in);
+    arg_ptr(&mut a, d_b);
+    arg_ptr(&mut a, d_out);
+    a
+}
+
+fn main() {
+    let ptx_path = parse_ptx(
+        "/mnt/c/Deep-dives/Projets/02 - Benchmark GPU Python Rust/Scripts/rattle_cuda/ptx/ex07_spmv_csr_powerlaw.ptx",
+    );
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    let f_light = rcuda_module_get_func(module, b"spmv_light_rows");
+    let f_heavy = rcuda_module_get_func(module, b"spmv_heavy_rows");
+    let f_naive = rcuda_module_get_func(module, b"spmv_naive_1t");
+
+    let (row_ptr, col_idx, vals, x0, b) = build_csr();
+    let nnz = col_idx.len();
+
+    let d_rp = rcuda_mem_alloc_zero((M + 1) * 4);
+    let d_ci = rcuda_mem_alloc_zero(nnz * 4);
+    let d_va = rcuda_mem_alloc_zero(nnz * 4);
+    let d_x = rcuda_mem_alloc_zero(M * 4);
+    let d_y = rcuda_mem_alloc_zero(M * 4);
+    let d_b = rcuda_mem_alloc_zero(M * 4);
+
+    let mut heavy_w: Vec<u32> = Vec::with_capacity(2048);
+    let mut light_w: Vec<u32> = Vec::with_capacity(M);
+    let mut r: usize = 0;
+    while r < M {
+        if row_ptr[r + 1] - row_ptr[r] >= 256 {
+            heavy_w.push(r as u32);
+        } else {
+            light_w.push(r as u32);
+        }
+        r += 1;
+    }
+    let d_heavy = rcuda_mem_alloc_zero(heavy_w.len() * 4);
+    let d_light = rcuda_mem_alloc_zero(light_w.len() * 4);
+    let n_heavy = heavy_w.len() as i32;
+    let n_light = light_w.len() as i32;
+    let gx_light = div_ceil_u32(light_w.len() as u32, 16);
+    let gx_heavy = heavy_w.len() as u32;
+    let gx_naive = div_ceil_u32(M as u32, 256);
+
+    let a_light_xy = make_part_args(d_light, n_light, d_rp, d_ci, d_va, d_x, d_b, d_y);
+    let a_heavy_xy = make_part_args(d_heavy, n_heavy, d_rp, d_ci, d_va, d_x, d_b, d_y);
+    let a_light_yx = make_part_args(d_light, n_light, d_rp, d_ci, d_va, d_y, d_b, d_x);
+    let a_heavy_yx = make_part_args(d_heavy, n_heavy, d_rp, d_ci, d_va, d_y, d_b, d_x);
+    let a_naive_xy = make_naive_args(M as i32, d_rp, d_ci, d_va, d_x, d_b, d_y);
+    let a_naive_yx = make_naive_args(M as i32, d_rp, d_ci, d_va, d_y, d_b, d_x);
+
+    // Warmup
+    let _ = rcuda_htod_u32(d_rp, &row_ptr, stream);
+    let _ = rcuda_htod_u32(d_ci, &col_idx, stream);
+    let _ = rcuda_htod_f32(d_va, &vals, stream);
+    let _ = rcuda_htod_f32(d_x, &x0, stream);
+    let _ = rcuda_htod_f32(d_b, &b, stream);
+    let _ = rcuda_htod_u32(d_heavy, &heavy_w, stream);
+    let _ = rcuda_htod_u32(d_light, &light_w, stream);
+    let _ = launch_1d(f_light, gx_light, 256, 0, stream, &a_light_xy);
+    let _ = launch_1d(f_heavy, gx_heavy, 256, 0, stream, &a_heavy_xy);
+    let _ = launch_1d(f_naive, gx_naive, 256, 0, stream, &a_naive_yx);
+    let _ = rcuda_stream_sync(stream);
+
+    // Measure Adaptive
+    let ev_s = rcuda_event_create(0);
+    let ev_e = rcuda_event_create(0);
+    let mut res = vec![0.0f32; M];
+
+    let t_e2e = Instant::now();
+    let mut heavy: Vec<u32> = Vec::with_capacity(2048);
+    let mut light: Vec<u32> = Vec::with_capacity(M);
+    let mut r2: usize = 0;
+    while r2 < M {
+        if row_ptr[r2 + 1] - row_ptr[r2] >= 256 {
+            heavy.push(r2 as u32);
+        } else {
+            light.push(r2 as u32);
+        }
+        r2 += 1;
+    }
+    let _ = rcuda_htod_u32(d_rp, &row_ptr, stream);
+    let _ = rcuda_htod_u32(d_ci, &col_idx, stream);
+    let _ = rcuda_htod_f32(d_va, &vals, stream);
+    let _ = rcuda_htod_f32(d_x, &x0, stream);
+    let _ = rcuda_htod_f32(d_b, &b, stream);
+    let _ = rcuda_htod_u32(d_heavy, &heavy, stream);
+    let _ = rcuda_htod_u32(d_light, &light, stream);
+
+    let _ = rcuda_event_record(ev_s, stream);
+    let mut it: usize = 0;
+    while it < ITERS {
+        if it % 2 == 0 {
+            let _ = launch_1d(f_light, gx_light, 256, 0, stream, &a_light_xy);
+            let _ = launch_1d(f_heavy, gx_heavy, 256, 0, stream, &a_heavy_xy);
+        } else {
+            let _ = launch_1d(f_light, gx_light, 256, 0, stream, &a_light_yx);
+            let _ = launch_1d(f_heavy, gx_heavy, 256, 0, stream, &a_heavy_yx);
+        }
+        it += 1;
+    }
+    let _ = rcuda_event_record(ev_e, stream);
+    let _ = rcuda_dtoh_f32(&mut res, d_x, stream);
+    let _ = rcuda_stream_sync(stream);
+    let e2e_ms = t_e2e.elapsed().as_secs_f64() * 1000.0;
+    let _ = rcuda_event_sync(ev_e);
+    let kernel_ms = rcuda_event_elapsed_ms(ev_s, ev_e) as f64;
+
+    // Naive probe
+    let ev_n0 = rcuda_event_create(0);
+    let ev_n1 = rcuda_event_create(0);
+    let _ = rcuda_event_record(ev_n0, stream);
+    let mut it2: usize = 0;
+    while it2 < ITERS {
+        if it2 % 2 == 0 {
+            let _ = launch_1d(f_naive, gx_naive, 256, 0, stream, &a_naive_xy);
+        } else {
+            let _ = launch_1d(f_naive, gx_naive, 256, 0, stream, &a_naive_yx);
+        }
+        it2 += 1;
+    }
+    let _ = rcuda_event_record(ev_n1, stream);
+    let _ = rcuda_event_sync(ev_n1);
+    let naive_ms = rcuda_event_elapsed_ms(ev_n0, ev_n1) as f64;
+
+    let mut sum = 0.0f64;
+    let mut sum_sq = 0.0f64;
+    let mut i: usize = 0;
+    while i < M {
+        let vf = res[i] as f64;
+        sum += vf;
+        sum_sq += vf * vf;
+        i += 1;
+    }
+    let l2 = sum_sq.sqrt();
+    let bytes = (ITERS as f64) * ((nnz as f64) * 8.0 + (M as f64) * 16.0);
+    let gbs = bytes / (kernel_ms * 1.0e6);
+    let vram_mb = ((nnz * 8 + M * 20) as f64) / (1024.0 * 1024.0);
+
+    println!(
+        "EXTRA|naive_20_ms={:.3}|adaptive_20_ms={:.3}|speedup_x={:.2}",
+        naive_ms,
+        kernel_ms,
+        naive_ms / kernel_ms
+    );
+    println!(
+        "RESULT|exercise=ex07_spmv_csr_powerlaw|lang=rattle_cuda|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=GB/s|metric_val={:.3}|checksum=fp:{:.4}:{:.4}:{:.5}:{:.5}:{:.5}:{:.5}",
+        kernel_ms, e2e_ms, vram_mb, gbs, sum, l2, res[0], res[4096], res[12345], res[M - 1]
+    );
+
+    let _ = rcuda_event_destroy(ev_s);
+    let _ = rcuda_event_destroy(ev_e);
+    let _ = rcuda_event_destroy(ev_n0);
+    let _ = rcuda_event_destroy(ev_n1);
+    let _ = rcuda_mem_free(d_rp);
+    let _ = rcuda_mem_free(d_ci);
+    let _ = rcuda_mem_free(d_va);
+    let _ = rcuda_mem_free(d_x);
+    let _ = rcuda_mem_free(d_y);
+    let _ = rcuda_mem_free(d_b);
+    let _ = rcuda_mem_free(d_heavy);
+    let _ = rcuda_mem_free(d_light);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

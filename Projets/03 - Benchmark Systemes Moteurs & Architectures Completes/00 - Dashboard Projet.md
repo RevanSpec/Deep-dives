@@ -7,8 +7,8 @@ priorite: haute
 categorie: systemes-moteurs
 avancement: 100
 date_creation: 2026-12-24
-date_maj: 2026-12-27
-resume: Banc hybride CPU + GPU + OS en 4 pistes (16 exercices) — Piste A Compilation de graphes DL (torch.compile & CUDA Graphs, GPU), Piste B Systèmes/Réseau/Stockage asynchrone (io_uring, zéro-copie, HTTP/RPC, CPU/OS + Rattle bonus), Piste C Inférence LLM bout-en-bout (KV-Cache, PagedAttention, INT4, BPE, GPU+CPU), Piste D Moteur de rendu 3D (Path Tracing BVH, GPU-Driven) & Moteur physique (Corps rigides XPBD, Fluide SPH, GPU+CPU).
+date_maj: 2026-12-29
+resume: Banc hybride CPU + GPU + OS en 4 pistes (16 exercices) — Piste A Compilation de graphes DL (torch.compile & CUDA Graphs, GPU), Piste B Systèmes/Réseau/Stockage asynchrone (io_uring, zéro-copie, HTTP/RPC, CPU/OS + Rattle), Piste C Inférence LLM bout-en-bout (KV-Cache, PagedAttention, INT4, BPE, GPU+CPU), Piste D Moteur de rendu 3D (Path Tracing BVH, GPU-Driven) & Moteur physique (Corps rigides XPBD, Fluide SPH, GPU+CPU). Rattle & Rattle-CUDA proved-o3 désormais présents sur 16/16 exercices (29 configs sur RTX 3070).
 tags:
   - cat/dashboard
   - lab
@@ -29,8 +29,8 @@ tags:
 
 > [!abstract] Objectif du projet & Sollicitation GPU
 > Après avoir évalué les algorithmes CPU (`LAB-01` & `LAB-01+`) puis les kernels GPU isolés (`LAB-02`), **LAB-03** passe à l'échelle des **moteurs et architectures complètes** où interagissent **GPU, CPU, mémoire hôte/VRAM et noyau Linux**.
-> - **Sollicitation GPU** : **Oui — 3 pistes sur 4 (`A`, `C`, `D` — 12 exercices sur 16) sollicitent fortement le GPU** (`NVIDIA RTX A1000 6GB` + portabilité `Intel UHD` en `wgpu`), le plus souvent en **co-exécution hybride CPU ↔ GPU** (tokenisation, *batching*, *BVH*, *culling*, boucles `60 FPS`).
-> - **Sollicitation CPU / OS (`Piste B`, 4 exercices)** : pousse le noyau Linux (`io_uring`, zéro-copie, `10 000` connexions réseau, sérialisation) et permet de **réintégrer Rattle (`proved-o3`)** en bonus dès sa compilation sur Fedora 44.
+> - **Sollicitation GPU** : **Oui — 3 pistes sur 4 (`A`, `C`, `D` — 12 exercices sur 16) sollicitent fortement le GPU** (`NVIDIA RTX 3070 8GB` & `RTX A1000 6GB` + portabilité `Intel UHD` en `wgpu`), avec désormais **`Rattle-CUDA proved-o3` sur `12/12` exercices GPU (`25` modes sur `RTX 3070`)**, le plus souvent en **co-exécution hybride CPU ↔ GPU** (tokenisation, *batching*, *BVH*, *culling*, boucles `60 FPS`).
+> - **Sollicitation CPU / OS (`Piste B`, 4 exercices)** : pousse le noyau Linux (`io_uring`, zéro-copie, `10 000` connexions réseau, sérialisation) avec **`Rattle proved-o3` (`4/4` sur `i5` & `i7`)** → **couverture Rattle `16 / 16` complète sur `i5 + RTX 3070`**.
 
 ---
 
@@ -44,18 +44,18 @@ tags:
 
 | Piste / Série | Exos | Sollicitation matériel | Piles principales visées | Métriques clés | Statut |
 |---|---:|---|---|---|---|
-| <span style="color:#6366F1;">●</span> **S1 — Piste A : Compilation DL & CUDA Graphs** (`EX01`–`EX04`) | 4 | **100 % GPU** (`RTX 3070` / `RTX A1000`) | `PyTorch eager` · `torch.compile` · `CUDA Graphs` · `Triton` · `Rust CUDA` | `kernel_ms`, `cold_compile_s`, `ns/node`, `P99`, `VRAM` | 🟢 Terminé (`4/4`) |
-| <span style="color:#14B8A6;">●</span> **S2 — Piste B : Systèmes, Réseau & Stockage Async** (`EX05`–`EX08`) | 4 | **100 % CPU / OS Linux** (`i5-10600KF` WSL2) | `Rust` (`io_uring`/`tokio`/`monoio`/`rkyv`/`sendfile`) · `Python` (`asyncio`/`uvloop`/`orjson`/`msgspec`/`granian`) · **`Rattle proved-o3`** (`4/4`) | `IOPS`, `RPS`, `Mo/s`, `P99`/`P99.9`, `syscalls/op`, `Max RSS` | 🟢 Terminé (`4/4`) |
-| <span style="color:#84CC16;">●</span> **S3 — Piste C : Inférence LLM Bout-en-Bout** (`EX09`–`EX12`) | 4 | **GPU Intensif + CPU** (`RTX 3070` WSL2) | `Rust CPU` · `PyTorch` (`eager`/`compile`/`CUDAGraph`) · `Triton` · `HF tokenizers` · `Rust CUDA` (`Q4_0`/`cuGraph`) | `TTFT (ms)`, `TPOT (tok/s)`, `VRAM`, `GB/s`, `P99`, `% hors-GPU` | 🟢 Terminé (`4/4`) |
-| <span style="color:#D946EF;">●</span> **S4 — Piste D : Rendu 3D & Simulation Physique** (`EX13`–`EX16`) | 4 | **Hybride CPU + GPU** (`RTX 3070` WSL2 + Vulkan Windows) | `Rust CPU` · **`Rust wgpu`** (Vulkan Compute/Render) · `Rust CUDA` (`cuGraph`) · `Python Triton` · `PyTorch` | `MRays/s`, `FPS` (`P99` `< 16,67 ms`), `MPart·steps/s`, `PSNR` | 🟢 Terminé (`4/4`) |
+| <span style="color:#6366F1;">●</span> **S1 — Piste A : Compilation DL & CUDA Graphs** (`EX01`–`EX04`) | 4 | **100 % GPU** (`RTX 3070` / `RTX A1000`) | `PyTorch eager` · `torch.compile` · `CUDA Graphs` · `Triton` · `Rust CUDA` · **`Rattle-CUDA`** | `kernel_ms`, `cold_compile_s`, `ns/node`, `P99`, `VRAM` | 🟢 Terminé (`4/4`) |
+| <span style="color:#14B8A6;">●</span> **S2 — Piste B : Systèmes, Réseau & Stockage Async** (`EX05`–`EX08`) | 4 | **100 % CPU / OS Linux** (`i5-10600KF` / `i7-13700H`) | `Rust` (`io_uring`/`tokio`/`monoio`/`rkyv`/`sendfile`) · `Python` (`asyncio`/`uvloop`/`orjson`/`msgspec`/`granian`) · **`Rattle proved-o3`** (`4/4`) | `IOPS`, `RPS`, `Mo/s`, `P99`/`P99.9`, `syscalls/op`, `Max RSS` | 🟢 Terminé (`4/4`) |
+| <span style="color:#84CC16;">●</span> **S3 — Piste C : Inférence LLM Bout-en-Bout** (`EX09`–`EX12`) | 4 | **GPU Intensif + CPU** (`RTX 3070` / `RTX A1000`) | `Rust CPU` · `PyTorch` (`eager`/`compile`/`CUDAGraph`) · `Triton` · `HF tokenizers` · `Rust CUDA` · **`Rattle-CUDA`** | `TTFT (ms)`, `TPOT (tok/s)`, `VRAM`, `GB/s`, `P99`, `% hors-GPU` | 🟢 Terminé (`4/4`) |
+| <span style="color:#D946EF;">●</span> **S4 — Piste D : Rendu 3D & Simulation Physique** (`EX13`–`EX16`) | 4 | **Hybride CPU + GPU** (`RTX 3070` / `A1000` / `UHD`) | `Rust CPU` · **`Rust wgpu`** (Vulkan Compute/Render) · `Rust CUDA` · **`Rattle-CUDA`** · `Python Triton` · `PyTorch` | `MRays/s`, `FPS` (`P99` `< 16,67 ms`), `MPart·steps/s`, `PSNR` | 🟢 Terminé (`4/4`) |
 
 ---
 
 ## 📑 Catalogue complet des 16 exercices (`EX01` → `EX16`)
 
 > [!important] Fiches de Synthèse par Machine (`LAB-03`), Documentation & Couleurs Graphe Obsidian
-> - 🖥️ **Machine 1 (`i5-10600KF + RTX 3070 + 32 Go DDR4`)** : [[Synthese - LAB-03 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthèse LAB-03 — i5-10600KF + RTX 3070 (`16/16` ✅ · `104` configs · `Rust 13 / Triton 1 / torch.compile 1 / Rattle 1`)]]
-> - 💻 **Machine 2 (`i7-13700H + RTX A1000 + 32 Go DDR5`)** : [[Synthese - LAB-03 - i7-13700H + RTX A1000 + 32 Go DDR5|Synthèse LAB-03 — i7-13700H + RTX A1000 (`⏳ À exécuter sur portable Fedora 44`)]]
+> - 🖥️ **Machine 1 (`i5-10600KF + RTX 3070 + 32 Go DDR4`)** : [[Synthese - LAB-03 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthèse LAB-03 — i5-10600KF + RTX 3070 (`16/16` ✅ · `129` configs dont **`29` `Rattle/Rattle-CUDA proved-o3` sur `16/16` exos** · `Rust 12 / Rattle 2 / Triton 1 / torch.compile 1`)]]
+> - 💻 **Machine 2 (`i7-13700H + RTX A1000 + 32 Go DDR5`)** : [[Synthese - LAB-03 - i7-13700H + RTX A1000 + 32 Go DDR5|Synthèse LAB-03 — i7-13700H + RTX A1000 (`16/16` ✅ · `108` configs · `Rust 12 / Triton 2 / torch.compile 1 / Rattle 1` + Dual-GPU `Intel UHD 4/4`)]]
 > - 🏆 **[[03 - Synthese Globale LAB-03|03 - Synthèse Globale LAB-03 (Consolidation des 4 Pistes · 16/16 Exercices Validés)]]**
 > - 🗺️ **[[02 - Cartographie & Protocole LAB-03|02 - Cartographie des 4 Pistes, Cas Limites & Protocole LAB-03]]**
 > - 🎨 **Couleurs Graphe dédiées** (`.obsidian/graph.json`) : <span style="color:#6366F1;">●</span> Indigo `#6366F1` (`#exo/lab03-piste-a`) · <span style="color:#14B8A6;">●</span> Turquoise `#14B8A6` (`#exo/lab03-piste-b`) · <span style="color:#84CC16;">●</span> Vert Lime `#84CC16` (`#exo/lab03-piste-c`) · <span style="color:#D946EF;">●</span> Fuchsia `#D946EF` (`#exo/lab03-piste-d`).

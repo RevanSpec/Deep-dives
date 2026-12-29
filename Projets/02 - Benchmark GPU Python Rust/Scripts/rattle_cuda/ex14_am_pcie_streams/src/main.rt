@@ -1,0 +1,192 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const TOTAL_N: usize = 16_777_216;
+const CHUNKS: usize = 16;
+const CHUNK_N: usize = TOTAL_N / CHUNKS;
+const N_STREAMS: usize = 4;
+
+fn build_input() -> Vec<f32> {
+    let mut inp = vec![0.0f32; TOTAL_N];
+    let mut i: usize = 0;
+    while i < TOTAL_N {
+        inp[i] = ((((i as u32).wrapping_mul(2654435761) >> 24) as i32) - 128) as f32 * 0.02;
+        i += 1;
+    }
+    inp
+}
+
+fn parse_ptx(default_path: &str) -> String {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx = String::from(default_path);
+    let mut i: usize = 1;
+    while i + 1 < args.len() {
+        if args[i] == "--ptx" {
+            ptx = args[i + 1].clone();
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    ptx
+}
+
+fn main() {
+    let ptx_path = parse_ptx(
+        "/mnt/c/Deep-dives/Projets/02 - Benchmark GPU Python Rust/Scripts/rattle_cuda/ptx/ex14_am_pcie_streams.ptx",
+    );
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    let func = rcuda_module_get_func(module, b"stream_compute_16sin");
+
+    let inp_pageable = build_input();
+    let mut out_pageable = vec![0.0f32; TOTAL_N];
+    let zeros_chunk = vec![0.0f32; CHUNK_N];
+
+    let mut h_in = [0u64; CHUNKS];
+    let mut h_out = [0u64; CHUNKS];
+    let mut c: usize = 0;
+    while c < CHUNKS {
+        h_in[c] = rcuda_pinned_alloc(CHUNK_N * 4, 0);
+        h_out[c] = rcuda_pinned_alloc(CHUNK_N * 4, 0);
+        assert!(h_in[c] != 0 && h_out[c] != 0);
+        let _ = rcuda_pinned_copy_from_f32(h_in[c], &inp_pageable[c * CHUNK_N..(c + 1) * CHUNK_N]);
+        let _ = rcuda_pinned_copy_from_f32(h_out[c], &zeros_chunk);
+        c += 1;
+    }
+
+    let mut streams = [0u64; N_STREAMS];
+    let mut d_in_s = [0u64; N_STREAMS];
+    let mut d_out_s = [0u64; N_STREAMS];
+    let mut s: usize = 0;
+    while s < N_STREAMS {
+        streams[s] = rcuda_stream_create(0);
+        d_in_s[s] = rcuda_mem_alloc_zero(CHUNK_N * 4);
+        d_out_s[s] = rcuda_mem_alloc_zero(CHUNK_N * 4);
+        s += 1;
+    }
+
+    let d_full_in = rcuda_mem_alloc_zero(TOTAL_N * 4);
+    let d_full_out = rcuda_mem_alloc_zero(TOTAL_N * 4);
+
+    let gx_chunk = (CHUNK_N as u32) / 256;
+    let gx_full = (TOTAL_N as u32) / 256;
+    let chunk_bytes = CHUNK_N * 4;
+
+    // Warmup
+    let mut w: usize = 0;
+    while w < N_STREAMS {
+        let _ = rcuda_htod_pinned_async(d_in_s[w], h_in[w], chunk_bytes, streams[w]);
+        let mut ka = args_new();
+        arg_ptr(&mut ka, d_in_s[w]);
+        arg_ptr(&mut ka, d_out_s[w]);
+        arg_i32(&mut ka, CHUNK_N as i32);
+        let _ = launch_1d(func, gx_chunk, 256, 0, streams[w], &ka);
+        let _ = rcuda_dtoh_pinned_async(h_out[w], d_out_s[w], chunk_bytes, streams[w]);
+        w += 1;
+    }
+    let mut ws: usize = 0;
+    while ws < N_STREAMS {
+        let _ = rcuda_stream_sync(streams[ws]);
+        ws += 1;
+    }
+
+    // 1) Main pipelined 4-stream + pinned measurement
+    let t_pipe = Instant::now();
+    let mut ci: usize = 0;
+    while ci < CHUNKS {
+        let si = ci % N_STREAMS;
+        let _ = rcuda_htod_pinned_async(d_in_s[si], h_in[ci], chunk_bytes, streams[si]);
+        let mut ka = args_new();
+        arg_ptr(&mut ka, d_in_s[si]);
+        arg_ptr(&mut ka, d_out_s[si]);
+        arg_i32(&mut ka, CHUNK_N as i32);
+        let _ = launch_1d(func, gx_chunk, 256, 0, streams[si], &ka);
+        let _ = rcuda_dtoh_pinned_async(h_out[ci], d_out_s[si], chunk_bytes, streams[si]);
+        ci += 1;
+    }
+    let mut si2: usize = 0;
+    while si2 < N_STREAMS {
+        let _ = rcuda_stream_sync(streams[si2]);
+        si2 += 1;
+    }
+    let pipelined_ms = t_pipe.elapsed().as_secs_f64() * 1000.0;
+
+    // 2) Sync pageable baseline probe
+    let mut ka_full = args_new();
+    arg_ptr(&mut ka_full, d_full_in);
+    arg_ptr(&mut ka_full, d_full_out);
+    arg_i32(&mut ka_full, TOTAL_N as i32);
+    let t_sync = Instant::now();
+    let _ = rcuda_htod_f32(d_full_in, &inp_pageable, 0);
+    let _ = launch_1d(func, gx_full, 256, 0, 0, &ka_full);
+    let _ = rcuda_dtoh_f32(&mut out_pageable, d_full_out, 0);
+    let _ = rcuda_ctx_sync();
+    let sync_ms = t_sync.elapsed().as_secs_f64() * 1000.0;
+
+    // Validation on pipelined output
+    let mut sum = 0.0f64;
+    let mut sum_sq = 0.0f64;
+    let mut v0 = 0.0f32;
+    let mut vmid = 0.0f32;
+    let mut vlast = 0.0f32;
+    let mut chunk_buf = vec![0.0f32; CHUNK_N];
+    let mut ck: usize = 0;
+    while ck < CHUNKS {
+        let _ = rcuda_pinned_copy_to_f32(&mut chunk_buf, h_out[ck]);
+        if ck == 0 {
+            v0 = chunk_buf[0];
+        }
+        if ck == CHUNKS / 2 {
+            vmid = chunk_buf[0];
+        }
+        if ck == CHUNKS - 1 {
+            vlast = chunk_buf[CHUNK_N - 1];
+        }
+        let mut j: usize = 0;
+        while j < CHUNK_N {
+            let vf = chunk_buf[j] as f64;
+            sum += vf;
+            sum_sq += vf * vf;
+            j += 1;
+        }
+        ck += 1;
+    }
+    let l2 = sum_sq.sqrt();
+    let bytes = 2.0 * (TOTAL_N as f64) * 4.0;
+    let gbs = bytes / (pipelined_ms * 1.0e6);
+    let vram_mb = ((N_STREAMS * 2 * CHUNK_N * 4) as f64) / (1024.0 * 1024.0);
+
+    println!(
+        "EXTRA|sync_pageable_ms={:.3}|pipelined_ms={:.3}|overlap_gain_x={:.2}",
+        sync_ms, pipelined_ms, sync_ms / pipelined_ms
+    );
+    println!(
+        "RESULT|exercise=ex14_am_pcie_streams|lang=rattle_cuda|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=GB/s|metric_val={:.3}|checksum=fp:{:.4}:{:.4}:{:.5}:{:.5}:{:.5}",
+        pipelined_ms, pipelined_ms, vram_mb, gbs, l2, sum, v0, vmid, vlast
+    );
+
+    let mut fc: usize = 0;
+    while fc < CHUNKS {
+        let _ = rcuda_pinned_free(h_in[fc]);
+        let _ = rcuda_pinned_free(h_out[fc]);
+        fc += 1;
+    }
+    let mut fs: usize = 0;
+    while fs < N_STREAMS {
+        let _ = rcuda_mem_free(d_in_s[fs]);
+        let _ = rcuda_mem_free(d_out_s[fs]);
+        let _ = rcuda_stream_destroy(streams[fs]);
+        fs += 1;
+    }
+    let _ = rcuda_mem_free(d_full_in);
+    let _ = rcuda_mem_free(d_full_out);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_ctx_destroy(ctx);
+}

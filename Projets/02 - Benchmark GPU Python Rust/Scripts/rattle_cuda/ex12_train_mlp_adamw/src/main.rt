@@ -1,0 +1,341 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const BATCH: usize = 512;
+const IN: usize = 1024;
+const HID: usize = 2048;
+const OUT: usize = 512;
+const STEPS: usize = 8;
+
+const LR: f32 = 1.0e-3;
+const BETA1: f32 = 0.9;
+const BETA2: f32 = 0.999;
+const EPS: f32 = 1.0e-8;
+const WD: f32 = 0.01;
+
+fn build_data() -> (Vec<f32>, Vec<u32>, Vec<f32>, Vec<f32>) {
+    let mut x = vec![0.0f32; BATCH * IN];
+    let mut i: usize = 0;
+    while i < x.len() {
+        x[i] = ((((i as u32).wrapping_mul(2654435761) >> 24) as i32) - 128) as f32 * 0.01;
+        i += 1;
+    }
+    let mut targets = vec![0u32; BATCH];
+    let mut r: usize = 0;
+    while r < BATCH {
+        targets[r] = ((r as u32).wrapping_mul(17) + 5) % (OUT as u32);
+        r += 1;
+    }
+    let mut w1 = vec![0.0f32; IN * HID];
+    let mut j: usize = 0;
+    while j < w1.len() {
+        w1[j] = ((((j as u32).wrapping_mul(2246822519) >> 24) as i32) - 128) as f32 * 0.0005;
+        j += 1;
+    }
+    let mut w2 = vec![0.0f32; HID * OUT];
+    let mut k: usize = 0;
+    while k < w2.len() {
+        w2[k] = ((((k as u32).wrapping_mul(3266489917) >> 24) as i32) - 128) as f32 * 0.0005;
+        k += 1;
+    }
+    (x, targets, w1, w2)
+}
+
+fn parse_ptx(default_path: &str) -> String {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx = String::from(default_path);
+    let mut i: usize = 1;
+    while i + 1 < args.len() {
+        if args[i] == "--ptx" {
+            ptx = args[i + 1].clone();
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    ptx
+}
+
+fn launch_adamw(
+    f_adamw: u64,
+    stream: u64,
+    p: u64,
+    g: u64,
+    m: u64,
+    v: u64,
+    n: usize,
+    inv_bc1: f32,
+    inv_bc2: f32,
+) {
+    let decay = 1.0f32 - LR * WD;
+    let mut a = args_new();
+    arg_ptr(&mut a, p);
+    arg_ptr(&mut a, g);
+    arg_ptr(&mut a, m);
+    arg_ptr(&mut a, v);
+    arg_i32(&mut a, n as i32);
+    arg_f32(&mut a, LR);
+    arg_f32(&mut a, BETA1);
+    arg_f32(&mut a, BETA2);
+    arg_f32(&mut a, EPS);
+    arg_f32(&mut a, decay);
+    arg_f32(&mut a, inv_bc1);
+    arg_f32(&mut a, inv_bc2);
+    let _ = launch_1d(f_adamw, (n as u32) / 256, 256, 0, stream, &a);
+}
+
+fn run_train(
+    steps: usize,
+    blas: u64,
+    stream: u64,
+    f_br: u64,
+    f_ce: u64,
+    f_rb: u64,
+    f_cs: u64,
+    f_ad: u64,
+    d_x: u64,
+    d_tgt: u64,
+    d_w1: u64,
+    d_b1: u64,
+    d_w2: u64,
+    d_b2: u64,
+    d_mw1: u64,
+    d_vw1: u64,
+    d_mb1: u64,
+    d_vb1: u64,
+    d_mw2: u64,
+    d_vw2: u64,
+    d_mb2: u64,
+    d_vb2: u64,
+    d_h: u64,
+    d_logits: u64,
+    d_dlogits: u64,
+    d_losses: u64,
+    d_losses_start: u64,
+    d_dh: u64,
+    d_dw2: u64,
+    d_db2: u64,
+    d_dw1: u64,
+    d_db1: u64,
+) {
+    let mut a_br = args_new();
+    arg_ptr(&mut a_br, d_h);
+    arg_ptr(&mut a_br, d_b1);
+    arg_i32(&mut a_br, BATCH as i32);
+    arg_i32(&mut a_br, HID as i32);
+
+    let mut a_rb = args_new();
+    arg_ptr(&mut a_rb, d_h);
+    arg_ptr(&mut a_rb, d_dh);
+    arg_i32(&mut a_rb, (BATCH * HID) as i32);
+
+    let mut a_cs2 = args_new();
+    arg_ptr(&mut a_cs2, d_dlogits);
+    arg_ptr(&mut a_cs2, d_db2);
+    arg_i32(&mut a_cs2, BATCH as i32);
+    arg_i32(&mut a_cs2, OUT as i32);
+
+    let mut a_cs1 = args_new();
+    arg_ptr(&mut a_cs1, d_dh);
+    arg_ptr(&mut a_cs1, d_db1);
+    arg_i32(&mut a_cs1, BATCH as i32);
+    arg_i32(&mut a_cs1, HID as i32);
+
+    let gx_br = ((BATCH * HID) as u32) / 256;
+    let gx_cs2 = (OUT as u32) / 256;
+    let gx_cs1 = (HID as u32) / 256;
+
+    let mut b1_pow = 1.0f32;
+    let mut b2_pow = 1.0f32;
+    let mut step: usize = 1;
+    while step <= steps {
+        b1_pow *= BETA1;
+        b2_pow *= BETA2;
+
+        assert!(gemm_rm_f32(blas, false, false, BATCH, HID, IN, d_x, d_w1, d_h, 1.0, 0.0) == 0);
+        let _ = launch_1d(f_br, gx_br, 256, 0, stream, &a_br);
+        assert!(gemm_rm_f32(blas, false, false, BATCH, OUT, HID, d_h, d_w2, d_logits, 1.0, 0.0) == 0);
+
+        let loss_dst = if step == 1 { d_losses_start } else { d_losses };
+        let mut a_ce = args_new();
+        arg_ptr(&mut a_ce, d_logits);
+        arg_ptr(&mut a_ce, d_b2);
+        arg_ptr(&mut a_ce, d_tgt);
+        arg_ptr(&mut a_ce, d_dlogits);
+        arg_ptr(&mut a_ce, loss_dst);
+        arg_i32(&mut a_ce, BATCH as i32);
+        let _ = launch_1d(f_ce, BATCH as u32, 256, 0, stream, &a_ce);
+
+        assert!(gemm_rm_f32(blas, true, false, HID, OUT, BATCH, d_h, d_dlogits, d_dw2, 1.0, 0.0) == 0);
+        let _ = launch_1d(f_cs, gx_cs2, 256, 0, stream, &a_cs2);
+
+        assert!(gemm_rm_f32(blas, false, true, BATCH, HID, OUT, d_dlogits, d_w2, d_dh, 1.0, 0.0) == 0);
+        let _ = launch_1d(f_rb, gx_br, 256, 0, stream, &a_rb);
+
+        assert!(gemm_rm_f32(blas, true, false, IN, HID, BATCH, d_x, d_dh, d_dw1, 1.0, 0.0) == 0);
+        let _ = launch_1d(f_cs, gx_cs1, 256, 0, stream, &a_cs1);
+
+        let inv_bc1 = 1.0f32 / (1.0f32 - b1_pow);
+        let inv_bc2 = 1.0f32 / (1.0f32 - b2_pow);
+        launch_adamw(f_ad, stream, d_w1, d_dw1, d_mw1, d_vw1, IN * HID, inv_bc1, inv_bc2);
+        launch_adamw(f_ad, stream, d_b1, d_db1, d_mb1, d_vb1, HID, inv_bc1, inv_bc2);
+        launch_adamw(f_ad, stream, d_w2, d_dw2, d_mw2, d_vw2, HID * OUT, inv_bc1, inv_bc2);
+        launch_adamw(f_ad, stream, d_b2, d_db2, d_mb2, d_vb2, OUT, inv_bc1, inv_bc2);
+        step += 1;
+    }
+}
+
+fn main() {
+    let ptx_path = parse_ptx(
+        "/mnt/c/Deep-dives/Projets/02 - Benchmark GPU Python Rust/Scripts/rattle_cuda/ptx/ex12_train_mlp_adamw.ptx",
+    );
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let blas = rcuda_cublas_create(stream);
+    assert!(blas != 0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+
+    let f_br = rcuda_module_get_func(module, b"bias_relu_fwd");
+    let f_ce = rcuda_module_get_func(module, b"bias_softmax_ce_bwd");
+    let f_rb = rcuda_module_get_func(module, b"relu_bwd");
+    let f_cs = rcuda_module_get_func(module, b"col_sum");
+    let f_ad = rcuda_module_get_func(module, b"adamw_step");
+
+    let (x_h, tgt_h, w1_init, w2_init) = build_data();
+    let z_b1 = vec![0.0f32; HID];
+    let z_b2 = vec![0.0f32; OUT];
+    let z_w1 = vec![0.0f32; IN * HID];
+    let z_w2 = vec![0.0f32; HID * OUT];
+
+    let d_x = rcuda_mem_alloc_zero(BATCH * IN * 4);
+    let d_tgt = rcuda_mem_alloc_zero(BATCH * 4);
+    let d_w1 = rcuda_mem_alloc_zero(IN * HID * 4);
+    let d_b1 = rcuda_mem_alloc_zero(HID * 4);
+    let d_w2 = rcuda_mem_alloc_zero(HID * OUT * 4);
+    let d_b2 = rcuda_mem_alloc_zero(OUT * 4);
+    let d_mw1 = rcuda_mem_alloc_zero(IN * HID * 4);
+    let d_vw1 = rcuda_mem_alloc_zero(IN * HID * 4);
+    let d_mb1 = rcuda_mem_alloc_zero(HID * 4);
+    let d_vb1 = rcuda_mem_alloc_zero(HID * 4);
+    let d_mw2 = rcuda_mem_alloc_zero(HID * OUT * 4);
+    let d_vw2 = rcuda_mem_alloc_zero(HID * OUT * 4);
+    let d_mb2 = rcuda_mem_alloc_zero(OUT * 4);
+    let d_vb2 = rcuda_mem_alloc_zero(OUT * 4);
+    let d_h = rcuda_mem_alloc_zero(BATCH * HID * 4);
+    let d_logits = rcuda_mem_alloc_zero(BATCH * OUT * 4);
+    let d_dlogits = rcuda_mem_alloc_zero(BATCH * OUT * 4);
+    let d_losses = rcuda_mem_alloc_zero(BATCH * 4);
+    let d_losses_start = rcuda_mem_alloc_zero(BATCH * 4);
+    let d_dh = rcuda_mem_alloc_zero(BATCH * HID * 4);
+    let d_dw2 = rcuda_mem_alloc_zero(HID * OUT * 4);
+    let d_db2 = rcuda_mem_alloc_zero(OUT * 4);
+    let d_dw1 = rcuda_mem_alloc_zero(IN * HID * 4);
+    let d_db1 = rcuda_mem_alloc_zero(HID * 4);
+
+    // Warmup 1 step
+    let _ = rcuda_htod_f32(d_x, &x_h, stream);
+    let _ = rcuda_htod_u32(d_tgt, &tgt_h, stream);
+    let _ = rcuda_htod_f32(d_w1, &w1_init, stream);
+    let _ = rcuda_htod_f32(d_w2, &w2_init, stream);
+    run_train(
+        1, blas, stream, f_br, f_ce, f_rb, f_cs, f_ad,
+        d_x, d_tgt, d_w1, d_b1, d_w2, d_b2,
+        d_mw1, d_vw1, d_mb1, d_vb1, d_mw2, d_vw2, d_mb2, d_vb2,
+        d_h, d_logits, d_dlogits, d_losses, d_losses_start, d_dh, d_dw2, d_db2, d_dw1, d_db1,
+    );
+    let _ = rcuda_stream_sync(stream);
+
+    // Main 8-step run
+    let ev_s = rcuda_event_create(0);
+    let ev_e = rcuda_event_create(0);
+    let mut w1_out = vec![0.0f32; IN * HID];
+    let mut w2_out = vec![0.0f32; HID * OUT];
+    let mut b2_out = vec![0.0f32; OUT];
+    let mut ls_out = vec![0.0f32; BATCH];
+    let mut le_out = vec![0.0f32; BATCH];
+
+    let t_e2e = Instant::now();
+    let _ = rcuda_htod_f32(d_x, &x_h, stream);
+    let _ = rcuda_htod_u32(d_tgt, &tgt_h, stream);
+    let _ = rcuda_htod_f32(d_w1, &w1_init, stream);
+    let _ = rcuda_htod_f32(d_b1, &z_b1, stream);
+    let _ = rcuda_htod_f32(d_w2, &w2_init, stream);
+    let _ = rcuda_htod_f32(d_b2, &z_b2, stream);
+    let _ = rcuda_htod_f32(d_mw1, &z_w1, stream);
+    let _ = rcuda_htod_f32(d_vw1, &z_w1, stream);
+    let _ = rcuda_htod_f32(d_mb1, &z_b1, stream);
+    let _ = rcuda_htod_f32(d_vb1, &z_b1, stream);
+    let _ = rcuda_htod_f32(d_mw2, &z_w2, stream);
+    let _ = rcuda_htod_f32(d_vw2, &z_w2, stream);
+    let _ = rcuda_htod_f32(d_mb2, &z_b2, stream);
+    let _ = rcuda_htod_f32(d_vb2, &z_b2, stream);
+
+    let _ = rcuda_event_record(ev_s, stream);
+    run_train(
+        STEPS, blas, stream, f_br, f_ce, f_rb, f_cs, f_ad,
+        d_x, d_tgt, d_w1, d_b1, d_w2, d_b2,
+        d_mw1, d_vw1, d_mb1, d_vb1, d_mw2, d_vw2, d_mb2, d_vb2,
+        d_h, d_logits, d_dlogits, d_losses, d_losses_start, d_dh, d_dw2, d_db2, d_dw1, d_db1,
+    );
+    let _ = rcuda_event_record(ev_e, stream);
+    let _ = rcuda_dtoh_f32(&mut w1_out, d_w1, stream);
+    let _ = rcuda_dtoh_f32(&mut w2_out, d_w2, stream);
+    let _ = rcuda_dtoh_f32(&mut b2_out, d_b2, stream);
+    let _ = rcuda_dtoh_f32(&mut ls_out, d_losses_start, stream);
+    let _ = rcuda_dtoh_f32(&mut le_out, d_losses, stream);
+    let _ = rcuda_stream_sync(stream);
+    let e2e_ms = t_e2e.elapsed().as_secs_f64() * 1000.0;
+    let _ = rcuda_event_sync(ev_e);
+    let kernel_ms = rcuda_event_elapsed_ms(ev_s, ev_e) as f64;
+
+    let mut sum_ls = 0.0f64;
+    let mut sum_le = 0.0f64;
+    let mut r: usize = 0;
+    while r < BATCH {
+        sum_ls += ls_out[r] as f64;
+        sum_le += le_out[r] as f64;
+        r += 1;
+    }
+    let loss_start = sum_ls / (BATCH as f64);
+    let loss_end = sum_le / (BATCH as f64);
+
+    let mut sq1 = 0.0f64;
+    let mut i1: usize = 0;
+    while i1 < w1_out.len() {
+        let v = w1_out[i1] as f64;
+        sq1 += v * v;
+        i1 += 1;
+    }
+    let mut sq2 = 0.0f64;
+    let mut i2: usize = 0;
+    while i2 < w2_out.len() {
+        let v = w2_out[i2] as f64;
+        sq2 += v * v;
+        i2 += 1;
+    }
+    let l2_w1 = sq1.sqrt();
+    let l2_w2 = sq2.sqrt();
+    let flops = (STEPS as f64) * 6.0 * (BATCH as f64) * ((IN * HID + HID * OUT) as f64);
+    let tflops = flops / (kernel_ms * 1.0e9);
+    let total_elems = BATCH * IN + BATCH + 4 * (IN * HID + HID + HID * OUT + OUT) + 2 * BATCH * HID + 2 * BATCH * OUT + 2 * BATCH;
+    let vram_mb = ((total_elems * 4) as f64) / (1024.0 * 1024.0);
+
+    println!("EXTRA|loss_start={:.5}|loss_end={:.5}", loss_start, loss_end);
+    println!(
+        "RESULT|exercise=ex12_train_mlp_adamw|lang=rattle_cuda|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=TFLOP/s|metric_val={:.4}|checksum=fp:{:.5}:{:.5}:{:.4}:{:.4}:{:.6}",
+        kernel_ms, e2e_ms, vram_mb, tflops, loss_start, loss_end, l2_w1, l2_w2, b2_out[0]
+    );
+
+    let _ = rcuda_event_destroy(ev_s);
+    let _ = rcuda_event_destroy(ev_e);
+    let _ = rcuda_cublas_destroy(blas);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

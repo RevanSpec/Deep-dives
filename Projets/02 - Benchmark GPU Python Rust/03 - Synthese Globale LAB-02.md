@@ -1,9 +1,9 @@
 ---
 type: analyse
 projet: LAB-02
-titre: Synthèse Globale LAB-02 — Calcul GPU Python vs Rust (16 Exercices, 5 Piles, 560 Runs)
+titre: Synthèse Globale LAB-02 — Calcul GPU Python vs Rust vs Rattle-CUDA (16 Exercices, 6 Piles, 1 136 Runs)
 date_creation: 2026-12-24
-date_maj: 2026-12-24
+date_maj: 2026-12-29
 tags:
   - cat/analyse
   - lab
@@ -12,24 +12,26 @@ tags:
   - gpu
   - python
   - rust
+  - rattle
+  - rattle-cuda
   - pytorch
   - triton
   - cuda
   - wgpu
 ---
 
-# 🏆 Synthèse Globale LAB-02 — Calcul GPU : Python vs Rust (`EX01` → `EX16`)
+# 🏆 Synthèse Globale LAB-02 — Calcul GPU : Python vs Rust vs `Rattle-CUDA` (`EX01` → `EX16`)
 
-← Retour au [[00 - Dashboard Projet|Dashboard Projet LAB-02]] | [[02 - Cartographie & Protocole LAB-02|Cartographie & Protocole]] | [[00 - Dashboard Lab|Dashboard Général du Lab]]
+← Retour au [[00 - Dashboard Projet|Dashboard Projet LAB-02]] | [[02 - Cartographie & Protocole LAB-02|Cartographie & Protocole]] | [[Synthese - LAB-02 - i5-10600KF + RTX 3070 + 32 Go DDR4|Fiche RTX 3070 (6 piles)]] | [[Synthese - LAB-02 - i7-13700H + RTX A1000 + 32 Go DDR5|Fiche RTX A1000]] | [[00 - Dashboard Lab|Dashboard Général du Lab]]
 
-> [!abstract] Verdict exécutif — Campagne complète (`560` exécutions, `80/80` validées)
-> Sur **16 exercices GPU couvrant 4 séries** (Roofline, Physique & Irrégulier, Deep Learning/LLM/`INT4`, 4 Angles Morts GPU), mesurés sur **`NVIDIA RTX A1000 6GB Laptop GPU` (`sm_86`, 35 W TGP, driver `620.85.02`)** face à la baseline **`Rust CPU` 20 threads (`Intel Core i7-13700H`)** et validés en portabilité multi-constructeur sur **`Intel Graphics (RPL-P)`** :
-> 1. **En temps Kernel GPU pur**, **`Rust / CUDA` (`cudarc` + `NVRTC` + `cuBLAS`)** remporte le banc **`8 – 5 – 2 – 1`** face à **`Python / Triton`**, **`Rust / wgpu`** et **`Python / PyTorch`**, avec une accélération géométrique moyenne de **`8,11×`** vs CPU 20T (`236,7 ms` cumulés contre `2 254,2 ms` CPU).
-> 2. **En temps End-to-End (transferts PCIe inclus)**, **`Rust / CUDA` (`5` victoires, GM `2,77×`)** et **`Rust CPU` (`5` victoires sur les tâches *memory-bound* en 1 passe)** se partagent la tête, suivis de **`Triton` (`4` victoires, GM `2,19×`)** et **`PyTorch` (`2` victoires, `EX09` FlashAttention & `EX12` Training)**.
-> 3. **Le vrai clivage n'est pas « Python vs Rust », mais « Opérateurs pré-fusionnés vs Kernels programmables »** : **`Python / Triton`** talonne `Rust / CUDA` sur la somme des 16 kernels (`259,3 ms` vs `236,7 ms`, soit seulement **`+9,5 %`**) et le bat même sur 5 exercices (`Scan`, `Stencil`, `SpMV`, `PCIe Streams`, `VRAM P99`), alors que **`PyTorch eager`** s'effondre de **`6,8×` à `532×`** dès qu'on sort de ses opérateurs natifs C++/CUDA (`SDPA`, `cuBLAS`, `cuSPARSE`, `Autograd`).
-> 4. **Coût système, RAM & Portabilité — Avantage net à Rust** : `Rust / wgpu` (`267 ms` wall médian, `305 Mo` RAM médiane) et `Rust / CUDA` (`340 ms`, `313 Mo`) démarrent **`4,6×` à `6,3×` plus vite** et consomment **`3,3×` moins de RAM hôte** que `PyTorch` (`1 553 ms`, `1 116 Mo`) et `Triton` (`1 679 ms`, `1 012 Mo`). De plus, **`Rust / wgpu`** est la **seule pile** à tourner sans recompilation sur l'iGPU **Intel UHD** (`16/16` shaders portables, jusqu'à `127,1 GB/s` et `123,9 GB/s` sur RTX A1000 = `100 %` de CUDA).
+> [!abstract] Verdict exécutif — Campagne complète (`1 136` exécutions sur `2` machines, `176/176` validations conformes)
+> Sur **16 exercices GPU couvrant 4 séries** (Roofline, Physique & Irrégulier, Deep Learning/LLM/`INT4`, 4 Angles Morts GPU), mesurés initialement sur **`NVIDIA RTX A1000 6GB Laptop GPU` (`sm_86`, 35 W TGP, Fedora 44)** + portabilité **`Intel Graphics (RPL-P)`**, puis relancés sur **`NVIDIA GeForce RTX 3070 8GB` (`sm_86`, WSL2 + Windows Vulkan)** avec l'ajout de la **6ᵉ pile `Rattle-CUDA proved-o3`** (issue du portage Driver/cuBLAS de `LAB-05`) :
+> 1. **En temps Kernel GPU pur**, sur `RTX A1000` (`5` piles), **`Rust / CUDA`** remporte le banc **`8 – 5 – 2 – 1`** (`GM 8,11×`) devant `Triton`, `wgpu` et `PyTorch`. Sur **`RTX 3070` (`6` piles avec `Rattle-CUDA`)**, **`Rattle-CUDA proved-o3`** valide **`16 / 16` exercices**, signe **`3` victoires Kernel** (`EX02` `11,55 TFLOP/s`, `EX08` `549,9 GIters/s`, `EX14` `10,62 GB/s`) et prend la **1ʳᵉ place en accélération géométrique (`GM 37,80×` vs `35,74×` `Rust/CUDA` et `30,36×` `Rust/wgpu`)** grâce à un avantage de **`2,84×`** sur `EX13` (`86,1 ms` vs `244,7 ms` `cudarc` sous WDDM).
+> 2. **En temps End-to-End (transferts PCIe inclus)**, sur `RTX A1000`, **`Rust / CUDA` (`5`, GM `2,77×`)** et **`Rust CPU` (`5`)** dominent ; sur **`RTX 3070` (`6` piles)**, **`Rattle-CUDA`** termine **#1 en `GM E2E` (`5,78×`), #1 en cumul E2E (`621,3 ms` vs `687,1` `wgpu` / `791,3` `Rust/CUDA`), #1 en wall GPU (`294,4 ms`) et #1 en RAM hôte GPU Linux (`159,1 Mo`)**.
+> 3. **Le vrai clivage n'est pas « Python vs Rust/Rattle », mais « Opérateurs pré-fusionnés vs Kernels programmables »** : **`Python / Triton`** talonne `Rust / CUDA` sur la somme des 16 kernels (`259,3 ms` vs `236,7 ms` sur A1000, soit **`+9,5 %`**) et le bat sur 5 exercices (`Scan`, `Stencil`, `SpMV`, `PCIe Streams`, `VRAM P99`), alors que **`PyTorch eager`** s'effondre de **`6,8×` à `532×`** dès qu'on sort de ses opérateurs natifs C++/CUDA (`SDPA`, `cuBLAS`, `cuSPARSE`, `Autograd`).
+> 4. **Coût système, RAM, Preuve Formelle & Portabilité** : **`Rattle-CUDA` (`294 ms` wall, `159 Mo` RSS, `-41` à `-209 Mo` vs `Rust/CUDA`, `16/16` prouvés `AnTT` avec `axioms = ["rcuda_sys"]`)** et **`Rust / CUDA` / `wgpu`** démarrent **`4,6×` à `11×` plus vite** et consomment **`3×` à `6×` moins de RAM hôte** que `PyTorch` (`953–1 116 Mo`) et `Triton` (`859–1 012 Mo`). De plus, **`Rust / wgpu`** reste la **seule pile** multi-constructeur validée sur **`Intel UHD`** (`16/16` shaders portables).
 >
-> *(**Rattle** était disqualifié d'office de LAB-02 car son compilateur cible exclusivement le CPU Linux x86-64 sans backend GPU.)*
+> *(Disqualifié initialement sur `LAB-02`, **Rattle** a été intégralement réintégré sur les `16/16` exercices GPU via `Rattle-CUDA` sur `RTX 3070` — voir [[Synthese - LAB-02 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthese LAB-02 (RTX 3070)]].)*
 
 ---
 
@@ -99,7 +101,7 @@ tags:
 
 | Cas d'usage | Pile recommandée | Pourquoi (preuves LAB-02) |
 |---|---|---|
-| **Inférence LLM locale / quantification (`INT4`/`Q4_0`), moteur de production léger, faible latence & RAM** | **Rust / CUDA (`cudarc`)** | **1ᵉʳ global (`8/16`, GM `8,11×`)**, **`124 GB/s` en `INT4`** (`64,8×` PyTorch), `2,08 µs/launch`, démarrage `340 ms`, RAM `313 Mo`, accès direct `cuBLAS`/`NVRTC`/Pinned DMA. |
+| **Inférence LLM locale / quantification (`INT4`/`Q4_0`), moteur de production léger, faible latence & RAM** | **Rust / CUDA (`cudarc`)** ou **`Rattle-CUDA` (`proved-o3`)** | **`Rust/CUDA`** : 1ᵉʳ sur A1000 (`8/16`, GM `8,11×`), accès complet `cuBLAS`/`NVRTC`/Pinned DMA. **`Rattle-CUDA`** : **#1 GM Kernel (`37,80×`) & E2E (`5,78×`) sur RTX 3070**, `159 Mo` RAM (`-74 Mo` vs Rust), `2,84×` plus rapide sur micro-kernels `EX13` et contrats hôte prouvés `AnTT`. |
 | **Prototypage rapide de kernels GPU personnalisés en Python (ML, Stencil, Sparse, FlashAttention `FP16`)** | **Python / Triton** | **2ᵉ global (`5/16`, GM `6,26×`)**, à `9,5 %` de Rust CUDA en cumulé, bat `cuSPARSE` (`EX07`), brille en `FP16` (`15,3 TFLOP/s`), `P99 = 1,20 ms` avec `CUDACachingAllocator`. Attention aux micro-kernels (`7,4 µs/launch`) et au wall `1,68 s`. |
 | **Recherche & Entraînement Deep Learning standard (`SDPA`, `Autograd`, `cuBLAS`)** | **Python / PyTorch** | Productivité imbattable sur `EX09` (`15,7 TFLOP/s` `FP16` en 1 ligne) et `EX12` (`30,6 ms` E2E en 15 lignes). **Ne jamais l'utiliser en *eager*** sur des chaînes custom, de la quantification bit-à-bit ou du contrôle divergent (`EX05/08/10/11`). |
 | **Applications graphiques/compute multi-constructeurs (NVIDIA + Intel + AMD + Apple + Web)** | **Rust / `wgpu` (Vulkan/WGSL)** | **Seule pile portable validée sur RTX A1000 ET Intel UHD**, démarrage GPU le plus rapide (`267 ms`), sature la VRAM à `127 GB/s` (`EX01/04/10/16`). Limites mesurées : pas de Tensor Cores natifs, pas de `f64` WGSL, staging PCIe `4,6×` plus lent que CUDA Pinned. |

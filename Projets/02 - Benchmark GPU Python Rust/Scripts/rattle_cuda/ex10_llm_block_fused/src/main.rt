@@ -1,0 +1,177 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const BATCH: usize = 4;
+const SEQ: usize = 2048;
+const M: usize = BATCH * SEQ;
+const D: usize = 4096;
+const HALF_D: usize = D / 2;
+
+fn build_inputs() -> (Vec<f32>, Vec<f32>, Vec<f32>, Vec<f32>, Vec<f32>) {
+    let total = M * D;
+    let mut x = vec![0.0f32; total];
+    let mut u = vec![0.0f32; total];
+    let mut t: usize = 0;
+    while t < M {
+        let base = t * D;
+        let row_scale = if (t % 64) == 0 {
+            1.0e-4f32
+        } else if (t % 97) == 0 {
+            10.0f32
+        } else {
+            1.0f32
+        };
+        let mut d: usize = 0;
+        while d < D {
+            let idx = (base + d) as u32;
+            x[base + d] = (((idx.wrapping_mul(2654435761) >> 24) as i32 - 128) as f32) * 0.02 * row_scale;
+            u[base + d] = (((idx.wrapping_mul(2246822519) >> 24) as i32 - 128) as f32) * 0.02;
+            d += 1;
+        }
+        t += 1;
+    }
+    let mut gamma = vec![0.0f32; D];
+    let mut d: usize = 0;
+    while d < D {
+        gamma[d] = 0.75 + ((((d as u32).wrapping_mul(17) & 63) as f32) * 0.01);
+        d += 1;
+    }
+    let mut cos_tab = vec![0.0f32; SEQ * HALF_D];
+    let mut sin_tab = vec![0.0f32; SEQ * HALF_D];
+    let mut inv_freq = vec![0.0f64; HALF_D];
+    let mut k: usize = 0;
+    while k < HALF_D {
+        inv_freq[k] = 10000.0f64.powf(-(2.0 * (k as f64)) / (D as f64));
+        k += 1;
+    }
+    let mut pos: usize = 0;
+    while pos < SEQ {
+        let row = pos * HALF_D;
+        let pf = pos as f64;
+        let mut k2: usize = 0;
+        while k2 < HALF_D {
+            let ang = pf * inv_freq[k2];
+            cos_tab[row + k2] = ang.cos() as f32;
+            sin_tab[row + k2] = ang.sin() as f32;
+            k2 += 1;
+        }
+        pos += 1;
+    }
+    (x, u, gamma, cos_tab, sin_tab)
+}
+
+fn parse_ptx(default_path: &str) -> String {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx = String::from(default_path);
+    let mut i: usize = 1;
+    while i + 1 < args.len() {
+        if args[i] == "--ptx" {
+            ptx = args[i + 1].clone();
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    ptx
+}
+
+fn main() {
+    let ptx_path = parse_ptx(
+        "/mnt/c/Deep-dives/Projets/02 - Benchmark GPU Python Rust/Scripts/rattle_cuda/ptx/ex10_llm_block_fused.ptx",
+    );
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    let func = rcuda_module_get_func(module, b"llm_block_fused");
+
+    let (x, u, gamma, cos_tab, sin_tab) = build_inputs();
+    let d_x = rcuda_mem_alloc_zero(M * D * 4);
+    let d_u = rcuda_mem_alloc_zero(M * D * 4);
+    let d_g = rcuda_mem_alloc_zero(D * 4);
+    let d_c = rcuda_mem_alloc_zero(SEQ * HALF_D * 4);
+    let d_s = rcuda_mem_alloc_zero(SEQ * HALF_D * 4);
+    let d_y = rcuda_mem_alloc_zero(M * D * 4);
+
+    let mut ka = args_new();
+    arg_ptr(&mut ka, d_x);
+    arg_ptr(&mut ka, d_u);
+    arg_ptr(&mut ka, d_g);
+    arg_ptr(&mut ka, d_c);
+    arg_ptr(&mut ka, d_s);
+    arg_ptr(&mut ka, d_y);
+    arg_i32(&mut ka, SEQ as i32);
+
+    // Warmup
+    let _ = rcuda_htod_f32(d_x, &x, stream);
+    let _ = rcuda_htod_f32(d_u, &u, stream);
+    let _ = rcuda_htod_f32(d_g, &gamma, stream);
+    let _ = rcuda_htod_f32(d_c, &cos_tab, stream);
+    let _ = rcuda_htod_f32(d_s, &sin_tab, stream);
+    let _ = launch_1d(func, M as u32, 256, 0, stream, &ka);
+    let _ = rcuda_stream_sync(stream);
+
+    // Measure
+    let ev_s = rcuda_event_create(0);
+    let ev_e = rcuda_event_create(0);
+    let mut y = vec![0.0f32; M * D];
+    let t_e2e = Instant::now();
+    let _ = rcuda_htod_f32(d_x, &x, stream);
+    let _ = rcuda_htod_f32(d_u, &u, stream);
+    let _ = rcuda_htod_f32(d_g, &gamma, stream);
+    let _ = rcuda_htod_f32(d_c, &cos_tab, stream);
+    let _ = rcuda_htod_f32(d_s, &sin_tab, stream);
+    let _ = rcuda_event_record(ev_s, stream);
+    let _ = launch_1d(func, M as u32, 256, 0, stream, &ka);
+    let _ = rcuda_event_record(ev_e, stream);
+    let _ = rcuda_dtoh_f32(&mut y, d_y, stream);
+    let _ = rcuda_stream_sync(stream);
+    let e2e_ms = t_e2e.elapsed().as_secs_f64() * 1000.0;
+    let _ = rcuda_event_sync(ev_e);
+    let kernel_ms = rcuda_event_elapsed_ms(ev_s, ev_e) as f64;
+
+    let mut sum = 0.0f64;
+    let mut sum_sq = 0.0f64;
+    let mut i: usize = 0;
+    while i < M * D {
+        let vf = y[i] as f64;
+        sum += vf;
+        sum_sq += vf * vf;
+        i += 1;
+    }
+    let l2 = sum_sq.sqrt();
+    let bytes = (3.0 * (M as f64) * (D as f64) + 2.0 * (SEQ as f64) * (HALF_D as f64)) * 4.0;
+    let gbs = bytes / (kernel_ms * 1.0e6);
+    let vram_mb = ((3 * M * D + 2 * SEQ * HALF_D + D) as f64) * 4.0 / (1024.0 * 1024.0);
+
+    println!(
+        "RESULT|exercise=ex10_llm_block_fused|lang=rattle_cuda|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=GB/s|metric_val={:.3}|checksum=fp:{:.4}:{:.4}:{:.5}:{:.5}:{:.5}:{:.5}",
+        kernel_ms,
+        e2e_ms,
+        vram_mb,
+        gbs,
+        l2,
+        sum,
+        y[0],
+        y[64 * D + 1],
+        y[97 * D + 2048],
+        y[(M - 1) * D + D - 1]
+    );
+
+    let _ = rcuda_event_destroy(ev_s);
+    let _ = rcuda_event_destroy(ev_e);
+    let _ = rcuda_mem_free(d_x);
+    let _ = rcuda_mem_free(d_u);
+    let _ = rcuda_mem_free(d_g);
+    let _ = rcuda_mem_free(d_c);
+    let _ = rcuda_mem_free(d_s);
+    let _ = rcuda_mem_free(d_y);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

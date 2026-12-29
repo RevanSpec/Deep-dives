@@ -1,0 +1,124 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const N: usize = 16_777_217;
+
+fn build_inputs() -> (Vec<f32>, Vec<f32>, Vec<f32>) {
+    let mut a = vec![0.0f32; N];
+    let mut b = vec![0.0f32; N];
+    let mut c = vec![0.0f32; N];
+    let mut i: usize = 0;
+    while i < N {
+        a[i] = ((((i.wrapping_mul(17).wrapping_add(3)) & 1023) as i32) - 512) as f32 * 0.015625;
+        b[i] = ((((i.wrapping_mul(31).wrapping_add(7)) & 1023) as i32) - 512) as f32 * 0.015625;
+        c[i] = ((((i.wrapping_mul(13).wrapping_add(11)) & 255) as i32) - 128) as f32 * 0.0078125;
+        i += 1;
+    }
+    a[0] = 0.0;
+    b[0] = 0.0;
+    c[0] = -0.0;
+    a[1] = 10.0;
+    b[1] = 0.0;
+    c[1] = 0.5;
+    a[N - 1] = -10.0;
+    b[N - 1] = 0.0;
+    c[N - 1] = -0.5;
+    (a, b, c)
+}
+
+fn parse_ptx(default_path: &str) -> String {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx = String::from(default_path);
+    let mut i: usize = 1;
+    while i + 1 < args.len() {
+        if args[i] == "--ptx" {
+            ptx = args[i + 1].clone();
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    ptx
+}
+
+fn main() {
+    let ptx_path = parse_ptx(
+        "/mnt/c/Deep-dives/Projets/02 - Benchmark GPU Python Rust/Scripts/rattle_cuda/ptx/ex01_bandwidth_fusion.ptx",
+    );
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    assert!(module != 0);
+    let func = rcuda_module_get_func(module, b"fused_ex01");
+    assert!(func != 0);
+
+    let (a, b, c) = build_inputs();
+    let d_a = rcuda_mem_alloc_zero(N * 4);
+    let d_b = rcuda_mem_alloc_zero(N * 4);
+    let d_c = rcuda_mem_alloc_zero(N * 4);
+    let d_y = rcuda_mem_alloc_zero(N * 4);
+
+    let mut kargs = args_new();
+    arg_ptr(&mut kargs, d_a);
+    arg_ptr(&mut kargs, d_b);
+    arg_ptr(&mut kargs, d_c);
+    arg_ptr(&mut kargs, d_y);
+    arg_i32(&mut kargs, N as i32);
+
+    // Warmup
+    let _ = rcuda_htod_f32(d_a, &a, stream);
+    let _ = rcuda_htod_f32(d_b, &b, stream);
+    let _ = rcuda_htod_f32(d_c, &c, stream);
+    let _ = launch_1d(func, 4096, 256, 0, stream, &kargs);
+    let _ = rcuda_stream_sync(stream);
+
+    // Measurement
+    let ev_s = rcuda_event_create(0);
+    let ev_e = rcuda_event_create(0);
+    let mut y = vec![0.0f32; N];
+    let t_e2e = Instant::now();
+    let _ = rcuda_htod_f32(d_a, &a, stream);
+    let _ = rcuda_htod_f32(d_b, &b, stream);
+    let _ = rcuda_htod_f32(d_c, &c, stream);
+    let _ = rcuda_event_record(ev_s, stream);
+    let _ = launch_1d(func, 4096, 256, 0, stream, &kargs);
+    let _ = rcuda_event_record(ev_e, stream);
+    let _ = rcuda_dtoh_f32(&mut y, d_y, stream);
+    let _ = rcuda_stream_sync(stream);
+    let e2e_ms = t_e2e.elapsed().as_secs_f64() * 1000.0;
+    let _ = rcuda_event_sync(ev_e);
+    let kernel_ms = rcuda_event_elapsed_ms(ev_s, ev_e) as f64;
+
+    let mut sum_y = 0.0f64;
+    let mut sum_sq = 0.0f64;
+    let mut i: usize = 0;
+    while i < N {
+        let vf = y[i] as f64;
+        sum_y += vf;
+        sum_sq += vf * vf;
+        i += 1;
+    }
+    let l2 = sum_sq.sqrt();
+    let gbs = (16.0 * (N as f64)) / (kernel_ms * 1.0e6);
+    let vram_mb = ((N * 4 * 4) as f64) / (1024.0 * 1024.0);
+    println!(
+        "RESULT|exercise=ex01_bandwidth_fusion|lang=rattle_cuda|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=GB/s|metric_val={:.3}|checksum=fp:{:.4}:{:.4}:{:.5}:{:.5}:{:.5}:{:.5}",
+        kernel_ms, e2e_ms, vram_mb, gbs, sum_y, l2, y[0], y[1], y[N / 2], y[N - 1]
+    );
+
+    let _ = rcuda_event_destroy(ev_s);
+    let _ = rcuda_event_destroy(ev_e);
+    let _ = rcuda_mem_free(d_a);
+    let _ = rcuda_mem_free(d_b);
+    let _ = rcuda_mem_free(d_c);
+    let _ = rcuda_mem_free(d_y);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

@@ -1,0 +1,319 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const NUM_REQS: usize = 64;
+const D: usize = 512;
+const D_FF: usize = 1024;
+
+fn make_schedule() -> Vec<(usize, usize)> {
+    let batches: [usize; 6] = [1, 2, 3, 4, 6, 8];
+    let fixed_l: [usize; 12] = [17, 63, 127, 257, 509, 1021, 1531, 2048, 37, 193, 769, 1409];
+    let mut sched = Vec::with_capacity(NUM_REQS);
+    let mut state: u32 = 0x9E3779B9;
+    let mut r: usize = 0;
+    while r < NUM_REQS {
+        let b = batches[r % 6];
+        let l_val = if r < 12 {
+            fixed_l[r]
+        } else {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            17 + ((state as usize) % (2048 - 17 + 1))
+        };
+        sched.push((b, l_val));
+        r += 1;
+    }
+    sched
+}
+
+fn gen_matrix(rows: usize, cols: usize, mul: u32, scale: f32) -> Vec<f32> {
+    let total = rows * cols;
+    let mut v = vec![0.0f32; total];
+    let mut i: usize = 0;
+    while i < total {
+        v[i] = ((((i as u32).wrapping_mul(mul) >> 24) as i32) - 128) as f32 * scale;
+        i += 1;
+    }
+    v
+}
+
+fn gen_request(req_idx: usize, t_len: usize) -> Vec<f32> {
+    let total = t_len * D;
+    let mut x = vec![0.0f32; total];
+    let seed_off = (req_idx * 1009 + 17) as u32;
+    let mut i: usize = 0;
+    while i < total {
+        let idx = (i as u32).wrapping_add(seed_off);
+        x[i] = ((((idx.wrapping_mul(2654435761) >> 24) as i32) - 128) as f32) * 0.02;
+        i += 1;
+    }
+    let sign_req: f32 = if (req_idx & 1) == 0 { 0.20 } else { -0.20 };
+    let mut row: usize = 0;
+    while row < t_len {
+        let sign_row: f32 = if ((row + req_idx) & 1) == 0 { 0.35 } else { -0.35 };
+        x[row * D] += sign_row + sign_req;
+        x[row * D + 1] += sign_row * 0.5;
+        row += 1;
+    }
+    x
+}
+
+fn parse_ptx(default_path: &str) -> String {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx = String::from(default_path);
+    let mut i: usize = 1;
+    while i + 1 < args.len() {
+        if args[i] == "--ptx" {
+            ptx = args[i + 1].clone();
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    ptx
+}
+
+fn main() {
+    let ptx_path = parse_ptx(
+        "/mnt/c/Deep-dives/Projets/03 - Benchmark Systemes Moteurs & Architectures Completes/Scripts/rattle_cuda/ptx/ex03_dynamic_shapes.ptx",
+    );
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let blas = rcuda_cublas_create(stream);
+    assert!(blas != 0);
+
+    let t_cold = Instant::now();
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    assert!(module != 0);
+    let f_ln = rcuda_module_get_func(module, b"layernorm_f32");
+    let f_gather = rcuda_module_get_func(module, b"gather_rows_f32");
+    let f_swiglu = rcuda_module_get_func(module, b"swiglu_elem_f32");
+    let f_scatter = rcuda_module_get_func(module, b"scatter_add_rows_f32");
+    let cold_compile_s = t_cold.elapsed().as_secs_f64();
+
+    let sched = make_schedule();
+    let mut max_t: usize = 0;
+    let mut s_i: usize = 0;
+    while s_i < NUM_REQS {
+        let (b, l_val) = sched[s_i];
+        if b * l_val > max_t {
+            max_t = b * l_val;
+        }
+        s_i += 1;
+    }
+
+    let mut gamma_h = vec![0.0f32; D];
+    let mut beta_h = vec![0.0f32; D];
+    let mut d: usize = 0;
+    while d < D {
+        gamma_h[d] = 0.8 + ((((d as u32).wrapping_mul(13) & 31) as f32) * 0.01);
+        beta_h[d] = ((((d as u32).wrapping_mul(7) & 31) as i32 - 16) as f32) * 0.005;
+        d += 1;
+    }
+
+    let d_gamma = rcuda_mem_alloc_zero(D * 4);
+    let d_beta = rcuda_mem_alloc_zero(D * 4);
+    let d_wga = rcuda_mem_alloc_zero(D * D_FF * 4);
+    let d_wua = rcuda_mem_alloc_zero(D * D_FF * 4);
+    let d_wda = rcuda_mem_alloc_zero(D_FF * D * 4);
+    let d_wgb = rcuda_mem_alloc_zero(D * D_FF * 4);
+    let d_wub = rcuda_mem_alloc_zero(D * D_FF * 4);
+    let d_wdb = rcuda_mem_alloc_zero(D_FF * D * 4);
+
+    let _ = rcuda_htod_f32(d_gamma, &gamma_h, stream);
+    let _ = rcuda_htod_f32(d_beta, &beta_h, stream);
+    let _ = rcuda_htod_f32(d_wga, &gen_matrix(D, D_FF, 2246822519, 0.0008), stream);
+    let _ = rcuda_htod_f32(d_wua, &gen_matrix(D, D_FF, 3266489917, 0.0008), stream);
+    let _ = rcuda_htod_f32(d_wda, &gen_matrix(D_FF, D, 668265263, 0.0008), stream);
+    let _ = rcuda_htod_f32(d_wgb, &gen_matrix(D, D_FF, 374761393, 0.0008), stream);
+    let _ = rcuda_htod_f32(d_wub, &gen_matrix(D, D_FF, 1597334677, 0.0008), stream);
+    let _ = rcuda_htod_f32(d_wdb, &gen_matrix(D_FF, D, 2869860233, 0.0008), stream);
+
+    let mut d_reqs = vec![0u64; NUM_REQS];
+    let mut req_lens = vec![0usize; NUM_REQS];
+    let mut reqs_bytes: usize = 0;
+    let mut r: usize = 0;
+    while r < NUM_REQS {
+        let (b, l_val) = sched[r];
+        let t_len = b * l_val;
+        req_lens[r] = t_len;
+        let bytes = t_len * D * 4;
+        reqs_bytes += bytes;
+        let dp = rcuda_mem_alloc_zero(bytes);
+        let h_req = gen_request(r, t_len);
+        let _ = rcuda_htod_f32(dp, &h_req, stream);
+        d_reqs[r] = dp;
+        r += 1;
+    }
+
+    let d_h = rcuda_mem_alloc_zero(max_t * D * 4);
+    let d_out = rcuda_mem_alloc_zero(max_t * D * 4);
+    let d_h_col0 = rcuda_mem_alloc_zero(max_t * 4);
+    let d_mask = rcuda_mem_alloc_zero(max_t);
+    let d_idx = rcuda_mem_alloc_zero(max_t * 4);
+    let d_h_act = rcuda_mem_alloc_zero(max_t * D * 4);
+    let d_g_mat = rcuda_mem_alloc_zero(max_t * D_FF * 4);
+    let d_u_mat = rcuda_mem_alloc_zero(max_t * D_FF * 4);
+    let d_mid = rcuda_mem_alloc_zero(max_t * D_FF * 4);
+    let d_ff = rcuda_mem_alloc_zero(max_t * D * 4);
+
+    // Warmup
+    {
+        let t_len = req_lens[7];
+        let mut aln = args_new();
+        arg_ptr(&mut aln, d_reqs[7]);
+        arg_ptr(&mut aln, d_gamma);
+        arg_ptr(&mut aln, d_beta);
+        arg_ptr(&mut aln, d_h);
+        arg_ptr(&mut aln, d_h_col0);
+        arg_ptr(&mut aln, d_mask);
+        arg_i32(&mut aln, D as i32);
+        let _ = launch_1d(f_ln, t_len as u32, 256, 0, stream, &aln);
+        assert!(gemm_rm_f32(blas, false, false, t_len, D_FF, D, d_h, d_wga, d_g_mat, 1.0, 0.0) == 0);
+        assert!(gemm_rm_f32(blas, false, false, t_len, D, D_FF, d_g_mat, d_wda, d_ff, 1.0, 0.0) == 0);
+        let _ = rcuda_stream_sync(stream);
+    }
+
+    let mut latencies_ms = vec![0.0f64; NUM_REQS];
+    let mut sum_l2 = 0.0f64;
+    let mut sum_tot = 0.0f64;
+    let mut first_val = 0.0f64;
+    let mut last_val = 0.0f64;
+
+    let mut h_col0_host = vec![0.0f32; max_t];
+    let mut mask_host = vec![0u8; max_t];
+    let mut active_indices: Vec<i32> = Vec::with_capacity(max_t);
+    let mut y_host = vec![0.0f32; max_t * D];
+
+    let t_total_start = Instant::now();
+    let mut ri: usize = 0;
+    while ri < NUM_REQS {
+        let t_len = req_lens[ri];
+        let elems = t_len * D;
+        let _ = rcuda_stream_sync(stream);
+        let t0 = Instant::now();
+
+        let mut aln = args_new();
+        arg_ptr(&mut aln, d_reqs[ri]);
+        arg_ptr(&mut aln, d_gamma);
+        arg_ptr(&mut aln, d_beta);
+        arg_ptr(&mut aln, d_h);
+        arg_ptr(&mut aln, d_h_col0);
+        arg_ptr(&mut aln, d_mask);
+        arg_i32(&mut aln, D as i32);
+        let _ = launch_1d(f_ln, t_len as u32, 256, 0, stream, &aln);
+
+        let _ = rcuda_dtoh_f32(&mut h_col0_host[0..t_len], d_h_col0, stream);
+        let _ = rcuda_dtoh_u8(&mut mask_host[0..t_len], d_mask, stream);
+        let _ = rcuda_stream_sync(stream);
+
+        let mut sum_c0 = 0.0f64;
+        active_indices.clear();
+        let mut ti: usize = 0;
+        while ti < t_len {
+            sum_c0 += h_col0_host[ti] as f64;
+            if mask_host[ti] != 0 {
+                active_indices.push(ti as i32);
+            }
+            ti += 1;
+        }
+        let route_score = sum_c0 / (t_len as f64);
+        let k_cnt = active_indices.len();
+
+        let _ = rcuda_dtod_async(d_out, d_reqs[ri], elems * 4, stream);
+        if k_cnt > 0 {
+            let _ = rcuda_htod_i32(d_idx, &active_indices, stream);
+            let (wg, wu, wd) = if route_score > 0.0 {
+                (d_wga, d_wua, d_wda)
+            } else {
+                (d_wgb, d_wub, d_wdb)
+            };
+
+            let mut ag = args_new();
+            arg_ptr(&mut ag, d_h);
+            arg_ptr(&mut ag, d_idx);
+            arg_ptr(&mut ag, d_h_act);
+            arg_i32(&mut ag, D as i32);
+            let _ = launch_1d(f_gather, k_cnt as u32, 256, 0, stream, &ag);
+
+            assert!(gemm_rm_f32(blas, false, false, k_cnt, D_FF, D, d_h_act, wg, d_g_mat, 1.0, 0.0) == 0);
+            assert!(gemm_rm_f32(blas, false, false, k_cnt, D_FF, D, d_h_act, wu, d_u_mat, 1.0, 0.0) == 0);
+
+            let n_swi = (k_cnt * D_FF) as i32;
+            let mut asw = args_new();
+            arg_ptr(&mut asw, d_g_mat);
+            arg_ptr(&mut asw, d_u_mat);
+            arg_ptr(&mut asw, d_mid);
+            arg_i32(&mut asw, n_swi);
+            let _ = launch_1d(f_swiglu, div_ceil_u32((k_cnt * D_FF) as u32, 256), 256, 0, stream, &asw);
+
+            assert!(gemm_rm_f32(blas, false, false, k_cnt, D, D_FF, d_mid, wd, d_ff, 1.0, 0.0) == 0);
+
+            let mut asc = args_new();
+            arg_ptr(&mut asc, d_out);
+            arg_ptr(&mut asc, d_idx);
+            arg_ptr(&mut asc, d_ff);
+            arg_i32(&mut asc, D as i32);
+            let _ = launch_1d(f_scatter, k_cnt as u32, 256, 0, stream, &asc);
+        }
+        let _ = rcuda_stream_sync(stream);
+        latencies_ms[ri] = t0.elapsed().as_secs_f64() * 1000.0;
+
+        let _ = rcuda_dtoh_f32(&mut y_host[0..elems], d_out, stream);
+        let _ = rcuda_stream_sync(stream);
+        let mut r_sq = 0.0f64;
+        let mut r_sum = 0.0f64;
+        let mut ei: usize = 0;
+        while ei < elems {
+            let vf = y_host[ei] as f64;
+            r_sq += vf * vf;
+            r_sum += vf;
+            ei += 1;
+        }
+        sum_l2 += r_sq.sqrt();
+        sum_tot += r_sum;
+        if ri == 0 {
+            first_val = y_host[0] as f64;
+        }
+        if ri == NUM_REQS - 1 {
+            last_val = y_host[elems - 1] as f64;
+        }
+        ri += 1;
+    }
+    let total_ms = t_total_start.elapsed().as_secs_f64() * 1000.0;
+
+    let mut sum_req_ms = 0.0f64;
+    let mut k: usize = 0;
+    while k < NUM_REQS {
+        sum_req_ms += latencies_ms[k];
+        k += 1;
+    }
+    sort_f64(&mut latencies_ms);
+    let p50 = percentile_f64(&latencies_ms, 50.0);
+    let p95 = percentile_f64(&latencies_ms, 95.0);
+    let p99 = percentile_f64(&latencies_ms, 99.0);
+    let max_lat = latencies_ms[NUM_REQS - 1];
+
+    let weights_bytes = (6 * D * D_FF + 2 * D) * 4;
+    let scratch_bytes = (4 * max_t * D + 3 * max_t * D_FF + 2 * max_t) * 4 + max_t;
+    let vram_mb = ((reqs_bytes + weights_bytes + scratch_bytes) as f64) / (1024.0 * 1024.0);
+
+    println!(
+        "EXTRA|p50_ms={:.3}|p95_ms={:.3}|p99_ms={:.3}|max_ms={:.3}|recompiles=0|graph_breaks=0|cold_compile_s={:.4}",
+        p50, p95, p99, max_lat, cold_compile_s
+    );
+    println!(
+        "RESULT|exercise=ex03_dynamic_shapes|lang=rattle_cuda|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=P99(ms)|metric_val={:.3}|checksum=fp:{:.4}:{:.4}:{:.5}:{:.5}",
+        sum_req_ms, total_ms, vram_mb, p99, sum_l2, sum_tot, first_val, last_val
+    );
+
+    let _ = rcuda_cublas_destroy(blas);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

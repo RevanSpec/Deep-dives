@@ -1,0 +1,135 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const N: usize = 4096;
+const LAUNCHES: usize = 10_000;
+
+fn parse_ptx(default_path: &str) -> String {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx = String::from(default_path);
+    let mut i: usize = 1;
+    while i + 1 < args.len() {
+        if args[i] == "--ptx" {
+            ptx = args[i + 1].clone();
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    ptx
+}
+
+fn main() {
+    let ptx_path = parse_ptx(
+        "/mnt/c/Deep-dives/Projets/02 - Benchmark GPU Python Rust/Scripts/rattle_cuda/ptx/ex13_am_launch_overhead.ptx",
+    );
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    let func = rcuda_module_get_func(module, b"micro_fma_step");
+
+    let mut x0 = vec![0.0f32; N];
+    let a = vec![0.9995f32; N];
+    let mut b = vec![0.0f32; N];
+    let mut i: usize = 0;
+    while i < N {
+        x0[i] = 0.5 + ((i & 31) as f32) * 0.01;
+        b[i] = 0.001 + ((i % 17) as f32) * 0.0001;
+        i += 1;
+    }
+
+    let d_x = rcuda_mem_alloc_zero(N * 4);
+    let d_y = rcuda_mem_alloc_zero(N * 4);
+    let d_a = rcuda_mem_alloc_zero(N * 4);
+    let d_b = rcuda_mem_alloc_zero(N * 4);
+
+    let mut ka_xy = args_new();
+    arg_ptr(&mut ka_xy, d_b);
+    arg_ptr(&mut ka_xy, d_x);
+    arg_ptr(&mut ka_xy, d_a);
+    arg_ptr(&mut ka_xy, d_y);
+    arg_i32(&mut ka_xy, N as i32);
+
+    let mut ka_yx = args_new();
+    arg_ptr(&mut ka_yx, d_b);
+    arg_ptr(&mut ka_yx, d_y);
+    arg_ptr(&mut ka_yx, d_a);
+    arg_ptr(&mut ka_yx, d_x);
+    arg_i32(&mut ka_yx, N as i32);
+
+    let gx = (N as u32) / 256;
+
+    // Warmup 100 launches
+    let _ = rcuda_htod_f32(d_x, &x0, stream);
+    let _ = rcuda_htod_f32(d_a, &a, stream);
+    let _ = rcuda_htod_f32(d_b, &b, stream);
+    let mut k: usize = 0;
+    while k < 100 {
+        if k % 2 == 0 {
+            let _ = launch_1d(func, gx, 256, 0, stream, &ka_xy);
+        } else {
+            let _ = launch_1d(func, gx, 256, 0, stream, &ka_yx);
+        }
+        k += 1;
+    }
+    let _ = rcuda_stream_sync(stream);
+
+    // Measure 10,000 launches
+    let mut out = vec![0.0f32; N];
+    let t_e2e = Instant::now();
+    let _ = rcuda_htod_f32(d_x, &x0, stream);
+    let _ = rcuda_htod_f32(d_a, &a, stream);
+    let _ = rcuda_htod_f32(d_b, &b, stream);
+    let _ = rcuda_stream_sync(stream);
+
+    let t_k = Instant::now();
+    let mut m: usize = 0;
+    while m < LAUNCHES {
+        if m % 2 == 0 {
+            let _ = launch_1d(func, gx, 256, 0, stream, &ka_xy);
+        } else {
+            let _ = launch_1d(func, gx, 256, 0, stream, &ka_yx);
+        }
+        m += 1;
+    }
+    let _ = rcuda_stream_sync(stream);
+    let kernel_ms = t_k.elapsed().as_secs_f64() * 1000.0;
+
+    let _ = rcuda_dtoh_f32(&mut out, d_x, stream);
+    let _ = rcuda_stream_sync(stream);
+    let e2e_ms = t_e2e.elapsed().as_secs_f64() * 1000.0;
+
+    let mut sum = 0.0f64;
+    let mut sum_sq = 0.0f64;
+    let mut j: usize = 0;
+    while j < N {
+        let vf = out[j] as f64;
+        sum += vf;
+        sum_sq += vf * vf;
+        j += 1;
+    }
+    let l2 = sum_sq.sqrt();
+    let k_launches_s = (LAUNCHES as f64) / kernel_ms;
+    let us_per = (kernel_ms * 1000.0) / (LAUNCHES as f64);
+    let vram_mb = ((N * 4 * 4) as f64) / (1024.0 * 1024.0);
+
+    println!("EXTRA|us_per_launch={:.3}", us_per);
+    println!(
+        "RESULT|exercise=ex13_am_launch_overhead|lang=rattle_cuda|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=kLaunches/s|metric_val={:.2}|checksum=fp:{:.4}:{:.4}:{:.5}:{:.5}:{:.5}",
+        kernel_ms, e2e_ms, vram_mb, k_launches_s, l2, sum, out[0], out[N / 2], out[N - 1]
+    );
+
+    let _ = rcuda_mem_free(d_x);
+    let _ = rcuda_mem_free(d_y);
+    let _ = rcuda_mem_free(d_a);
+    let _ = rcuda_mem_free(d_b);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

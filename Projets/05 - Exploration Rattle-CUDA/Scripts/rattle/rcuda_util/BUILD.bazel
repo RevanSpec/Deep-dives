@@ -1,0 +1,11 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "rcuda_util",
+    proved = True,
+    visibility = ["//visibility:public"],
+    deps = [
+        "//rcuda_sys",
+        "@rattle//library/std",
+    ],
+)

@@ -1,0 +1,485 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const LAYERS: usize = 12;
+const D: usize = 1024;
+const N_Q: usize = 16;
+const N_KV: usize = 4;
+const HEAD_DIM: usize = 64;
+const KV_DIM: usize = N_KV * HEAD_DIM;
+const D_FF: usize = 2816;
+const VOCAB: usize = 4096;
+const PREFILL_LEN: usize = 1024;
+const DECODE_STEPS: usize = 128;
+const MAX_SEQ: usize = PREFILL_LEN + DECODE_STEPS;
+const CU_STREAM_CAPTURE_MODE_THREAD_LOCAL: u32 = 1;
+
+#[derive(Clone, Copy)]
+struct GpuLayer {
+    wq: u64,
+    wk: u64,
+    wv: u64,
+    wo: u64,
+    wg: u64,
+    wu: u64,
+    wd: u64,
+    k_cache: u64,
+    v_cache: u64,
+}
+
+#[derive(Clone, Copy)]
+struct Kernels {
+    embed: u64,
+    rms: u64,
+    rope_kv: u64,
+    prefill_attn: u64,
+    decode_attn: u64,
+    swiglu: u64,
+    res: u64,
+    argmax: u64,
+}
+
+fn gen_f16_vec(n: usize, mul: u32, seed_off: u32, scale: f32) -> Vec<u16> {
+    let mut v = vec![0u16; n];
+    let mut i: usize = 0;
+    while i < n {
+        let idx = (i as u32).wrapping_add(seed_off);
+        let val = ((((idx.wrapping_mul(mul) >> 24) as i32) - 128) as f32) * scale;
+        v[i] = f32_to_f16(val);
+        i += 1;
+    }
+    v
+}
+
+fn upload_f16(v: &[u16], stream: u64) -> u64 {
+    let d = rcuda_mem_alloc(v.len() * 2);
+    assert!(d != 0);
+    let _ = rcuda_htod_u16(d, v, stream);
+    d
+}
+
+fn run_prefill(
+    stream: u64,
+    blas: u64,
+    krn: &Kernels,
+    glayers: &[GpuLayer],
+    d_embed: u64,
+    d_lm: u64,
+    d_cos: u64,
+    d_sin: u64,
+    d_prompt: u64,
+    d_pos0: u64,
+    d_xp: u64,
+    d_hp: u64,
+    d_qp: u64,
+    d_kp: u64,
+    d_vp: u64,
+    d_ap: u64,
+    d_gp: u64,
+    d_up: u64,
+    d_mp: u64,
+    d_hd: u64,
+    d_logits: u64,
+    d_tok: u64,
+) {
+    let n_ff = (PREFILL_LEN * D_FF) as i32;
+    let n_d = (PREFILL_LEN * D) as i32;
+    let gx_swi = div_ceil_u32(n_ff as u32, 256);
+    let gx_res = div_ceil_u32(n_d as u32, 256);
+
+    let mut a_emb = args_new();
+    arg_ptr(&mut a_emb, d_embed); arg_ptr(&mut a_emb, d_prompt); arg_ptr(&mut a_emb, d_xp); arg_i32(&mut a_emb, PREFILL_LEN as i32);
+    let _ = launch_1d(krn.embed, PREFILL_LEN as u32, 256, 0, stream, &a_emb);
+
+    let mut a_rms = args_new();
+    arg_ptr(&mut a_rms, d_xp); arg_ptr(&mut a_rms, d_hp);
+
+    let mut a_res = args_new();
+    arg_ptr(&mut a_res, d_xp); arg_ptr(&mut a_res, d_hp); arg_i32(&mut a_res, n_d);
+
+    let mut a_swi = args_new();
+    arg_ptr(&mut a_swi, d_gp); arg_ptr(&mut a_swi, d_up); arg_ptr(&mut a_swi, d_mp); arg_i32(&mut a_swi, n_ff);
+
+    let mut l: usize = 0;
+    while l < LAYERS {
+        let gl = glayers[l];
+        let _ = launch_1d(krn.rms, PREFILL_LEN as u32, 256, 0, stream, &a_rms);
+        assert!(gemm_rm_f16_acc32(blas, false, PREFILL_LEN, D, D, d_hp, gl.wq, d_qp, 0.0) == 0);
+        assert!(gemm_rm_f16_acc32(blas, false, PREFILL_LEN, KV_DIM, D, d_hp, gl.wk, d_kp, 0.0) == 0);
+        assert!(gemm_rm_f16_acc32(blas, false, PREFILL_LEN, KV_DIM, D, d_hp, gl.wv, d_vp, 0.0) == 0);
+
+        let mut a_rp = args_new();
+        arg_ptr(&mut a_rp, d_qp); arg_ptr(&mut a_rp, d_kp); arg_ptr(&mut a_rp, d_vp);
+        arg_ptr(&mut a_rp, gl.k_cache); arg_ptr(&mut a_rp, gl.v_cache);
+        arg_ptr(&mut a_rp, d_cos); arg_ptr(&mut a_rp, d_sin); arg_ptr(&mut a_rp, d_pos0);
+        let _ = launch_2d(krn.rope_kv, PREFILL_LEN as u32, N_Q as u32, 32, 1, 0, stream, &a_rp);
+
+        let mut a_at = args_new();
+        arg_ptr(&mut a_at, d_qp); arg_ptr(&mut a_at, gl.k_cache); arg_ptr(&mut a_at, gl.v_cache); arg_ptr(&mut a_at, d_ap);
+        let _ = launch_2d(krn.prefill_attn, (PREFILL_LEN / 4) as u32, N_Q as u32, 128, 1, 0, stream, &a_at);
+
+        assert!(gemm_rm_f16_acc32(blas, false, PREFILL_LEN, D, D, d_ap, gl.wo, d_hp, 0.0) == 0);
+        let _ = launch_1d(krn.res, gx_res, 256, 0, stream, &a_res);
+
+        let _ = launch_1d(krn.rms, PREFILL_LEN as u32, 256, 0, stream, &a_rms);
+        assert!(gemm_rm_f16_acc32(blas, false, PREFILL_LEN, D_FF, D, d_hp, gl.wg, d_gp, 0.0) == 0);
+        assert!(gemm_rm_f16_acc32(blas, false, PREFILL_LEN, D_FF, D, d_hp, gl.wu, d_up, 0.0) == 0);
+        let _ = launch_1d(krn.swiglu, gx_swi, 256, 0, stream, &a_swi);
+        assert!(gemm_rm_f16_acc32(blas, false, PREFILL_LEN, D, D_FF, d_mp, gl.wd, d_hp, 0.0) == 0);
+        let _ = launch_1d(krn.res, gx_res, 256, 0, stream, &a_res);
+        l += 1;
+    }
+
+    let last_ptr = d_xp + (((PREFILL_LEN - 1) * D * 2) as u64);
+    let mut a_rms_last = args_new();
+    arg_ptr(&mut a_rms_last, last_ptr); arg_ptr(&mut a_rms_last, d_hd);
+    let _ = launch_1d(krn.rms, 1, 256, 0, stream, &a_rms_last);
+    assert!(gemm_rm_f16_acc32(blas, false, 1, VOCAB, D, d_hd, d_lm, d_logits, 0.0) == 0);
+
+    let mut a_am = args_new();
+    arg_ptr(&mut a_am, d_logits); arg_ptr(&mut a_am, d_tok);
+    let _ = launch_1d(krn.argmax, 1, 256, 0, stream, &a_am);
+}
+
+fn enqueue_decode_step(
+    stream: u64,
+    blas: u64,
+    krn: &Kernels,
+    glayers: &[GpuLayer],
+    d_embed: u64,
+    d_lm: u64,
+    d_cos: u64,
+    d_sin: u64,
+    d_tok: u64,
+    d_pos: u64,
+    d_xd: u64,
+    d_hd: u64,
+    d_qd: u64,
+    d_kd: u64,
+    d_vd: u64,
+    d_ad: u64,
+    d_od: u64,
+    d_gd: u64,
+    d_ud: u64,
+    d_md: u64,
+    d_logits: u64,
+) {
+    let mut a_emb = args_new();
+    arg_ptr(&mut a_emb, d_embed); arg_ptr(&mut a_emb, d_tok); arg_ptr(&mut a_emb, d_xd); arg_i32(&mut a_emb, 1);
+    let _ = launch_1d(krn.embed, 1, 256, 0, stream, &a_emb);
+
+    let mut a_rms = args_new();
+    arg_ptr(&mut a_rms, d_xd); arg_ptr(&mut a_rms, d_hd);
+
+    let mut a_res = args_new();
+    arg_ptr(&mut a_res, d_xd); arg_ptr(&mut a_res, d_od); arg_i32(&mut a_res, D as i32);
+
+    let mut a_swi = args_new();
+    arg_ptr(&mut a_swi, d_gd); arg_ptr(&mut a_swi, d_ud); arg_ptr(&mut a_swi, d_md); arg_i32(&mut a_swi, D_FF as i32);
+
+    let gx_res1 = (D as u32) / 256;
+    let gx_swi1 = (D_FF as u32) / 256;
+
+    let mut l: usize = 0;
+    while l < LAYERS {
+        let gl = glayers[l];
+        let _ = launch_1d(krn.rms, 1, 256, 0, stream, &a_rms);
+        assert!(gemm_rm_f16_acc32(blas, false, 1, D, D, d_hd, gl.wq, d_qd, 0.0) == 0);
+        assert!(gemm_rm_f16_acc32(blas, false, 1, KV_DIM, D, d_hd, gl.wk, d_kd, 0.0) == 0);
+        assert!(gemm_rm_f16_acc32(blas, false, 1, KV_DIM, D, d_hd, gl.wv, d_vd, 0.0) == 0);
+
+        let mut a_rp = args_new();
+        arg_ptr(&mut a_rp, d_qd); arg_ptr(&mut a_rp, d_kd); arg_ptr(&mut a_rp, d_vd);
+        arg_ptr(&mut a_rp, gl.k_cache); arg_ptr(&mut a_rp, gl.v_cache);
+        arg_ptr(&mut a_rp, d_cos); arg_ptr(&mut a_rp, d_sin); arg_ptr(&mut a_rp, d_pos);
+        let _ = launch_2d(krn.rope_kv, 1, N_Q as u32, 32, 1, 0, stream, &a_rp);
+
+        let mut a_da = args_new();
+        arg_ptr(&mut a_da, d_qd); arg_ptr(&mut a_da, gl.k_cache); arg_ptr(&mut a_da, gl.v_cache);
+        arg_ptr(&mut a_da, d_ad); arg_ptr(&mut a_da, d_pos);
+        let _ = launch_1d(krn.decode_attn, N_Q as u32, 128, 0, stream, &a_da);
+
+        assert!(gemm_rm_f16_acc32(blas, false, 1, D, D, d_ad, gl.wo, d_od, 0.0) == 0);
+        let _ = launch_1d(krn.res, gx_res1, 256, 0, stream, &a_res);
+
+        let _ = launch_1d(krn.rms, 1, 256, 0, stream, &a_rms);
+        assert!(gemm_rm_f16_acc32(blas, false, 1, D_FF, D, d_hd, gl.wg, d_gd, 0.0) == 0);
+        assert!(gemm_rm_f16_acc32(blas, false, 1, D_FF, D, d_hd, gl.wu, d_ud, 0.0) == 0);
+        let _ = launch_1d(krn.swiglu, gx_swi1, 256, 0, stream, &a_swi);
+        assert!(gemm_rm_f16_acc32(blas, false, 1, D, D_FF, d_md, gl.wd, d_od, 0.0) == 0);
+        let _ = launch_1d(krn.res, gx_res1, 256, 0, stream, &a_res);
+        l += 1;
+    }
+    let _ = launch_1d(krn.rms, 1, 256, 0, stream, &a_rms);
+    assert!(gemm_rm_f16_acc32(blas, false, 1, VOCAB, D, d_hd, d_lm, d_logits, 0.0) == 0);
+
+    let mut a_am = args_new();
+    arg_ptr(&mut a_am, d_logits); arg_ptr(&mut a_am, d_tok);
+    let _ = launch_1d(krn.argmax, 1, 256, 0, stream, &a_am);
+}
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    let mut mode = String::from("cuda_cugraph");
+    let mut ptx_path = String::from(
+        "/mnt/c/Deep-dives/Projets/03 - Benchmark Systemes Moteurs & Architectures Completes/Scripts/rattle_cuda/ptx/ex09_llm_prefill_decode.ptx",
+    );
+    let mut ai: usize = 1;
+    while ai < args.len() {
+        if args[ai] == "--mode" && ai + 1 < args.len() {
+            mode = args[ai + 1].clone();
+            ai += 2;
+        } else if args[ai] == "--ptx" && ai + 1 < args.len() {
+            ptx_path = args[ai + 1].clone();
+            ai += 2;
+        } else {
+            ai += 1;
+        }
+    }
+    let use_graph = mode == "cuda_cugraph";
+
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let blas = rcuda_cublas_create(stream);
+    assert!(blas != 0);
+
+    let t_cold = Instant::now();
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    assert!(module != 0);
+    let krn = Kernels {
+        embed: rcuda_module_get_func(module, b"embed_lookup_f16"),
+        rms: rcuda_module_get_func(module, b"rmsnorm_f16"),
+        rope_kv: rcuda_module_get_func(module, b"rope_kv_write_f16"),
+        prefill_attn: rcuda_module_get_func(module, b"gqa_prefill_attn_f16"),
+        decode_attn: rcuda_module_get_func(module, b"gqa_decode_attn_f16"),
+        swiglu: rcuda_module_get_func(module, b"swiglu_f16"),
+        res: rcuda_module_get_func(module, b"add_residual_f16"),
+        argmax: rcuda_module_get_func(module, b"argmax_vocab_f16"),
+    };
+    let mut cold_compile_s = t_cold.elapsed().as_secs_f64();
+
+    // Build embed & lm_head identically to rust_cuda
+    let embed_raw = gen_f16_vec(VOCAB * D, 2654435761, 17, 0.004);
+    let mut embed_f32 = vec![0.0f32; VOCAB * D];
+    let mut i: usize = 0;
+    while i < VOCAB * D { embed_f32[i] = f16_to_f32(embed_raw[i]); i += 1; }
+    let mut v: usize = 0;
+    while v < VOCAB {
+        embed_f32[v * D + (v % D)] += 0.35;
+        embed_f32[v * D + ((v * 7 + 13) % D)] -= 0.20;
+        v += 1;
+    }
+    let mut embed_h = vec![0u16; VOCAB * D];
+    let mut j: usize = 0;
+    while j < VOCAB * D { embed_h[j] = f32_to_f16(embed_f32[j]); j += 1; }
+
+    let lm_raw = gen_f16_vec(D * VOCAB, 2246822519, 31, 0.002);
+    let mut lm_f32 = vec![0.0f32; D * VOCAB];
+    let mut i2: usize = 0;
+    while i2 < D * VOCAB { lm_f32[i2] = f16_to_f32(lm_raw[i2]); i2 += 1; }
+    let mut v2: usize = 0;
+    while v2 < VOCAB {
+        lm_f32[((v2 * 3 + 5) % D) * VOCAB + v2] += 0.45;
+        lm_f32[(((v2 / D) * 197 + v2 * 11 + 29) % D) * VOCAB + v2] += 0.35;
+        v2 += 1;
+    }
+    let mut lm_h = vec![0u16; D * VOCAB];
+    let mut j2: usize = 0;
+    while j2 < D * VOCAB { lm_h[j2] = f32_to_f16(lm_f32[j2]); j2 += 1; }
+
+    let half_hd = HEAD_DIM / 2;
+    let mut cos_h = vec![0u16; MAX_SEQ * half_hd];
+    let mut sin_h = vec![0u16; MAX_SEQ * half_hd];
+    let mut inv_freq = vec![0.0f64; half_hd];
+    let mut fk: usize = 0;
+    while fk < half_hd {
+        inv_freq[fk] = 10000.0f64.powf(-(2.0 * (fk as f64)) / (HEAD_DIM as f64));
+        fk += 1;
+    }
+    let mut pos: usize = 0;
+    while pos < MAX_SEQ {
+        let mut k: usize = 0;
+        while k < half_hd {
+            let ang = (pos as f64) * inv_freq[k];
+            cos_h[pos * half_hd + k] = f32_to_f16(ang.cos() as f32);
+            sin_h[pos * half_hd + k] = f32_to_f16(ang.sin() as f32);
+            k += 1;
+        }
+        pos += 1;
+    }
+    let mut prompt_h = vec![0i32; PREFILL_LEN];
+    let mut pi: usize = 0;
+    while pi < PREFILL_LEN { prompt_h[pi] = ((pi * 131 + 17) % VOCAB) as i32; pi += 1; }
+
+    let d_embed = upload_f16(&embed_h, stream);
+    let d_lm = upload_f16(&lm_h, stream);
+    let d_cos = upload_f16(&cos_h, stream);
+    let d_sin = upload_f16(&sin_h, stream);
+    let d_prompt = rcuda_mem_alloc(PREFILL_LEN * 4);
+    let _ = rcuda_htod_i32(d_prompt, &prompt_h, stream);
+
+    let mut glayers: Vec<GpuLayer> = Vec::with_capacity(LAYERS);
+    let mut l: usize = 0;
+    while l < LAYERS {
+        let off = (l * 9973) as u32;
+        glayers.push(GpuLayer {
+            wq: upload_f16(&gen_f16_vec(D * D, 2654435761, off + 101, 0.00022), stream),
+            wk: upload_f16(&gen_f16_vec(D * KV_DIM, 2246822519, off + 211, 0.00022), stream),
+            wv: upload_f16(&gen_f16_vec(D * KV_DIM, 3266489917, off + 307, 0.00022), stream),
+            wo: upload_f16(&gen_f16_vec(D * D, 668265263, off + 401, 0.00022), stream),
+            wg: upload_f16(&gen_f16_vec(D * D_FF, 374761393, off + 503, 0.00018), stream),
+            wu: upload_f16(&gen_f16_vec(D * D_FF, 1597334677, off + 601, 0.00018), stream),
+            wd: upload_f16(&gen_f16_vec(D_FF * D, 2869860233, off + 701, 0.00018), stream),
+            k_cache: rcuda_mem_alloc_zero(N_KV * MAX_SEQ * HEAD_DIM * 2),
+            v_cache: rcuda_mem_alloc_zero(N_KV * MAX_SEQ * HEAD_DIM * 2),
+        });
+        l += 1;
+    }
+
+    let d_xp = rcuda_mem_alloc_zero(PREFILL_LEN * D * 2);
+    let d_hp = rcuda_mem_alloc_zero(PREFILL_LEN * D * 2);
+    let d_qp = rcuda_mem_alloc_zero(PREFILL_LEN * D * 2);
+    let d_kp = rcuda_mem_alloc_zero(PREFILL_LEN * KV_DIM * 2);
+    let d_vp = rcuda_mem_alloc_zero(PREFILL_LEN * KV_DIM * 2);
+    let d_ap = rcuda_mem_alloc_zero(PREFILL_LEN * D * 2);
+    let d_gp = rcuda_mem_alloc_zero(PREFILL_LEN * D_FF * 2);
+    let d_up = rcuda_mem_alloc_zero(PREFILL_LEN * D_FF * 2);
+    let d_mp = rcuda_mem_alloc_zero(PREFILL_LEN * D_FF * 2);
+    let d_pos0 = rcuda_mem_alloc_zero(4);
+
+    let d_tok = rcuda_mem_alloc_zero(4);
+    let d_pos = rcuda_mem_alloc_zero(4);
+    let _ = rcuda_htod_i32(d_pos, &[PREFILL_LEN as i32], stream);
+    let d_xd = rcuda_mem_alloc_zero(D * 2);
+    let d_hd = rcuda_mem_alloc_zero(D * 2);
+    let d_qd = rcuda_mem_alloc_zero(D * 2);
+    let d_kd = rcuda_mem_alloc_zero(KV_DIM * 2);
+    let d_vd = rcuda_mem_alloc_zero(KV_DIM * 2);
+    let d_ad = rcuda_mem_alloc_zero(D * 2);
+    let d_od = rcuda_mem_alloc_zero(D * 2);
+    let d_gd = rcuda_mem_alloc_zero(D_FF * 2);
+    let d_ud = rcuda_mem_alloc_zero(D_FF * 2);
+    let d_md = rcuda_mem_alloc_zero(D_FF * 2);
+    let d_logits = rcuda_mem_alloc_zero(VOCAB * 2);
+
+    // Warmup
+    run_prefill(stream, blas, &krn, &glayers, d_embed, d_lm, d_cos, d_sin, d_prompt, d_pos0, d_xp, d_hp, d_qp, d_kp, d_vp, d_ap, d_gp, d_up, d_mp, d_hd, d_logits, d_tok);
+    enqueue_decode_step(stream, blas, &krn, &glayers, d_embed, d_lm, d_cos, d_sin, d_tok, d_pos, d_xd, d_hd, d_qd, d_kd, d_vd, d_ad, d_od, d_gd, d_ud, d_md, d_logits);
+    let _ = rcuda_stream_sync(stream);
+
+    let mut decode_graph: u64 = 0;
+    if use_graph {
+        let t_cap = Instant::now();
+        let _ = rcuda_stream_begin_capture(stream, CU_STREAM_CAPTURE_MODE_THREAD_LOCAL);
+        enqueue_decode_step(stream, blas, &krn, &glayers, d_embed, d_lm, d_cos, d_sin, d_tok, d_pos, d_xd, d_hd, d_qd, d_kd, d_vd, d_ad, d_od, d_gd, d_ud, d_md, d_logits);
+        decode_graph = rcuda_stream_end_capture_and_instantiate(stream);
+        assert!(decode_graph != 0);
+        let _ = rcuda_stream_sync(stream);
+        cold_compile_s += t_cap.elapsed().as_secs_f64();
+    }
+
+    // Reset KV-Caches
+    let kv_bytes = N_KV * MAX_SEQ * HEAD_DIM * 2;
+    let mut lr: usize = 0;
+    while lr < LAYERS {
+        let _ = rcuda_memset_zero_async(glayers[lr].k_cache, kv_bytes, stream);
+        let _ = rcuda_memset_zero_async(glayers[lr].v_cache, kv_bytes, stream);
+        lr += 1;
+    }
+    let _ = rcuda_stream_sync(stream);
+
+    // 1. PREFILL
+    let ev_ps = rcuda_event_create(0);
+    let ev_pe = rcuda_event_create(0);
+    let _ = rcuda_event_record(ev_ps, stream);
+    run_prefill(stream, blas, &krn, &glayers, d_embed, d_lm, d_cos, d_sin, d_prompt, d_pos0, d_xp, d_hp, d_qp, d_kp, d_vp, d_ap, d_gp, d_up, d_mp, d_hd, d_logits, d_tok);
+    let _ = rcuda_event_record(ev_pe, stream);
+    let mut tok_host = [0i32; 1];
+    let _ = rcuda_dtoh_i32(&mut tok_host, d_tok, stream);
+    let _ = rcuda_event_sync(ev_pe);
+    let _ = rcuda_stream_sync(stream);
+    let ttft_ms = rcuda_event_elapsed_ms(ev_ps, ev_pe) as f64;
+
+    let mut generated: Vec<i32> = Vec::with_capacity(DECODE_STEPS + 1);
+    generated.push(tok_host[0]);
+
+    // 2. DECODE
+    let ev_ds = rcuda_event_create(0);
+    let ev_de = rcuda_event_create(0);
+    let _ = rcuda_event_record(ev_ds, stream);
+    let mut step: usize = 0;
+    while step < DECODE_STEPS {
+        let pos_i32 = (PREFILL_LEN + step) as i32;
+        let _ = rcuda_htod_i32(d_pos, &[pos_i32], stream);
+        if decode_graph != 0 {
+            let _ = rcuda_graph_launch(decode_graph, stream);
+        } else {
+            enqueue_decode_step(stream, blas, &krn, &glayers, d_embed, d_lm, d_cos, d_sin, d_tok, d_pos, d_xd, d_hd, d_qd, d_kd, d_vd, d_ad, d_od, d_gd, d_ud, d_md, d_logits);
+        }
+        let _ = rcuda_dtoh_i32(&mut tok_host, d_tok, stream);
+        let _ = rcuda_stream_sync(stream);
+        generated.push(tok_host[0]);
+        step += 1;
+    }
+    let _ = rcuda_event_record(ev_de, stream);
+    let _ = rcuda_event_sync(ev_de);
+    let decode_ms = rcuda_event_elapsed_ms(ev_ds, ev_de) as f64;
+
+    let mut logits_h = vec![0u16; VOCAB];
+    let _ = rcuda_dtoh_u16(&mut logits_h, d_logits, stream);
+    let _ = rcuda_stream_sync(stream);
+    let mut l2_sq = 0.0f64;
+    let mut top_v = -1.0e30f64;
+    let mut li: usize = 0;
+    while li < VOCAB {
+        let val = f16_to_f32(logits_h[li]) as f64;
+        l2_sq += val * val;
+        if val > top_v { top_v = val; }
+        li += 1;
+    }
+    let l2 = l2_sq.sqrt();
+
+    let mut tok_hash: u64 = 0xCBF29CE484222325;
+    let mut gi: usize = 0;
+    while gi < generated.len() {
+        tok_hash = (tok_hash ^ (generated[gi] as u64)).wrapping_mul(0x100000001B3);
+        gi += 1;
+    }
+
+    let tpot_ms = decode_ms / (DECODE_STEPS as f64);
+    let tok_s = 1000.0 / tpot_ms;
+    let weight_bytes = (LAYERS * (D * D * 2 + D * KV_DIM * 2 + D * D_FF * 3) + D * VOCAB) * 2;
+    let kv_b_eff = LAYERS * 2 * N_KV * (PREFILL_LEN + DECODE_STEPS / 2) * HEAD_DIM * 2;
+    let eff_gbs = ((weight_bytes + kv_b_eff) as f64) / (tpot_ms * 1.0e6);
+    let vram_bytes = weight_bytes
+        + VOCAB * D * 2
+        + LAYERS * 2 * N_KV * MAX_SEQ * HEAD_DIM * 2
+        + (PREFILL_LEN * (4 * D + 2 * KV_DIM + 3 * D_FF) + 6 * D + 2 * KV_DIM + 3 * D_FF + VOCAB) * 2;
+    let vram_mb = (vram_bytes as f64) / (1024.0 * 1024.0);
+    let lang = if use_graph { "rattle_cuda_cugraph" } else { "rattle_cuda" };
+
+    println!(
+        "EXTRA|ttft_ms={:.3}|tpot_ms={:.4}|tok_s={:.2}|eff_gbs={:.2}|cold_compile_s={:.4}|tok_hash={}",
+        ttft_ms, tpot_ms, tok_s, eff_gbs, cold_compile_s, tok_hash & 0xFFFF_FFFF
+    );
+    println!(
+        "RESULT|exercise=ex09_llm_prefill_decode|lang={}|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=tok/s|metric_val={:.2}|checksum=fp:{:.1}:{:.4}:{:.5}:{:.1}:{:.1}",
+        lang, tpot_ms, ttft_ms + decode_ms, vram_mb, tok_s, (tok_hash & 0xFFFF_FFFF) as f64, l2, top_v, generated[0] as f64, generated[generated.len() - 1] as f64
+    );
+
+    if decode_graph != 0 { let _ = rcuda_graph_exec_destroy(decode_graph); }
+    let _ = rcuda_event_destroy(ev_ps);
+    let _ = rcuda_event_destroy(ev_pe);
+    let _ = rcuda_event_destroy(ev_ds);
+    let _ = rcuda_event_destroy(ev_de);
+    let _ = rcuda_cublas_destroy(blas);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

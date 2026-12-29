@@ -1,0 +1,351 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const NX_COL: usize = 64;
+const NY_COL: usize = 64;
+const NZ_COL: usize = 64;
+const N_PART: usize = NX_COL * NY_COL * NZ_COL;
+const CLOTH_N: usize = 128;
+const N_CLOTH: usize = CLOTH_N * CLOTH_N;
+const N_STEPS: usize = 100;
+const D0: f32 = 0.024;
+const H: f32 = 0.048;
+const TANK_X: f32 = 3.072;
+const TANK_Y: f32 = 2.304;
+const TANK_Z: f32 = 1.920;
+const N_CELLS: usize = 262_144;
+const CLOTH_X0: f32 = 1.66;
+const CLOTH_Y0: f32 = 0.25;
+const CLOTH_Z0: f32 = 0.16;
+const CLOTH_SPAN: f32 = 1.60;
+const CLOTH_REST: f32 = CLOTH_SPAN / ((CLOTH_N - 1) as f32);
+const PI_F: f32 = 3.14159265358979323846;
+
+fn build_init_fluid() -> (Vec<f32>, Vec<f32>) {
+    let mut pos = vec![0.0f32; N_PART * 4];
+    let vel = vec![0.0f32; N_PART * 4];
+    let mut k: usize = 0;
+    let mut iy: usize = 0;
+    while iy < NY_COL {
+        let mut iz: usize = 0;
+        while iz < NZ_COL {
+            let mut ix: usize = 0;
+            while ix < NX_COL {
+                let x = 0.05 + (ix as f32) * D0;
+                let y = 0.05 + (iy as f32) * D0;
+                let z = 0.19 + (iz as f32) * D0;
+                let slot = (k.wrapping_mul(100_003)) & (N_PART - 1);
+                pos[slot * 4 + 0] = x;
+                pos[slot * 4 + 1] = y;
+                pos[slot * 4 + 2] = z;
+                pos[slot * 4 + 3] = 0.0;
+                k += 1;
+                ix += 1;
+            }
+            iz += 1;
+        }
+        iy += 1;
+    }
+    (pos, vel)
+}
+
+fn build_init_cloth() -> (Vec<f32>, Vec<f32>) {
+    let mut cpos = Vec::with_capacity(N_CLOTH * 4);
+    let cvel = vec![0.0f32; N_CLOTH * 4];
+    let mut r: usize = 0;
+    while r < CLOTH_N {
+        let mut c: usize = 0;
+        while c < CLOTH_N {
+            let y = CLOTH_Y0 + (r as f32) * CLOTH_REST;
+            let z = CLOTH_Z0 + (c as f32) * CLOTH_REST;
+            let inv_m = if r == CLOTH_N - 1 { 0.0 } else { 1.0 / 0.015 };
+            cpos.push(CLOTH_X0); cpos.push(y); cpos.push(z); cpos.push(inv_m);
+            c += 1;
+        }
+        r += 1;
+    }
+    (cpos, cvel)
+}
+
+fn is_fin(v: f32) -> bool {
+    ((v.to_bits() >> 23) & 0xFF) != 0xFF
+}
+
+fn eval_stats(pos: &[f32], vel: &[f32], rho_p: &[f32], cpos: &[f32]) -> (f64, f64, f64, f64, usize, usize) {
+    let mut nan_cnt: usize = 0;
+    let mut oob_cnt: usize = 0;
+    let mut rho_sum = 0.0f64;
+    let mut front_x = 0.0f64;
+    let mut mean_x = 0.0f64;
+    let mut i: usize = 0;
+    while i < N_PART {
+        let px = pos[i * 4]; let py = pos[i * 4 + 1]; let pz = pos[i * 4 + 2]; let vx = vel[i * 4];
+        if !is_fin(px) || !is_fin(py) || !is_fin(pz) || !is_fin(vx) { nan_cnt += 1; i += 1; continue; }
+        if px < -0.02 || px > TANK_X + 0.02 || py < -0.02 || py > TANK_Y + 0.02 || pz < -0.02 || pz > TANK_Z + 0.02 {
+            oob_cnt += 1;
+        }
+        rho_sum += rho_p[i * 2] as f64;
+        mean_x += px as f64;
+        if (px as f64) > front_x { front_x = px as f64; }
+        i += 1;
+    }
+    let mut max_defl = 0.0f64;
+    let mut ci: usize = 0;
+    while ci < N_CLOTH {
+        let cx = cpos[ci * 4]; let cy = cpos[ci * 4 + 1]; let cz = cpos[ci * 4 + 2];
+        if !is_fin(cx) || !is_fin(cy) || !is_fin(cz) { nan_cnt += 1; ci += 1; continue; }
+        let df = cx - CLOTH_X0;
+        let d = (if df < 0.0 { -df } else { df }) as f64;
+        if d > max_defl { max_defl = d; }
+        ci += 1;
+    }
+    (rho_sum / (N_PART as f64), front_x, mean_x / (N_PART as f64), max_defl, nan_cnt, oob_cnt)
+}
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    let mut mode = String::from("cuda");
+    let mut ptx_path = String::from(
+        "/mnt/c/Deep-dives/Projets/03 - Benchmark Systemes Moteurs & Architectures Completes/Scripts/rattle_cuda/ptx/ex16_sph_fluid_cloth.ptx",
+    );
+    let mut i: usize = 1;
+    while i < args.len() {
+        if args[i] == "--mode" && i + 1 < args.len() { mode = args[i + 1].clone(); i += 2; }
+        else if args[i] == "--ptx" && i + 1 < args.len() { ptx_path = args[i + 1].clone(); i += 2; }
+        else { i += 1; }
+    }
+    let no_reorder = mode == "cuda_no_reorder";
+
+    let (pos0, vel0) = build_init_fluid();
+    let (cpos0, cvel0) = build_init_cloth();
+    let h3 = H * H * H;
+    let h6 = h3 * h3;
+    let h9 = h6 * h3;
+    let poly6_c = 315.0 / (64.0 * PI_F * h9);
+    let spiky_c = -45.0 / (PI_F * h6);
+    let visc_c = 45.0 / (PI_F * h6);
+
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    assert!(module != 0);
+
+    let f_hash = rcuda_module_get_func(module, b"hash_and_count");
+    let f_sc1 = rcuda_module_get_func(module, b"scan_262k_p1");
+    let f_sc2 = rcuda_module_get_func(module, b"scan_1024_p2");
+    let f_sc3 = rcuda_module_get_func(module, b"scan_262k_p3");
+    let f_scat_soa = rcuda_module_get_func(module, b"scatter_reorder_soa");
+    let f_scat_id = rcuda_module_get_func(module, b"scatter_ids_only");
+    let f_dens_r = rcuda_module_get_func(module, b"sph_density_reordered");
+    let f_dens_i = rcuda_module_get_func(module, b"sph_density_indirect");
+    let f_frc_r = rcuda_module_get_func(module, b"sph_forces_and_integrate");
+    let f_frc_i = rcuda_module_get_func(module, b"sph_forces_indirect");
+    let f_cpred = rcuda_module_get_func(module, b"cloth_predict_and_couple");
+    let f_cpred_i = rcuda_module_get_func(module, b"cloth_predict_and_couple_indirect");
+    let f_cxpbd = rcuda_module_get_func(module, b"cloth_xpbd_color_pass");
+    let f_cvel = rcuda_module_get_func(module, b"cloth_update_vel");
+
+    let p4_bytes = N_PART * 16;
+    let c4_bytes = N_CLOTH * 16;
+    let d_pos0 = rcuda_mem_alloc(p4_bytes);
+    let d_vel0 = rcuda_mem_alloc(p4_bytes);
+    let d_cpos0 = rcuda_mem_alloc(c4_bytes);
+    let d_cvel0 = rcuda_mem_alloc(c4_bytes);
+    let _ = rcuda_htod_f32(d_pos0, &pos0, stream);
+    let _ = rcuda_htod_f32(d_vel0, &vel0, stream);
+    let _ = rcuda_htod_f32(d_cpos0, &cpos0, stream);
+    let _ = rcuda_htod_f32(d_cvel0, &cvel0, stream);
+
+    let mut d_pos_a = rcuda_mem_alloc_zero(p4_bytes);
+    let mut d_pos_b = rcuda_mem_alloc_zero(p4_bytes);
+    let mut d_vel_a = rcuda_mem_alloc_zero(p4_bytes);
+    let mut d_vel_b = rcuda_mem_alloc_zero(p4_bytes);
+    let d_rhop = rcuda_mem_alloc_zero(N_PART * 8);
+    let d_pcell = rcuda_mem_alloc_zero(N_PART * 4);
+    let d_ccnt = rcuda_mem_alloc_zero(N_CELLS * 4);
+    let d_cstart = rcuda_mem_alloc_zero(N_CELLS * 4);
+    let d_cursor = rcuda_mem_alloc_zero(N_CELLS * 4);
+    let d_bsums = rcuda_mem_alloc_zero(1024 * 4);
+    let d_sids = rcuda_mem_alloc_zero(N_PART * 4);
+
+    let d_cpos = rcuda_mem_alloc_zero(c4_bytes);
+    let d_cprev = rcuda_mem_alloc_zero(c4_bytes);
+    let d_cvel = rcuda_mem_alloc_zero(c4_bytes);
+
+    let gx_p = (N_PART as u32) / 256;
+    let gx_c = (N_CLOTH as u32) / 256;
+    let ev0 = rcuda_event_create(0);
+    let ev1 = rcuda_event_create(0);
+    let ev2 = rcuda_event_create(0);
+    let ev3 = rcuda_event_create(0);
+
+    let mut total_ms = 0.0f64;
+    let mut step_ms = vec![0.0f64; N_STEPS];
+    let mut sort_ms = 0.0f64;
+    let mut sph_ms = 0.0f64;
+    let mut cloth_ms = 0.0f64;
+
+    // Phase 0 = warmup (3 steps), Phase 1 = measured (100 steps)
+    let mut phase: usize = 0;
+    while phase < 2 {
+        let n_st = if phase == 0 { 3 } else { N_STEPS };
+        let record_prof = phase == 1;
+        let _ = rcuda_dtod_async(d_pos_a, d_pos0, p4_bytes, stream);
+        let _ = rcuda_dtod_async(d_vel_a, d_vel0, p4_bytes, stream);
+        let _ = rcuda_dtod_async(d_cpos, d_cpos0, c4_bytes, stream);
+        let _ = rcuda_dtod_async(d_cvel, d_cvel0, c4_bytes, stream);
+        let _ = rcuda_stream_sync(stream);
+
+        let t_all = Instant::now();
+        let mut st: usize = 0;
+        while st < n_st {
+            let ts0 = Instant::now();
+            let prof = record_prof && ((st % 5) == 0);
+            if prof { let _ = rcuda_event_record(ev0, stream); }
+            let _ = rcuda_memset_zero_async(d_ccnt, N_CELLS * 4, stream);
+
+            let mut ah = args_new(); arg_ptr(&mut ah, d_pos_a); arg_ptr(&mut ah, d_pcell); arg_ptr(&mut ah, d_ccnt);
+            let _ = launch_1d(f_hash, gx_p, 256, 0, stream, &ah);
+            let mut as1 = args_new(); arg_ptr(&mut as1, d_ccnt); arg_ptr(&mut as1, d_cstart); arg_ptr(&mut as1, d_bsums);
+            let _ = launch_1d(f_sc1, gx_p, 256, 0, stream, &as1);
+            let mut as2 = args_new(); arg_ptr(&mut as2, d_bsums);
+            let _ = launch_1d(f_sc2, 1, 1024, 0, stream, &as2);
+            let mut as3 = args_new(); arg_ptr(&mut as3, d_cstart); arg_ptr(&mut as3, d_cursor); arg_ptr(&mut as3, d_bsums);
+            let _ = launch_1d(f_sc3, gx_p, 256, 0, stream, &as3);
+
+            if no_reorder {
+                let mut asi = args_new(); arg_ptr(&mut asi, d_pcell); arg_ptr(&mut asi, d_cursor); arg_ptr(&mut asi, d_sids);
+                let _ = launch_1d(f_scat_id, gx_p, 256, 0, stream, &asi);
+            } else {
+                let mut ass = args_new();
+                arg_ptr(&mut ass, d_pos_a); arg_ptr(&mut ass, d_vel_a); arg_ptr(&mut ass, d_pcell);
+                arg_ptr(&mut ass, d_cursor); arg_ptr(&mut ass, d_pos_b); arg_ptr(&mut ass, d_vel_b);
+                let _ = launch_1d(f_scat_soa, gx_p, 256, 0, stream, &ass);
+            }
+            if prof { let _ = rcuda_event_record(ev1, stream); }
+
+            if no_reorder {
+                let mut adi = args_new();
+                arg_ptr(&mut adi, d_pos_a); arg_ptr(&mut adi, d_cstart); arg_ptr(&mut adi, d_ccnt);
+                arg_ptr(&mut adi, d_sids); arg_ptr(&mut adi, d_rhop); arg_f32(&mut adi, poly6_c);
+                let _ = launch_1d(f_dens_i, gx_p, 256, 0, stream, &adi);
+
+                let mut afi = args_new();
+                arg_ptr(&mut afi, d_pos_b); arg_ptr(&mut afi, d_vel_b); arg_ptr(&mut afi, d_pos_a); arg_ptr(&mut afi, d_vel_a);
+                arg_ptr(&mut afi, d_cstart); arg_ptr(&mut afi, d_ccnt); arg_ptr(&mut afi, d_sids);
+                arg_ptr(&mut afi, d_rhop); arg_ptr(&mut afi, d_cpos); arg_ptr(&mut afi, d_cvel);
+                arg_f32(&mut afi, spiky_c); arg_f32(&mut afi, visc_c);
+                let _ = launch_1d(f_frc_i, gx_p, 256, 0, stream, &afi);
+
+                let tp = d_pos_a; d_pos_a = d_pos_b; d_pos_b = tp;
+                let tv = d_vel_a; d_vel_a = d_vel_b; d_vel_b = tv;
+            } else {
+                let mut adr = args_new();
+                arg_ptr(&mut adr, d_pos_b); arg_ptr(&mut adr, d_cstart); arg_ptr(&mut adr, d_ccnt);
+                arg_ptr(&mut adr, d_rhop); arg_f32(&mut adr, poly6_c);
+                let _ = launch_1d(f_dens_r, gx_p, 256, 0, stream, &adr);
+
+                let mut afr = args_new();
+                arg_ptr(&mut afr, d_pos_a); arg_ptr(&mut afr, d_vel_a); arg_ptr(&mut afr, d_pos_b); arg_ptr(&mut afr, d_vel_b);
+                arg_ptr(&mut afr, d_cstart); arg_ptr(&mut afr, d_ccnt); arg_ptr(&mut afr, d_rhop);
+                arg_ptr(&mut afr, d_cpos); arg_ptr(&mut afr, d_cvel);
+                arg_f32(&mut afr, spiky_c); arg_f32(&mut afr, visc_c);
+                let _ = launch_1d(f_frc_r, gx_p, 256, 0, stream, &afr);
+            }
+            if prof { let _ = rcuda_event_record(ev2, stream); }
+
+            if no_reorder {
+                let mut aci = args_new();
+                arg_ptr(&mut aci, d_cpos); arg_ptr(&mut aci, d_cprev); arg_ptr(&mut aci, d_cvel);
+                arg_ptr(&mut aci, d_pos_a); arg_ptr(&mut aci, d_vel_a); arg_ptr(&mut aci, d_cstart);
+                arg_ptr(&mut aci, d_ccnt); arg_ptr(&mut aci, d_sids);
+                let _ = launch_1d(f_cpred_i, gx_c, 256, 0, stream, &aci);
+            } else {
+                let mut acr = args_new();
+                arg_ptr(&mut acr, d_cpos); arg_ptr(&mut acr, d_cprev); arg_ptr(&mut acr, d_cvel);
+                arg_ptr(&mut acr, d_pos_b); arg_ptr(&mut acr, d_vel_b); arg_ptr(&mut acr, d_cstart); arg_ptr(&mut acr, d_ccnt);
+                let _ = launch_1d(f_cpred, gx_c, 256, 0, stream, &acr);
+            }
+
+            let mut it: usize = 0;
+            while it < 4 {
+                let mut parity: i32 = 0;
+                while parity < 2 {
+                    let mut kind: i32 = 0;
+                    while kind < 5 {
+                        let mut acx = args_new();
+                        arg_ptr(&mut acx, d_cpos); arg_i32(&mut acx, kind); arg_i32(&mut acx, parity);
+                        let _ = launch_1d(f_cxpbd, 32, 256, 0, stream, &acx);
+                        kind += 1;
+                    }
+                    parity += 1;
+                }
+                it += 1;
+            }
+            let mut acv = args_new(); arg_ptr(&mut acv, d_cpos); arg_ptr(&mut acv, d_cprev); arg_ptr(&mut acv, d_cvel);
+            let _ = launch_1d(f_cvel, gx_c, 256, 0, stream, &acv);
+
+            if prof {
+                let _ = rcuda_event_record(ev3, stream);
+                let _ = rcuda_event_sync(ev3);
+                sort_ms += rcuda_event_elapsed_ms(ev0, ev1) as f64;
+                sph_ms += rcuda_event_elapsed_ms(ev1, ev2) as f64;
+                cloth_ms += rcuda_event_elapsed_ms(ev2, ev3) as f64;
+            } else {
+                let _ = rcuda_stream_sync(stream);
+            }
+            if record_prof { step_ms[st] = ts0.elapsed().as_secs_f64() * 1000.0; }
+            st += 1;
+        }
+        if record_prof { total_ms = t_all.elapsed().as_secs_f64() * 1000.0; }
+        phase += 1;
+    }
+
+    let mut pf = vec![0.0f32; N_PART * 4];
+    let mut vf = vec![0.0f32; N_PART * 4];
+    let mut rpf = vec![0.0f32; N_PART * 2];
+    let mut cpf = vec![0.0f32; N_CLOTH * 4];
+    let _ = rcuda_dtoh_f32(&mut pf, d_pos_a, stream);
+    let _ = rcuda_dtoh_f32(&mut vf, d_vel_a, stream);
+    let _ = rcuda_dtoh_f32(&mut rpf, d_rhop, stream);
+    let _ = rcuda_dtoh_f32(&mut cpf, d_cpos, stream);
+    let _ = rcuda_stream_sync(stream);
+
+    let (mean_rho, front_x, mean_x, max_defl, nan_cnt, oob_cnt) = eval_stats(&pf, &vf, &rpf, &cpf);
+    assert!(nan_cnt == 0 && oob_cnt == 0);
+
+    sort_f64(&mut step_ms);
+    let avg_ms = total_ms / (N_STEPS as f64);
+    let p50 = step_ms[N_STEPS / 2];
+    let p99_i = ((N_STEPS as f64) * 0.99) as usize;
+    let p99 = step_ms[if p99_i >= N_STEPS { N_STEPS - 1 } else { p99_i }];
+    let mpart_s = ((N_PART as f64) / (avg_ms / 1000.0)) / 1e6;
+    let tot_br_raw = sort_ms + sph_ms + cloth_ms;
+    let tot_br = if tot_br_raw > 1e-6 { tot_br_raw } else { 1e-6 };
+    let vram_mb = ((N_PART * 16 * 6 + N_PART * 8 + N_CELLS * 12 + N_PART * 8 + N_CLOTH * 16 * 5) as f64) / (1024.0 * 1024.0);
+    let lang = if no_reorder { "rattle_cuda_no_reorder" } else { "rattle_cuda" };
+
+    println!(
+        "RESULT|exercise=ex16_sph_fluid_cloth|lang={}|kernel_ms={:.4}|e2e_ms={:.4}|vram_mb={:.2}|metric_name=MPart.steps/s|metric_val={:.2}|checksum=fp:{:.1}:{:.3}:{:.3}",
+        lang, avg_ms, total_ms, vram_mb, mpart_s, mean_rho, mean_x, max_defl
+    );
+    println!(
+        "EXTRA|p50_ms={:.3}|p99_ms={:.3}|mpart_s={:.2}|pct_sort={:.1}|pct_sph={:.1}|pct_cloth={:.1}|mean_rho={:.1}|front_x={:.3}|mean_x={:.3}|cloth_defl={:.3}|nan={}|oob={}",
+        p50, p99, mpart_s, 100.0 * sort_ms / tot_br, 100.0 * sph_ms / tot_br, 100.0 * cloth_ms / tot_br,
+        mean_rho, front_x, mean_x, max_defl, nan_cnt, oob_cnt
+    );
+
+    let _ = rcuda_event_destroy(ev0);
+    let _ = rcuda_event_destroy(ev1);
+    let _ = rcuda_event_destroy(ev2);
+    let _ = rcuda_event_destroy(ev3);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

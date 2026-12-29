@@ -1,0 +1,140 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const RESIDENT_FLOATS: usize = 2048 * 262_144;
+const RING: usize = 12;
+const STEPS: usize = 120;
+const CHK_N: usize = 65_536;
+
+fn parse_ptx(default_path: &str) -> String {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx = String::from(default_path);
+    let mut i: usize = 1;
+    while i + 1 < args.len() {
+        if args[i] == "--ptx" {
+            ptx = args[i + 1].clone();
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    ptx
+}
+
+fn main() {
+    let ptx_path = parse_ptx(
+        "/mnt/c/Deep-dives/Projets/02 - Benchmark GPU Python Rust/Scripts/rattle_cuda/ptx/ex15_am_vram_pressure_p99.ptx",
+    );
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    let func = rcuda_module_get_func(module, b"fill_churn");
+
+    let sizes_mb: [usize; 8] = [8, 32, 96, 16, 128, 24, 64, 48];
+    let d_resident = rcuda_mem_alloc(RESIDENT_FLOATS * 4);
+    assert!(d_resident != 0);
+    let seed_val = [0.25f32];
+    let _ = rcuda_htod_f32(d_resident, &seed_val, stream);
+
+    // Warmup async pool
+    let tmp = rcuda_mem_alloc_async(16 * 262_144 * 4, stream);
+    assert!(tmp != 0);
+    let mut ka_w = args_new();
+    arg_ptr(&mut ka_w, tmp);
+    arg_ptr(&mut ka_w, d_resident);
+    arg_i32(&mut ka_w, (16 * 262_144) as i32);
+    arg_u32(&mut ka_w, 0u32);
+    let _ = launch_1d(func, 256, 256, 0, stream, &ka_w);
+    let _ = rcuda_mem_free_async(tmp, stream);
+    let _ = rcuda_stream_sync(stream);
+
+    let mut ring = [0u64; RING];
+    let mut ring_bytes = [0usize; RING];
+    let mut lats = vec![0.0f64; STEPS];
+    let mut cur_bytes: usize = RESIDENT_FLOATS * 4;
+    let mut peak_bytes: usize = cur_bytes;
+
+    let t_total = Instant::now();
+    let mut s: usize = 0;
+    while s < STEPS {
+        let ts = Instant::now();
+        let slot = s % RING;
+        if ring[slot] != 0 {
+            cur_bytes -= ring_bytes[slot];
+            let _ = rcuda_mem_free_async(ring[slot], stream);
+            ring[slot] = 0;
+            ring_bytes[slot] = 0;
+        }
+        let sz_mb = sizes_mb[(s * 5 + 3) % 8];
+        let n_elems = sz_mb * 262_144;
+        let bytes = n_elems * 4;
+        let buf = rcuda_mem_alloc_async(bytes, stream);
+        assert!(buf != 0);
+        cur_bytes += bytes;
+        ring_bytes[slot] = bytes;
+        if cur_bytes > peak_bytes {
+            peak_bytes = cur_bytes;
+        }
+        let seed = (s as u32).wrapping_mul(2246822519);
+        let mut ka = args_new();
+        arg_ptr(&mut ka, buf);
+        arg_ptr(&mut ka, d_resident);
+        arg_i32(&mut ka, n_elems as i32);
+        arg_u32(&mut ka, seed);
+        let _ = launch_1d(func, 256, 256, 0, stream, &ka);
+        let _ = rcuda_stream_sync(stream);
+        ring[slot] = buf;
+        lats[s] = ts.elapsed().as_secs_f64() * 1000.0;
+        s += 1;
+    }
+    let total_ms = t_total.elapsed().as_secs_f64() * 1000.0;
+
+    let last_buf = ring[(STEPS - 1) % RING];
+    let mut sample = vec![0.0f32; CHK_N];
+    let _ = rcuda_dtoh_f32(&mut sample, last_buf, stream);
+    let _ = rcuda_stream_sync(stream);
+    let e2e_ms = t_total.elapsed().as_secs_f64() * 1000.0;
+
+    let mut sum = 0.0f64;
+    let mut sum_sq = 0.0f64;
+    let mut i: usize = 0;
+    while i < CHK_N {
+        let vf = sample[i] as f64;
+        sum += vf;
+        sum_sq += vf * vf;
+        i += 1;
+    }
+    let l2 = sum_sq.sqrt();
+
+    sort_f64(&mut lats);
+    let p50 = lats[STEPS / 2];
+    let p99 = lats[(STEPS * 99) / 100];
+    let max_l = lats[STEPS - 1];
+    let ops_s = (STEPS as f64) * 1000.0 / total_ms;
+    let vram_mb = (peak_bytes as f64) / (1024.0 * 1024.0);
+
+    println!("EXTRA|p50_ms={:.3}|p99_ms={:.3}|max_ms={:.3}", p50, p99, max_l);
+    println!(
+        "RESULT|exercise=ex15_am_vram_pressure_p99|lang=rattle_cuda|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=ops/s|metric_val={:.2}|checksum=fp:{:.4}:{:.4}:{:.5}:{:.5}:{:.5}",
+        total_ms, e2e_ms, vram_mb, ops_s, l2, sum, sample[0], sample[CHK_N / 2], sample[CHK_N - 1]
+    );
+
+    let mut r: usize = 0;
+    while r < RING {
+        if ring[r] != 0 {
+            let _ = rcuda_mem_free_async(ring[r], stream);
+        }
+        r += 1;
+    }
+    let _ = rcuda_stream_sync(stream);
+    let _ = rcuda_mem_free(d_resident);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

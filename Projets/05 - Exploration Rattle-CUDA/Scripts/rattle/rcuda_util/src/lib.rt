@@ -1,0 +1,241 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+
+pub fn div_ceil_u32(a: u32, b: u32) -> u32 {
+    if b == 0 {
+        0
+    } else {
+        (a + b - 1) / b
+    }
+}
+
+pub fn args_new() -> RcKernelArgs {
+    RcKernelArgs {
+        slots: [0u64; 24],
+        count: 0,
+        _pad: 0,
+    }
+}
+
+pub fn arg_u64(a: &mut RcKernelArgs, v: u64) {
+    let i = a.count as usize;
+    if i < 24 {
+        a.slots[i] = v;
+        a.count = a.count + 1;
+    }
+}
+
+pub fn arg_ptr(a: &mut RcKernelArgs, p: u64) {
+    arg_u64(a, p);
+}
+
+pub fn arg_u32(a: &mut RcKernelArgs, v: u32) {
+    arg_u64(a, v as u64);
+}
+
+pub fn arg_i32(a: &mut RcKernelArgs, v: i32) {
+    arg_u64(a, (v as u32) as u64);
+}
+
+pub fn arg_f32(a: &mut RcKernelArgs, v: f32) {
+    arg_u64(a, v.to_bits() as u64);
+}
+
+pub fn arg_f64(a: &mut RcKernelArgs, v: f64) {
+    arg_u64(a, v.to_bits());
+}
+
+pub fn launch_1d(func: u64, gx: u32, bx: u32, smem: u32, stream: u64, args: &RcKernelArgs) -> i32 {
+    rcuda_launch_generic(func, gx, 1, 1, bx, 1, 1, smem, stream, args)
+}
+
+pub fn launch_2d(
+    func: u64,
+    gx: u32,
+    gy: u32,
+    bx: u32,
+    by: u32,
+    smem: u32,
+    stream: u64,
+    args: &RcKernelArgs,
+) -> i32 {
+    rcuda_launch_generic(func, gx, gy, 1, bx, by, 1, smem, stream, args)
+}
+
+/// Row-major C[m, n] = opA(A) @ opB(B) + beta * C (FP32 strict cuBLAS SGEMM)
+pub fn gemm_rm_f32(
+    blas: u64,
+    trans_a: bool,
+    trans_b: bool,
+    m: usize,
+    n: usize,
+    k: usize,
+    a: u64,
+    b: u64,
+    c: u64,
+    alpha: f32,
+    beta: f32,
+) -> i32 {
+    let op1: i32 = if trans_b { 1 } else { 0 };
+    let op2: i32 = if trans_a { 1 } else { 0 };
+    let lda: i32 = if trans_b { k as i32 } else { n as i32 };
+    let ldb: i32 = if trans_a { m as i32 } else { k as i32 };
+    let cfg = RcGemmArgs {
+        transa: op1,
+        transb: op2,
+        m: n as i32,
+        n: m as i32,
+        k: k as i32,
+        lda,
+        ldb,
+        ldc: n as i32,
+        alpha,
+        beta,
+        a: b,
+        b: a,
+        c,
+    };
+    rcuda_cublas_sgemm(blas, &cfg)
+}
+
+/// Row-major C[m, n] = A[m, k] @ opB(B) + beta * C (FP16 inputs/outputs, FP32 Tensor Core acc)
+pub fn gemm_rm_f16_acc32(
+    blas: u64,
+    trans_b: bool,
+    m: usize,
+    n: usize,
+    k: usize,
+    a: u64,
+    b: u64,
+    c: u64,
+    beta: f32,
+) -> i32 {
+    let op1: i32 = if trans_b { 1 } else { 0 };
+    let lda: i32 = if trans_b { k as i32 } else { n as i32 };
+    let cfg = RcGemmArgs {
+        transa: op1,
+        transb: 0,
+        m: n as i32,
+        n: m as i32,
+        k: k as i32,
+        lda,
+        ldb: k as i32,
+        ldc: n as i32,
+        alpha: 1.0f32,
+        beta,
+        a: b,
+        b: a,
+        c,
+    };
+    rcuda_cublas_gemm_f16_acc32(blas, &cfg)
+}
+
+/// Row-major C[m, n] = A[m, k] @ B[k, n] (FP16 inputs/outputs, FP16 Tensor Core acc)
+pub fn gemm_rm_f16_acc16(
+    blas: u64,
+    m: usize,
+    n: usize,
+    k: usize,
+    a: u64,
+    b: u64,
+    c: u64,
+) -> i32 {
+    let cfg = RcGemmArgs {
+        transa: 0,
+        transb: 0,
+        m: n as i32,
+        n: m as i32,
+        k: k as i32,
+        lda: n as i32,
+        ldb: k as i32,
+        ldc: n as i32,
+        alpha: 1.0f32,
+        beta: 0.0f32,
+        a: b,
+        b: a,
+        c,
+    };
+    rcuda_cublas_gemm_f16_acc16(blas, &cfg)
+}
+
+pub fn f32_to_f16(v: f32) -> u16 {
+    let bits = v.to_bits();
+    let sign = ((bits >> 16) & 0x8000u32) as u16;
+    let exp = ((bits >> 23) & 0xFFu32) as i32;
+    let mant = bits & 0x007FFFFFu32;
+    if exp == 255 {
+        return sign | 0x7C00u16 | (if mant != 0 { 0x0200u16 } else { 0u16 });
+    }
+    let new_exp = exp - 127 + 15;
+    if new_exp >= 31 {
+        return sign | 0x7C00u16;
+    }
+    if new_exp <= 0 {
+        if new_exp < -10 {
+            return sign;
+        }
+        let m = (mant | 0x00800000u32) >> ((1 - new_exp) as u32);
+        return sign | (((m + 0x00001000u32) >> 13) as u16);
+    }
+    let rounded = mant + 0x00000FFFu32 + ((mant >> 13) & 1u32);
+    if (rounded & 0x00800000u32) != 0 {
+        let e2 = new_exp + 1;
+        if e2 >= 31 {
+            return sign | 0x7C00u16;
+        }
+        return sign | ((e2 as u16) << 10);
+    }
+    sign | ((new_exp as u16) << 10) | ((rounded >> 13) as u16)
+}
+
+pub fn f16_to_f32(h: u16) -> f32 {
+    let sign = ((h as u32) & 0x8000u32) << 16;
+    let exp = ((h >> 10) & 0x1Fu16) as u32;
+    let mant = (h & 0x03FFu16) as u32;
+    if exp == 0 {
+        if mant == 0 {
+            return f32::from_bits(sign);
+        }
+        let mut m = mant;
+        let mut e: u32 = 127 - 14;
+        while (m & 0x0400u32) == 0 {
+            m <<= 1;
+            e -= 1;
+        }
+        m &= 0x03FFu32;
+        return f32::from_bits(sign | (e << 23) | (m << 13));
+    }
+    if exp == 31 {
+        return f32::from_bits(sign | 0x7F800000u32 | (mant << 13));
+    }
+    let e = exp + (127 - 15);
+    f32::from_bits(sign | (e << 23) | (mant << 13))
+}
+
+pub fn sort_f64(a: &mut [f64]) {
+    let n = a.len();
+    let mut i: usize = 1;
+    while i < n {
+        let key = a[i];
+        let mut j = i;
+        while j > 0 && a[j - 1] > key {
+            a[j] = a[j - 1];
+            j -= 1;
+        }
+        a[j] = key;
+        i += 1;
+    }
+}
+
+pub fn percentile_f64(sorted: &[f64], p: f64) -> f64 {
+    let n = sorted.len();
+    if n == 0 {
+        return 0.0;
+    }
+    let idx = (p / 100.0) * ((n - 1) as f64);
+    let lo = idx as usize;
+    let hi = if lo + 1 < n { lo + 1 } else { lo };
+    let frac = idx - (lo as f64);
+    sorted[lo] * (1.0 - frac) + sorted[hi] * frac
+}

@@ -1,4 +1,5 @@
 // rcuda_shim.c — Thin Voie-A C shim for Rattle-CUDA via WSL2/Linux CUDA Driver API (libcuda.so.1)
+// + lazy dlopen of libcublas.so.13 for cuBLAS SGEMM / FP16 Tensor Cores.
 // Dynamically loads /usr/lib/wsl/lib/libcuda.so.1 once via dlopen/dlsym (zero stub linkage).
 
 #include <dlfcn.h>
@@ -30,7 +31,13 @@ typedef CUresult (*cuModuleGetFunction_t)(CUfunction*, CUmodule, const char*);
 typedef CUresult (*cuModuleUnload_t)(CUmodule);
 typedef CUresult (*cuMemAlloc_v2_t)(CUdeviceptr*, size_t);
 typedef CUresult (*cuMemFree_v2_t)(CUdeviceptr);
+typedef CUresult (*cuMemAllocAsync_t)(CUdeviceptr*, size_t, CUstream);
+typedef CUresult (*cuMemFreeAsync_t)(CUdeviceptr, CUstream);
+typedef CUresult (*cuMemHostAlloc_t)(void**, size_t, unsigned int);
+typedef CUresult (*cuMemFreeHost_t)(void*);
+typedef CUresult (*cuMemGetInfo_v2_t)(size_t*, size_t*);
 typedef CUresult (*cuMemsetD8_v2_t)(CUdeviceptr, unsigned char, size_t);
+typedef CUresult (*cuMemsetD8Async_t)(CUdeviceptr, unsigned char, size_t, CUstream);
 typedef CUresult (*cuMemcpyHtoD_v2_t)(CUdeviceptr, const void*, size_t);
 typedef CUresult (*cuMemcpyDtoH_v2_t)(void*, CUdeviceptr, size_t);
 typedef CUresult (*cuMemcpyHtoDAsync_v2_t)(CUdeviceptr, const void*, size_t, CUstream);
@@ -44,6 +51,7 @@ typedef CUresult (*cuLaunchKernel_t)(
 typedef CUresult (*cuStreamCreate_t)(CUstream*, unsigned int);
 typedef CUresult (*cuStreamSynchronize_t)(CUstream);
 typedef CUresult (*cuStreamDestroy_v2_t)(CUstream);
+typedef CUresult (*cuStreamWaitEvent_t)(CUstream, CUevent, unsigned int);
 typedef CUresult (*cuStreamBeginCapture_v2_t)(CUstream, int);
 typedef CUresult (*cuStreamEndCapture_t)(CUstream, CUgraph*);
 typedef CUresult (*cuGraphInstantiateWithFlags_t)(CUgraphExec*, CUgraph, uint64_t);
@@ -57,6 +65,26 @@ typedef CUresult (*cuEventSynchronize_t)(CUevent);
 typedef CUresult (*cuEventElapsedTime_v2_t)(float*, CUevent, CUevent);
 typedef CUresult (*cuEventDestroy_v2_t)(CUevent);
 
+// cuBLAS typedefs (lazy-loaded only when rcuda_cublas_create is called)
+typedef void* cublasHandle_t;
+typedef int cublasStatus_t;
+typedef cublasStatus_t (*cublasCreate_v2_t)(cublasHandle_t*);
+typedef cublasStatus_t (*cublasDestroy_v2_t)(cublasHandle_t);
+typedef cublasStatus_t (*cublasSetStream_v2_t)(cublasHandle_t, CUstream);
+typedef cublasStatus_t (*cublasSgemm_v2_t)(
+    cublasHandle_t, int, int, int, int, int,
+    const float*, const float*, int,
+    const float*, int,
+    const float*, float*, int
+);
+typedef cublasStatus_t (*cublasGemmEx_t)(
+    cublasHandle_t, int, int, int, int, int,
+    const void*, const void*, int, int,
+    const void*, int, int,
+    const void*, void*, int, int,
+    int, int
+);
+
 static void* g_libcuda = NULL;
 static cuInit_t p_cuInit = NULL;
 static cuDeviceGetCount_t p_cuDeviceGetCount = NULL;
@@ -69,7 +97,13 @@ static cuModuleGetFunction_t p_cuModuleGetFunction = NULL;
 static cuModuleUnload_t p_cuModuleUnload = NULL;
 static cuMemAlloc_v2_t p_cuMemAlloc = NULL;
 static cuMemFree_v2_t p_cuMemFree = NULL;
+static cuMemAllocAsync_t p_cuMemAllocAsync = NULL;
+static cuMemFreeAsync_t p_cuMemFreeAsync = NULL;
+static cuMemHostAlloc_t p_cuMemHostAlloc = NULL;
+static cuMemFreeHost_t p_cuMemFreeHost = NULL;
+static cuMemGetInfo_v2_t p_cuMemGetInfo = NULL;
 static cuMemsetD8_v2_t p_cuMemsetD8 = NULL;
+static cuMemsetD8Async_t p_cuMemsetD8Async = NULL;
 static cuMemcpyHtoD_v2_t p_cuMemcpyHtoD = NULL;
 static cuMemcpyDtoH_v2_t p_cuMemcpyDtoH = NULL;
 static cuMemcpyHtoDAsync_v2_t p_cuMemcpyHtoDAsync = NULL;
@@ -79,6 +113,7 @@ static cuLaunchKernel_t p_cuLaunchKernel = NULL;
 static cuStreamCreate_t p_cuStreamCreate = NULL;
 static cuStreamSynchronize_t p_cuStreamSynchronize = NULL;
 static cuStreamDestroy_v2_t p_cuStreamDestroy = NULL;
+static cuStreamWaitEvent_t p_cuStreamWaitEvent = NULL;
 static cuStreamBeginCapture_v2_t p_cuStreamBeginCapture = NULL;
 static cuStreamEndCapture_t p_cuStreamEndCapture = NULL;
 static cuGraphInstantiateWithFlags_t p_cuGraphInstantiateWithFlags = NULL;
@@ -91,6 +126,14 @@ static cuEventRecord_t p_cuEventRecord = NULL;
 static cuEventSynchronize_t p_cuEventSynchronize = NULL;
 static cuEventElapsedTime_v2_t p_cuEventElapsedTime = NULL;
 static cuEventDestroy_v2_t p_cuEventDestroy = NULL;
+
+static void* g_libcublas_lt = NULL;
+static void* g_libcublas = NULL;
+static cublasCreate_v2_t p_cublasCreate = NULL;
+static cublasDestroy_v2_t p_cublasDestroy = NULL;
+static cublasSetStream_v2_t p_cublasSetStream = NULL;
+static cublasSgemm_v2_t p_cublasSgemm = NULL;
+static cublasGemmEx_t p_cublasGemmEx = NULL;
 
 #define LOAD_SYM(dst, name) do { \
     dst = dlsym(g_libcuda, name); \
@@ -118,7 +161,13 @@ int32_t rcuda_init(uint32_t flags) {
         LOAD_SYM(p_cuModuleUnload, "cuModuleUnload");
         LOAD_SYM(p_cuMemAlloc, "cuMemAlloc_v2");
         LOAD_SYM(p_cuMemFree, "cuMemFree_v2");
+        p_cuMemAllocAsync = (cuMemAllocAsync_t)dlsym(g_libcuda, "cuMemAllocAsync");
+        p_cuMemFreeAsync = (cuMemFreeAsync_t)dlsym(g_libcuda, "cuMemFreeAsync");
+        LOAD_SYM(p_cuMemHostAlloc, "cuMemHostAlloc");
+        LOAD_SYM(p_cuMemFreeHost, "cuMemFreeHost");
+        p_cuMemGetInfo = (cuMemGetInfo_v2_t)dlsym(g_libcuda, "cuMemGetInfo_v2");
         LOAD_SYM(p_cuMemsetD8, "cuMemsetD8_v2");
+        LOAD_SYM(p_cuMemsetD8Async, "cuMemsetD8Async");
         LOAD_SYM(p_cuMemcpyHtoD, "cuMemcpyHtoD_v2");
         LOAD_SYM(p_cuMemcpyDtoH, "cuMemcpyDtoH_v2");
         LOAD_SYM(p_cuMemcpyHtoDAsync, "cuMemcpyHtoDAsync_v2");
@@ -128,6 +177,7 @@ int32_t rcuda_init(uint32_t flags) {
         LOAD_SYM(p_cuStreamCreate, "cuStreamCreate");
         LOAD_SYM(p_cuStreamSynchronize, "cuStreamSynchronize");
         LOAD_SYM(p_cuStreamDestroy, "cuStreamDestroy_v2");
+        LOAD_SYM(p_cuStreamWaitEvent, "cuStreamWaitEvent");
         LOAD_SYM(p_cuStreamBeginCapture, "cuStreamBeginCapture_v2");
         LOAD_SYM(p_cuStreamEndCapture, "cuStreamEndCapture");
         LOAD_SYM(p_cuGraphInstantiateWithFlags, "cuGraphInstantiateWithFlags");
@@ -184,6 +234,10 @@ int32_t rcuda_stream_sync(uint64_t stream) {
 
 int32_t rcuda_stream_destroy(uint64_t stream) {
     return (int32_t)p_cuStreamDestroy((CUstream)(uintptr_t)stream);
+}
+
+int32_t rcuda_stream_wait_event(uint64_t stream, uint64_t ev, uint32_t flags) {
+    return (int32_t)p_cuStreamWaitEvent((CUstream)(uintptr_t)stream, (CUevent)(uintptr_t)ev, flags);
 }
 
 uint64_t rcuda_event_create(uint32_t flags) {
@@ -305,57 +359,110 @@ int32_t rcuda_mem_free(uint64_t dptr) {
     return (int32_t)p_cuMemFree((CUdeviceptr)dptr);
 }
 
-int32_t rcuda_htod_f32(uint64_t dst, const float* src, size_t len, uint64_t stream) {
-    size_t bytes = len * sizeof(float);
-    if (stream != 0) {
-        return (int32_t)p_cuMemcpyHtoDAsync((CUdeviceptr)dst, src, bytes, (CUstream)(uintptr_t)stream);
+uint64_t rcuda_mem_alloc_async(size_t bytes, uint64_t stream) {
+    CUdeviceptr dptr = 0;
+    CUresult r;
+    if (p_cuMemAllocAsync) {
+        r = p_cuMemAllocAsync(&dptr, bytes, (CUstream)(uintptr_t)stream);
+    } else {
+        r = p_cuMemAlloc(&dptr, bytes);
     }
-    return (int32_t)p_cuMemcpyHtoD((CUdeviceptr)dst, src, bytes);
+    if (r != 0) return 0;
+    return (uint64_t)dptr;
 }
 
-int32_t rcuda_dtoh_f32(float* dst, size_t len, uint64_t src, uint64_t stream) {
-    size_t bytes = len * sizeof(float);
-    if (stream != 0) {
-        return (int32_t)p_cuMemcpyDtoHAsync(dst, (CUdeviceptr)src, bytes, (CUstream)(uintptr_t)stream);
+int32_t rcuda_mem_free_async(uint64_t dptr, uint64_t stream) {
+    if (dptr == 0) return 0;
+    if (p_cuMemFreeAsync) {
+        return (int32_t)p_cuMemFreeAsync((CUdeviceptr)dptr, (CUstream)(uintptr_t)stream);
     }
-    return (int32_t)p_cuMemcpyDtoH(dst, (CUdeviceptr)src, bytes);
+    return (int32_t)p_cuMemFree((CUdeviceptr)dptr);
 }
 
-int32_t rcuda_htod_i32(uint64_t dst, const int32_t* src, size_t len, uint64_t stream) {
-    size_t bytes = len * sizeof(int32_t);
-    if (stream != 0) {
-        return (int32_t)p_cuMemcpyHtoDAsync((CUdeviceptr)dst, src, bytes, (CUstream)(uintptr_t)stream);
-    }
-    return (int32_t)p_cuMemcpyHtoD((CUdeviceptr)dst, src, bytes);
+uint64_t rcuda_mem_get_free_bytes(void) {
+    if (!p_cuMemGetInfo) return 0;
+    size_t free_b = 0, total_b = 0;
+    if (p_cuMemGetInfo(&free_b, &total_b) != 0) return 0;
+    return (uint64_t)free_b;
 }
 
-int32_t rcuda_dtoh_i32(int32_t* dst, size_t len, uint64_t src, uint64_t stream) {
-    size_t bytes = len * sizeof(int32_t);
+int32_t rcuda_memset_zero_async(uint64_t dptr, size_t bytes, uint64_t stream) {
+    if (bytes == 0) return 0;
     if (stream != 0) {
-        return (int32_t)p_cuMemcpyDtoHAsync(dst, (CUdeviceptr)src, bytes, (CUstream)(uintptr_t)stream);
+        return (int32_t)p_cuMemsetD8Async((CUdeviceptr)dptr, 0, bytes, (CUstream)(uintptr_t)stream);
     }
-    return (int32_t)p_cuMemcpyDtoH(dst, (CUdeviceptr)src, bytes);
+    return (int32_t)p_cuMemsetD8((CUdeviceptr)dptr, 0, bytes);
 }
 
-int32_t rcuda_htod_u16(uint64_t dst, const uint16_t* src, size_t len, uint64_t stream) {
-    size_t bytes = len * sizeof(uint16_t);
-    if (stream != 0) {
-        return (int32_t)p_cuMemcpyHtoDAsync((CUdeviceptr)dst, src, bytes, (CUstream)(uintptr_t)stream);
-    }
-    return (int32_t)p_cuMemcpyHtoD((CUdeviceptr)dst, src, bytes);
+// ---------- Pinned (page-locked) host memory ----------
+
+uint64_t rcuda_pinned_alloc(size_t bytes, uint32_t flags) {
+    void* ptr = NULL;
+    CUresult r = p_cuMemHostAlloc(&ptr, bytes, flags);
+    if (r != 0) return 0;
+    return (uint64_t)(uintptr_t)ptr;
 }
 
-int32_t rcuda_dtoh_u16(uint16_t* dst, size_t len, uint64_t src, uint64_t stream) {
-    size_t bytes = len * sizeof(uint16_t);
-    if (stream != 0) {
-        return (int32_t)p_cuMemcpyDtoHAsync(dst, (CUdeviceptr)src, bytes, (CUstream)(uintptr_t)stream);
-    }
-    return (int32_t)p_cuMemcpyDtoH(dst, (CUdeviceptr)src, bytes);
+int32_t rcuda_pinned_free(uint64_t hptr) {
+    if (hptr == 0) return 0;
+    return (int32_t)p_cuMemFreeHost((void*)(uintptr_t)hptr);
 }
+
+int32_t rcuda_pinned_copy_from_f32(uint64_t hptr, const float* src, size_t len) {
+    if (hptr == 0) return -1;
+    memcpy((void*)(uintptr_t)hptr, src, len * sizeof(float));
+    return 0;
+}
+
+int32_t rcuda_pinned_copy_to_f32(float* dst, size_t len, uint64_t hptr) {
+    if (hptr == 0) return -1;
+    memcpy(dst, (const void*)(uintptr_t)hptr, len * sizeof(float));
+    return 0;
+}
+
+int32_t rcuda_htod_pinned_async(uint64_t dst_dev, uint64_t src_host_ptr, size_t bytes, uint64_t stream) {
+    return (int32_t)p_cuMemcpyHtoDAsync(
+        (CUdeviceptr)dst_dev, (const void*)(uintptr_t)src_host_ptr, bytes, (CUstream)(uintptr_t)stream
+    );
+}
+
+int32_t rcuda_dtoh_pinned_async(uint64_t dst_host_ptr, uint64_t src_dev, size_t bytes, uint64_t stream) {
+    return (int32_t)p_cuMemcpyDtoHAsync(
+        (void*)(uintptr_t)dst_host_ptr, (CUdeviceptr)src_dev, bytes, (CUstream)(uintptr_t)stream
+    );
+}
+
+// ---------- Typed H2D / D2H / D2D transfers ----------
+
+#define DEFINE_HTOD_DTOH(sfx, ctype) \
+int32_t rcuda_htod_##sfx(uint64_t dst, const ctype* src, size_t len, uint64_t stream) { \
+    size_t bytes = len * sizeof(ctype); \
+    if (stream != 0) { \
+        return (int32_t)p_cuMemcpyHtoDAsync((CUdeviceptr)dst, src, bytes, (CUstream)(uintptr_t)stream); \
+    } \
+    return (int32_t)p_cuMemcpyHtoD((CUdeviceptr)dst, src, bytes); \
+} \
+int32_t rcuda_dtoh_##sfx(ctype* dst, size_t len, uint64_t src, uint64_t stream) { \
+    size_t bytes = len * sizeof(ctype); \
+    if (stream != 0) { \
+        return (int32_t)p_cuMemcpyDtoHAsync(dst, (CUdeviceptr)src, bytes, (CUstream)(uintptr_t)stream); \
+    } \
+    return (int32_t)p_cuMemcpyDtoH(dst, (CUdeviceptr)src, bytes); \
+}
+
+DEFINE_HTOD_DTOH(u8, uint8_t)
+DEFINE_HTOD_DTOH(u16, uint16_t)
+DEFINE_HTOD_DTOH(i32, int32_t)
+DEFINE_HTOD_DTOH(u32, uint32_t)
+DEFINE_HTOD_DTOH(u64, uint64_t)
+DEFINE_HTOD_DTOH(f32, float)
+DEFINE_HTOD_DTOH(f64, double)
 
 int32_t rcuda_dtod_async(uint64_t dst, uint64_t src, size_t bytes, uint64_t stream) {
     return (int32_t)p_cuMemcpyDtoDAsync((CUdeviceptr)dst, (CUdeviceptr)src, bytes, (CUstream)(uintptr_t)stream);
 }
+
+// ---------- CUDA Graphs ----------
 
 int32_t rcuda_stream_begin_capture(uint64_t stream, uint32_t mode) {
     return (int32_t)p_cuStreamBeginCapture((CUstream)(uintptr_t)stream, (int)mode);
@@ -386,7 +493,177 @@ int32_t rcuda_graph_exec_destroy(uint64_t exec) {
     return (int32_t)p_cuGraphExecDestroy((CUgraphExec)(uintptr_t)exec);
 }
 
-// ---------- Fixed-arity kernel launchers (zero heap allocation, stack params[]) ----------
+// ---------- Generic zero-alloc kernel launcher (up to 24 args, 1D/2D/3D, smem) ----------
+
+struct RcKernelArgs {
+    uint64_t slots[24];
+    uint32_t count;
+    uint32_t _pad;
+};
+
+int32_t rcuda_launch_generic(
+    uint64_t func,
+    uint32_t gx, uint32_t gy, uint32_t gz,
+    uint32_t bx, uint32_t by, uint32_t bz,
+    uint32_t shared_mem,
+    uint64_t stream,
+    const struct RcKernelArgs* a
+) {
+    void* params[24];
+    uint64_t local[24];
+    uint32_t n = a->count > 24 ? 24 : a->count;
+    for (uint32_t i = 0; i < n; ++i) {
+        local[i] = a->slots[i];
+        params[i] = &local[i];
+    }
+    return (int32_t)p_cuLaunchKernel(
+        (CUfunction)(uintptr_t)func, gx, gy, gz, bx, by, bz, shared_mem,
+        (CUstream)(uintptr_t)stream, params, NULL
+    );
+}
+
+// ---------- Lazy cuBLAS (SGEMM FP32 + GemmEx FP16 Tensor Cores) ----------
+
+static int load_cublas_once(void) {
+    if (g_libcublas) return 0;
+    const char* lt_paths[] = {
+        "/home/odin/ComfyUI/venv/lib/python3.14/site-packages/nvidia/cu13/lib/libcublasLt.so.13",
+        "/home/odin/.venvs/lab02_gpu/lib/python3.14/site-packages/nvidia/cu13/lib/libcublasLt.so.13",
+        "libcublasLt.so.13",
+        "libcublasLt.so.12",
+        "libcublasLt.so",
+        NULL
+    };
+    for (int i = 0; lt_paths[i] && !g_libcublas_lt; ++i) {
+        g_libcublas_lt = dlopen(lt_paths[i], RTLD_NOW | RTLD_GLOBAL);
+    }
+    const char* blas_paths[] = {
+        "/home/odin/ComfyUI/venv/lib/python3.14/site-packages/nvidia/cu13/lib/libcublas.so.13",
+        "/home/odin/.venvs/lab02_gpu/lib/python3.14/site-packages/nvidia/cu13/lib/libcublas.so.13",
+        "libcublas.so.13",
+        "libcublas.so.12",
+        "libcublas.so",
+        NULL
+    };
+    for (int i = 0; blas_paths[i] && !g_libcublas; ++i) {
+        g_libcublas = dlopen(blas_paths[i], RTLD_NOW);
+    }
+    if (!g_libcublas) {
+        fprintf(stderr, "rcuda: dlopen libcublas failed: %s\n", dlerror());
+        return -1;
+    }
+    p_cublasCreate = (cublasCreate_v2_t)dlsym(g_libcublas, "cublasCreate_v2");
+    p_cublasDestroy = (cublasDestroy_v2_t)dlsym(g_libcublas, "cublasDestroy_v2");
+    p_cublasSetStream = (cublasSetStream_v2_t)dlsym(g_libcublas, "cublasSetStream_v2");
+    p_cublasSgemm = (cublasSgemm_v2_t)dlsym(g_libcublas, "cublasSgemm_v2");
+    p_cublasGemmEx = (cublasGemmEx_t)dlsym(g_libcublas, "cublasGemmEx");
+    if (!p_cublasCreate || !p_cublasDestroy || !p_cublasSetStream || !p_cublasSgemm || !p_cublasGemmEx) {
+        fprintf(stderr, "rcuda: missing cuBLAS symbol\n");
+        return -2;
+    }
+    return 0;
+}
+
+struct RcGemmArgs {
+    int32_t transa;
+    int32_t transb;
+    int32_t m;
+    int32_t n;
+    int32_t k;
+    int32_t lda;
+    int32_t ldb;
+    int32_t ldc;
+    float alpha;
+    float beta;
+    uint64_t a;
+    uint64_t b;
+    uint64_t c;
+};
+
+uint64_t rcuda_cublas_create(uint64_t stream) {
+    if (load_cublas_once() != 0) return 0;
+    cublasHandle_t h = NULL;
+    if (p_cublasCreate(&h) != 0 || !h) return 0;
+    if (stream != 0) {
+        p_cublasSetStream(h, (CUstream)(uintptr_t)stream);
+    }
+    return (uint64_t)(uintptr_t)h;
+}
+
+int32_t rcuda_cublas_set_stream(uint64_t handle, uint64_t stream) {
+    if (!p_cublasSetStream || handle == 0) return -1;
+    return (int32_t)p_cublasSetStream((cublasHandle_t)(uintptr_t)handle, (CUstream)(uintptr_t)stream);
+}
+
+int32_t rcuda_cublas_destroy(uint64_t handle) {
+    if (!p_cublasDestroy || handle == 0) return 0;
+    return (int32_t)p_cublasDestroy((cublasHandle_t)(uintptr_t)handle);
+}
+
+int32_t rcuda_cublas_sgemm(uint64_t handle, const struct RcGemmArgs* g) {
+    float alpha = g->alpha;
+    float beta = g->beta;
+    return (int32_t)p_cublasSgemm(
+        (cublasHandle_t)(uintptr_t)handle,
+        g->transa, g->transb,
+        g->m, g->n, g->k,
+        &alpha,
+        (const float*)(uintptr_t)g->a, g->lda,
+        (const float*)(uintptr_t)g->b, g->ldb,
+        &beta,
+        (float*)(uintptr_t)g->c, g->ldc
+    );
+}
+
+// FP16 inputs/outputs, FP32 accumulation on Tensor Cores (CUDA_R_16F=2, CUBLAS_COMPUTE_32F=68, TENSOR_OP=99)
+int32_t rcuda_cublas_gemm_f16_acc32(uint64_t handle, const struct RcGemmArgs* g) {
+    float alpha = g->alpha;
+    float beta = g->beta;
+    return (int32_t)p_cublasGemmEx(
+        (cublasHandle_t)(uintptr_t)handle,
+        g->transa, g->transb,
+        g->m, g->n, g->k,
+        &alpha,
+        (const void*)(uintptr_t)g->a, 2, g->lda,
+        (const void*)(uintptr_t)g->b, 2, g->ldb,
+        &beta,
+        (void*)(uintptr_t)g->c, 2, g->ldc,
+        68, 99
+    );
+}
+
+// FP16 inputs/outputs, FP16 accumulation on Tensor Cores (CUDA_R_16F=2, CUBLAS_COMPUTE_16F=64, TENSOR_OP=99)
+int32_t rcuda_cublas_gemm_f16_acc16(uint64_t handle, const struct RcGemmArgs* g) {
+    uint16_t alpha_h = (g->alpha == 1.0f) ? 0x3C00u : 0x0000u;
+    uint16_t beta_h  = (g->beta  == 1.0f) ? 0x3C00u : 0x0000u;
+    return (int32_t)p_cublasGemmEx(
+        (cublasHandle_t)(uintptr_t)handle,
+        g->transa, g->transb,
+        g->m, g->n, g->k,
+        &alpha_h,
+        (const void*)(uintptr_t)g->a, 2, g->lda,
+        (const void*)(uintptr_t)g->b, 2, g->ldb,
+        &beta_h,
+        (void*)(uintptr_t)g->c, 2, g->ldc,
+        64, 99
+    );
+}
+
+// ---------- Binary float32 file reader (for EX13 HDR PSNR reference) ----------
+
+int32_t rcuda_file_read_f32(const uint8_t* path, size_t path_len, float* dst, size_t len) {
+    char pbuf[1024];
+    if (path_len >= sizeof(pbuf)) return -1;
+    memcpy(pbuf, path, path_len);
+    pbuf[path_len] = '\0';
+    FILE* f = fopen(pbuf, "rb");
+    if (!f) return -2;
+    size_t got = fread(dst, sizeof(float), len, f);
+    fclose(f);
+    return (got == len) ? 0 : -3;
+}
+
+// ---------- Fixed-arity kernel launchers preserved for LAB-05 compatibility ----------
 
 int32_t rcuda_launch_3ptr_u32(
     uint64_t func, uint32_t gx, uint32_t bx, uint64_t stream,

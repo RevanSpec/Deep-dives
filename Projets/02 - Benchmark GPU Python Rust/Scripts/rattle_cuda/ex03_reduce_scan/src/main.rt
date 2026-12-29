@@ -1,0 +1,167 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const N: usize = 16_777_213;
+const BLOCK_ELEMS: usize = 512;
+
+fn build_input() -> Vec<u32> {
+    let mut inp = vec![0u32; N];
+    let mut i: usize = 0;
+    while i < N {
+        inp[i] = ((i as u32).wrapping_mul(2654435761) >> 28) & 15;
+        i += 1;
+    }
+    inp
+}
+
+fn checksum_scan(out: &[u32], total: u64) -> String {
+    let mut h: u64 = 0xCBF29CE484222325;
+    let mut k: usize = 0;
+    while k < 4096 {
+        let idx = if k == 0 {
+            0
+        } else if k == 4095 {
+            N - 1
+        } else {
+            (k * 4099) % N
+        };
+        h = (h ^ (out[idx] as u64)).wrapping_mul(0x100000001B3);
+        k += 1;
+    }
+    format!("exact:{}:{:016x}", total, h)
+}
+
+fn parse_ptx(default_path: &str) -> String {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx = String::from(default_path);
+    let mut i: usize = 1;
+    while i + 1 < args.len() {
+        if args[i] == "--ptx" {
+            ptx = args[i + 1].clone();
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    ptx
+}
+
+fn run_scan(
+    f_scan: u64,
+    f_add: u64,
+    stream: u64,
+    n_b1: u32,
+    n_b2: u32,
+    d_in: u64,
+    d_out: u64,
+    d_s1: u64,
+    d_s1_scan: u64,
+    d_s2: u64,
+    d_s2_scan: u64,
+    d_s3: u64,
+) {
+    let mut a1 = args_new();
+    arg_ptr(&mut a1, d_in);
+    arg_ptr(&mut a1, d_out);
+    arg_ptr(&mut a1, d_s1);
+    arg_u32(&mut a1, N as u32);
+    let _ = launch_1d(f_scan, n_b1, 256, 0, stream, &a1);
+
+    let mut a2 = args_new();
+    arg_ptr(&mut a2, d_s1);
+    arg_ptr(&mut a2, d_s1_scan);
+    arg_ptr(&mut a2, d_s2);
+    arg_u32(&mut a2, n_b1);
+    let _ = launch_1d(f_scan, n_b2, 256, 0, stream, &a2);
+
+    let mut a3 = args_new();
+    arg_ptr(&mut a3, d_s2);
+    arg_ptr(&mut a3, d_s2_scan);
+    arg_ptr(&mut a3, d_s3);
+    arg_u32(&mut a3, n_b2);
+    let _ = launch_1d(f_scan, 1, 256, 0, stream, &a3);
+
+    let mut a4 = args_new();
+    arg_ptr(&mut a4, d_s2_scan);
+    arg_ptr(&mut a4, d_s1_scan);
+    arg_u32(&mut a4, n_b1);
+    let _ = launch_1d(f_add, n_b2, 256, 0, stream, &a4);
+
+    let mut a5 = args_new();
+    arg_ptr(&mut a5, d_s1_scan);
+    arg_ptr(&mut a5, d_out);
+    arg_u32(&mut a5, N as u32);
+    let _ = launch_1d(f_add, n_b1, 256, 0, stream, &a5);
+}
+
+fn main() {
+    let ptx_path = parse_ptx(
+        "/mnt/c/Deep-dives/Projets/02 - Benchmark GPU Python Rust/Scripts/rattle_cuda/ptx/ex03_reduce_scan.ptx",
+    );
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    assert!(module != 0);
+    let f_scan = rcuda_module_get_func(module, b"scan_blocks");
+    let f_add = rcuda_module_get_func(module, b"add_offsets");
+
+    let inp = build_input();
+    let n_b1 = (N + BLOCK_ELEMS - 1) / BLOCK_ELEMS;
+    let n_b2 = (n_b1 + BLOCK_ELEMS - 1) / BLOCK_ELEMS;
+
+    let d_in = rcuda_mem_alloc_zero(N * 4);
+    let d_out = rcuda_mem_alloc_zero(N * 4);
+    let d_s1 = rcuda_mem_alloc_zero(n_b1 * 4);
+    let d_s1_scan = rcuda_mem_alloc_zero(n_b1 * 4);
+    let d_s2 = rcuda_mem_alloc_zero(n_b2 * 4);
+    let d_s2_scan = rcuda_mem_alloc_zero(n_b2 * 4);
+    let d_s3 = rcuda_mem_alloc_zero(16);
+
+    // Warmup
+    let _ = rcuda_htod_u32(d_in, &inp, stream);
+    run_scan(f_scan, f_add, stream, n_b1 as u32, n_b2 as u32, d_in, d_out, d_s1, d_s1_scan, d_s2, d_s2_scan, d_s3);
+    let _ = rcuda_stream_sync(stream);
+
+    // Measure
+    let ev_s = rcuda_event_create(0);
+    let ev_e = rcuda_event_create(0);
+    let mut out = vec![0u32; N];
+    let t_e2e = Instant::now();
+    let _ = rcuda_htod_u32(d_in, &inp, stream);
+    let _ = rcuda_event_record(ev_s, stream);
+    run_scan(f_scan, f_add, stream, n_b1 as u32, n_b2 as u32, d_in, d_out, d_s1, d_s1_scan, d_s2, d_s2_scan, d_s3);
+    let _ = rcuda_event_record(ev_e, stream);
+    let _ = rcuda_dtoh_u32(&mut out, d_out, stream);
+    let _ = rcuda_stream_sync(stream);
+    let e2e_ms = t_e2e.elapsed().as_secs_f64() * 1000.0;
+    let _ = rcuda_event_sync(ev_e);
+    let kernel_ms = rcuda_event_elapsed_ms(ev_s, ev_e) as f64;
+
+    let total = (out[N - 1] as u64) + (inp[N - 1] as u64);
+    let gbs = (8.0 * (N as f64)) / (kernel_ms * 1.0e6);
+    let vram_mb = ((N * 8 + n_b1 * 8) as f64) / (1024.0 * 1024.0);
+    let chk = checksum_scan(&out, total);
+    println!(
+        "RESULT|exercise=ex03_reduce_scan|lang=rattle_cuda|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=GB/s|metric_val={:.3}|checksum={}",
+        kernel_ms, e2e_ms, vram_mb, gbs, chk
+    );
+
+    let _ = rcuda_event_destroy(ev_s);
+    let _ = rcuda_event_destroy(ev_e);
+    let _ = rcuda_mem_free(d_in);
+    let _ = rcuda_mem_free(d_out);
+    let _ = rcuda_mem_free(d_s1);
+    let _ = rcuda_mem_free(d_s1_scan);
+    let _ = rcuda_mem_free(d_s2);
+    let _ = rcuda_mem_free(d_s2_scan);
+    let _ = rcuda_mem_free(d_s3);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

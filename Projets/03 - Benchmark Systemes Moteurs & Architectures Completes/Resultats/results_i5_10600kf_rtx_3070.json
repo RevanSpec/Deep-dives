@@ -18,7 +18,8 @@
       "triton": "3.8.0",
       "rust": "1.100.1 (20ddd0171 2026-11-25)",
       "rattle": "bootstrapped (proved-o3)",
-      "wgpu": "31.0.1 (Windows Vulkan)"
+      "wgpu": "31.0.1 (Windows Vulkan)",
+      "rattle_cuda": "bootstrapped (proved-o3 + rcuda_sys Driver/cuBLAS)"
     },
     "build_times_s": {
       "rust_cuda_piste_a": 0.059,
@@ -26,7 +27,8 @@
       "rattle_piste_b_proved_o3": 15.326,
       "rust_cuda_piste_c": 6.067,
       "rust_cuda_piste_d": 0.144
-    }
+    },
+    "rattle_cuda_updated": "2026-12-29 14:05:39"
   },
   "exercises": {
     "ex01_fusion_inductor": {
@@ -63,6 +65,10 @@
         [
           "rust_cuda",
           "Rust / CUDA (NVRTC manuel)"
+        ],
+        [
+          "rattle_cuda",
+          "Rattle-CUDA (proved-o3)"
         ]
       ],
       "stacks": {
@@ -305,6 +311,68 @@
           },
           "valid": true,
           "rel_err": 0.0
+        },
+        "rattle_cuda": {
+          "kernel_ms": {
+            "median": 3.0128,
+            "min": 3.011,
+            "max": 3.0686,
+            "stdev": 0.0286,
+            "samples": [
+              3.0128,
+              3.011,
+              3.0122,
+              3.0592,
+              3.0686
+            ]
+          },
+          "e2e_ms": {
+            "median": 120.5155,
+            "min": 115.1716,
+            "max": 125.3458,
+            "stdev": 3.6766,
+            "samples": [
+              121.0136,
+              115.1716,
+              118.9577,
+              125.3458,
+              120.5155
+            ]
+          },
+          "wall_ms": {
+            "median": 2115.1187,
+            "min": 1770.2594,
+            "max": 2644.1181,
+            "stdev": 322.8374,
+            "samples": [
+              2115.1187,
+              2644.1181,
+              1770.2594,
+              2241.1065,
+              2011.3377
+            ]
+          },
+          "vram_mb": 544.02,
+          "max_rss_mb": 1462.79,
+          "metric_name": "GB/s",
+          "metric_val": 189.339,
+          "checksum": "fp:5792.6173:-232721.9420:-1.52350:-0.00311:0.55321:0.38799:5793.6779",
+          "extra": {
+            "cold_compile_s": 0.0062,
+            "fp16_ms": 0.8271,
+            "fp16_gbs": 344.85,
+            "fp16_l2": 5792.6167,
+            "odd_ms": 3.0495,
+            "odd_l2": 5793.6779
+          },
+          "telemetry": {
+            "temp_c": 36.2,
+            "sm_mhz": 1920.0,
+            "power_w": 72.4
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.0
         }
       }
     },
@@ -346,6 +414,14 @@
         [
           "rust_cuda_cugraph",
           "Rust / CUDA (cuGraph)"
+        ],
+        [
+          "rattle_cuda_direct",
+          "Rattle-CUDA (direct, proved-o3)"
+        ],
+        [
+          "rattle_cuda_cugraph",
+          "Rattle-CUDA (cuGraph, proved-o3)"
         ]
       ],
       "stacks": {
@@ -614,6 +690,126 @@
           },
           "valid": true,
           "rel_err": 0.0
+        },
+        "rattle_cuda_direct": {
+          "kernel_ms": {
+            "median": 114.2118,
+            "min": 100.874,
+            "max": 156.3737,
+            "stdev": 22.5827,
+            "samples": [
+              156.3737,
+              114.2118,
+              107.6338,
+              134.128,
+              100.874
+            ]
+          },
+          "e2e_ms": {
+            "median": 114.2118,
+            "min": 100.874,
+            "max": 156.3737,
+            "stdev": 22.5827,
+            "samples": [
+              156.3737,
+              114.2118,
+              107.6338,
+              134.128,
+              100.874
+            ]
+          },
+          "wall_ms": {
+            "median": 882.6234,
+            "min": 768.2748,
+            "max": 1027.2736,
+            "stdev": 101.0627,
+            "samples": [
+              1027.2736,
+              805.3972,
+              768.2748,
+              913.3479,
+              882.6234
+            ]
+          },
+          "vram_mb": 0.18,
+          "max_rss_mb": 102.23,
+          "metric_name": "ns/node",
+          "metric_val": 11421.18,
+          "checksum": "fp:45.3601:2874.6783:0.53605:0.53590:0.86762:48.8438",
+          "extra": {
+            "ns_per_node": 11421.18,
+            "capture_ms": 0.0,
+            "ptx_load_ms": 4.382,
+            "dyn_l2": 48.8438
+          },
+          "telemetry": {
+            "temp_c": 35.6,
+            "sm_mhz": 1815.0,
+            "power_w": 58.6
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.0
+        },
+        "rattle_cuda_cugraph": {
+          "kernel_ms": {
+            "median": 10.1583,
+            "min": 9.5158,
+            "max": 10.6062,
+            "stdev": 0.4888,
+            "samples": [
+              10.5511,
+              10.6062,
+              10.1583,
+              9.7104,
+              9.5158
+            ]
+          },
+          "e2e_ms": {
+            "median": 100.1306,
+            "min": 93.1708,
+            "max": 101.8958,
+            "stdev": 3.9095,
+            "samples": [
+              93.1708,
+              100.3287,
+              100.1306,
+              94.4395,
+              101.8958
+            ]
+          },
+          "wall_ms": {
+            "median": 417.5659,
+            "min": 414.3141,
+            "max": 438.5055,
+            "stdev": 10.7964,
+            "samples": [
+              414.3141,
+              429.7784,
+              414.3422,
+              438.5055,
+              417.5659
+            ]
+          },
+          "vram_mb": 0.18,
+          "max_rss_mb": 186.3,
+          "metric_name": "ns/node",
+          "metric_val": 1015.83,
+          "checksum": "fp:45.3601:2874.6783:0.53605:0.53590:0.86762:48.8438",
+          "extra": {
+            "ns_per_node": 1015.83,
+            "capture_ms": 89.722,
+            "ptx_load_ms": 4.884,
+            "dyn_l2": 48.8438
+          },
+          "telemetry": {
+            "temp_c": 36.2,
+            "sm_mhz": 1920.0,
+            "power_w": 66.2
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.0
         }
       }
     },
@@ -624,9 +820,9 @@
       "validation_ok": true,
       "ref_stack": "rust_cuda",
       "ref_checksum": "fp:120028.2274:-1385425.8193:0.57000:-0.70000",
-      "winner": "rust_cuda",
-      "winner_label": "Rust / CUDA (paramétrique)",
-      "best_score": "P99 5.68 ms (tot 76.1 ms)",
+      "winner": "rattle_cuda",
+      "winner_label": "Rattle-CUDA (paramétrique, proved-o3)",
+      "best_score": "tot 73.6 ms (P50 0.79 / P99 6.17 ms)",
       "stack_order": [
         [
           "torch_eager",
@@ -647,6 +843,10 @@
         [
           "rust_cuda",
           "Rust / CUDA (paramétrique)"
+        ],
+        [
+          "rattle_cuda",
+          "Rattle-CUDA (paramétrique, proved-o3)"
         ]
       ],
       "stacks": {
@@ -850,6 +1050,69 @@
           },
           "valid": true,
           "rel_err": 0.0
+        },
+        "rattle_cuda": {
+          "kernel_ms": {
+            "median": 73.621,
+            "min": 71.3711,
+            "max": 85.3817,
+            "stdev": 5.8649,
+            "samples": [
+              72.8704,
+              79.8167,
+              85.3817,
+              73.621,
+              71.3711
+            ]
+          },
+          "e2e_ms": {
+            "median": 286.0622,
+            "min": 282.1583,
+            "max": 309.6405,
+            "stdev": 13.4929,
+            "samples": [
+              282.1583,
+              306.561,
+              309.6405,
+              286.0622,
+              282.8612
+            ]
+          },
+          "wall_ms": {
+            "median": 878.9079,
+            "min": 864.971,
+            "max": 901.5263,
+            "stdev": 13.4962,
+            "samples": [
+              878.9079,
+              873.8123,
+              901.5263,
+              879.9154,
+              864.971
+            ]
+          },
+          "vram_mb": 777.96,
+          "max_rss_mb": 482.2,
+          "metric_name": "P99(ms)",
+          "metric_val": 6.171,
+          "checksum": "fp:120028.2274:-1385425.8193:0.57000:-0.70000",
+          "extra": {
+            "p50_ms": 0.794,
+            "p95_ms": 2.262,
+            "p99_ms": 6.171,
+            "max_ms": 12.483,
+            "recompiles": 0.0,
+            "graph_breaks": 0.0,
+            "cold_compile_s": 0.0045
+          },
+          "telemetry": {
+            "temp_c": 37.2,
+            "sm_mhz": 1815.0,
+            "power_w": 65.0
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.0
         }
       }
     },
@@ -895,6 +1158,22 @@
         [
           "rust_cuda_checkpointed_cugraph",
           "Rust / CUDA (ckpt + cuGraph)"
+        ],
+        [
+          "rattle_cuda_standard",
+          "Rattle-CUDA (std, proved-o3)"
+        ],
+        [
+          "rattle_cuda_standard_cugraph",
+          "Rattle-CUDA (std + cuGraph, proved-o3)"
+        ],
+        [
+          "rattle_cuda_checkpointed",
+          "Rattle-CUDA (ckpt, proved-o3)"
+        ],
+        [
+          "rattle_cuda_checkpointed_cugraph",
+          "Rattle-CUDA (ckpt + cuGraph, proved-o3)"
         ]
       ],
       "stacks": {
@@ -1217,6 +1496,254 @@
           },
           "valid": true,
           "rel_err": 0.0
+        },
+        "rattle_cuda_standard": {
+          "kernel_ms": {
+            "median": 111.8112,
+            "min": 111.0892,
+            "max": 112.3059,
+            "stdev": 0.4772,
+            "samples": [
+              111.0892,
+              111.7111,
+              111.8112,
+              112.1792,
+              112.3059
+            ]
+          },
+          "e2e_ms": {
+            "median": 5987.064,
+            "min": 5946.9119,
+            "max": 6095.0146,
+            "stdev": 57.2051,
+            "samples": [
+              5946.9119,
+              5987.064,
+              5967.4985,
+              6004.4814,
+              6095.0146
+            ]
+          },
+          "wall_ms": {
+            "median": 6179.3394,
+            "min": 6111.0425,
+            "max": 6264.7046,
+            "stdev": 60.0083,
+            "samples": [
+              6111.0425,
+              6179.3394,
+              6132.3335,
+              6196.0108,
+              6264.7046
+            ]
+          },
+          "vram_mb": 1816.31,
+          "max_rss_mb": 383.16,
+          "metric_name": "TFLOP/s",
+          "metric_val": 11.063,
+          "checksum": "fp:0.548685:0.583305:0.333165:194.5470",
+          "extra": {
+            "ttfs_s": 0.5077,
+            "step_ms": 111.8112,
+            "loss_1": 0.5487,
+            "loss_mid": 0.5833,
+            "loss_end": 0.3332,
+            "w_l2": 194.547
+          },
+          "telemetry": {
+            "temp_c": 59.0,
+            "sm_mhz": 1890.0,
+            "power_w": 234.8
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 9e-05
+        },
+        "rattle_cuda_standard_cugraph": {
+          "kernel_ms": {
+            "median": 114.0091,
+            "min": 113.0315,
+            "max": 114.9627,
+            "stdev": 0.8096,
+            "samples": [
+              113.0315,
+              113.2944,
+              114.0091,
+              114.516,
+              114.9627
+            ]
+          },
+          "e2e_ms": {
+            "median": 6136.6183,
+            "min": 6066.8577,
+            "max": 6151.4075,
+            "stdev": 34.0797,
+            "samples": [
+              6066.8577,
+              6110.7262,
+              6136.6183,
+              6142.0138,
+              6151.4075
+            ]
+          },
+          "wall_ms": {
+            "median": 6298.8097,
+            "min": 6234.907,
+            "max": 6326.6364,
+            "stdev": 35.7739,
+            "samples": [
+              6234.907,
+              6271.9177,
+              6298.8097,
+              6326.6364,
+              6308.7894
+            ]
+          },
+          "vram_mb": 1816.31,
+          "max_rss_mb": 417.1,
+          "metric_name": "TFLOP/s",
+          "metric_val": 10.85,
+          "checksum": "fp:0.548685:0.583305:0.333165:194.5470",
+          "extra": {
+            "ttfs_s": 0.5307,
+            "step_ms": 114.0091,
+            "loss_1": 0.5487,
+            "loss_mid": 0.5833,
+            "loss_end": 0.3332,
+            "w_l2": 194.547
+          },
+          "telemetry": {
+            "temp_c": 70.0,
+            "sm_mhz": 1845.0,
+            "power_w": 220.8
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 9e-05
+        },
+        "rattle_cuda_checkpointed": {
+          "kernel_ms": {
+            "median": 135.1225,
+            "min": 134.4047,
+            "max": 140.4843,
+            "stdev": 2.5369,
+            "samples": [
+              135.1225,
+              134.5722,
+              135.4684,
+              134.4047,
+              140.4843
+            ]
+          },
+          "e2e_ms": {
+            "median": 7236.1987,
+            "min": 7177.0777,
+            "max": 7613.3418,
+            "stdev": 177.3308,
+            "samples": [
+              7177.0777,
+              7220.7441,
+              7253.7389,
+              7236.1987,
+              7613.3418
+            ]
+          },
+          "wall_ms": {
+            "median": 7410.9805,
+            "min": 7345.7176,
+            "max": 7795.776,
+            "stdev": 182.6516,
+            "samples": [
+              7345.7176,
+              7380.1986,
+              7410.9805,
+              7447.526,
+              7795.776
+            ]
+          },
+          "vram_mb": 976.14,
+          "max_rss_mb": 382.91,
+          "metric_name": "TFLOP/s",
+          "metric_val": 9.154,
+          "checksum": "fp:0.548685:0.583305:0.333165:194.5470",
+          "extra": {
+            "ttfs_s": 0.6267,
+            "step_ms": 135.1225,
+            "loss_1": 0.5487,
+            "loss_mid": 0.5833,
+            "loss_end": 0.3332,
+            "w_l2": 194.547
+          },
+          "telemetry": {
+            "temp_c": 70.7,
+            "sm_mhz": 1830.0,
+            "power_w": 214.8
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 9e-05
+        },
+        "rattle_cuda_checkpointed_cugraph": {
+          "kernel_ms": {
+            "median": 135.798,
+            "min": 133.7438,
+            "max": 137.4731,
+            "stdev": 1.6503,
+            "samples": [
+              135.798,
+              133.7438,
+              134.126,
+              136.9148,
+              137.4731
+            ]
+          },
+          "e2e_ms": {
+            "median": 7210.5494,
+            "min": 7195.7576,
+            "max": 7343.4775,
+            "stdev": 64.6027,
+            "samples": [
+              7195.7576,
+              7205.6546,
+              7210.5494,
+              7343.4775,
+              7288.7012
+            ]
+          },
+          "wall_ms": {
+            "median": 7416.9714,
+            "min": 7369.764,
+            "max": 7518.614,
+            "stdev": 63.6167,
+            "samples": [
+              7416.9714,
+              7378.9231,
+              7369.764,
+              7518.614,
+              7474.0785
+            ]
+          },
+          "vram_mb": 976.14,
+          "max_rss_mb": 417.0,
+          "metric_name": "TFLOP/s",
+          "metric_val": 9.109,
+          "checksum": "fp:0.548685:0.583305:0.333165:194.5470",
+          "extra": {
+            "ttfs_s": 0.6347,
+            "step_ms": 135.798,
+            "loss_1": 0.5487,
+            "loss_mid": 0.5833,
+            "loss_end": 0.3332,
+            "w_l2": 194.547
+          },
+          "telemetry": {
+            "temp_c": 68.2,
+            "sm_mhz": 1860.0,
+            "power_w": 217.3
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 9e-05
         }
       }
     },
@@ -2599,6 +3126,14 @@
         [
           "rust_cpu",
           "Rust CPU (rayon 12T)"
+        ],
+        [
+          "rattle_cuda",
+          "Rattle-CUDA (direct, proved-o3)"
+        ],
+        [
+          "rattle_cuda_cugraph",
+          "Rattle-CUDA (cuGraph, proved-o3)"
         ]
       ],
       "stacks": {
@@ -2881,6 +3416,130 @@
           },
           "valid": true,
           "rel_err": 0.0012943074684623338
+        },
+        "rattle_cuda": {
+          "kernel_ms": {
+            "median": 3.181,
+            "min": 2.913,
+            "max": 3.2148,
+            "stdev": 0.1228,
+            "samples": [
+              3.2148,
+              3.146,
+              2.913,
+              3.1868,
+              3.181
+            ]
+          },
+          "e2e_ms": {
+            "median": 443.9826,
+            "min": 409.7167,
+            "max": 453.1836,
+            "stdev": 17.253,
+            "samples": [
+              453.1836,
+              440.6006,
+              409.7167,
+              449.2564,
+              443.9826
+            ]
+          },
+          "wall_ms": {
+            "median": 1686.7436,
+            "min": 1627.9866,
+            "max": 1786.0736,
+            "stdev": 70.4519,
+            "samples": [
+              1774.6838,
+              1686.7436,
+              1786.0736,
+              1658.3484,
+              1627.9866
+            ]
+          },
+          "vram_mb": 313.04,
+          "max_rss_mb": 648.7,
+          "metric_name": "tok/s",
+          "metric_val": 314.37,
+          "checksum": "fp:3749634013.0:108.6976:4.54297:3550.0:1108.0",
+          "extra": {
+            "ttft_ms": 37.913,
+            "tpot_ms": 3.181,
+            "tok_s": 314.37,
+            "eff_gbs": 91.89,
+            "cold_compile_s": 0.0044,
+            "tok_hash": 3749634013.0
+          },
+          "telemetry": {
+            "temp_c": 50.7,
+            "sm_mhz": 1920.0,
+            "power_w": 96.4
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.0
+        },
+        "rattle_cuda_cugraph": {
+          "kernel_ms": {
+            "median": 2.1077,
+            "min": 1.9948,
+            "max": 2.1839,
+            "stdev": 0.0882,
+            "samples": [
+              2.1077,
+              2.0125,
+              2.1839,
+              1.9948,
+              2.1738
+            ]
+          },
+          "e2e_ms": {
+            "median": 306.7382,
+            "min": 292.239,
+            "max": 321.4479,
+            "stdev": 13.5147,
+            "samples": [
+              306.7382,
+              294.6844,
+              321.4479,
+              292.239,
+              319.3403
+            ]
+          },
+          "wall_ms": {
+            "median": 1537.4757,
+            "min": 1497.385,
+            "max": 1615.8764,
+            "stdev": 43.5337,
+            "samples": [
+              1497.385,
+              1535.5752,
+              1537.4757,
+              1615.8764,
+              1560.479
+            ]
+          },
+          "vram_mb": 313.04,
+          "max_rss_mb": 683.26,
+          "metric_name": "tok/s",
+          "metric_val": 474.46,
+          "checksum": "fp:3749634013.0:108.6976:4.54297:3550.0:1108.0",
+          "extra": {
+            "ttft_ms": 37.084,
+            "tpot_ms": 2.1077,
+            "tok_s": 474.46,
+            "eff_gbs": 138.68,
+            "cold_compile_s": 0.0208,
+            "tok_hash": 3749634013.0
+          },
+          "telemetry": {
+            "temp_c": 50.1,
+            "sm_mhz": 1920.0,
+            "power_w": 95.0
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.0
         }
       }
     },
@@ -2910,6 +3569,10 @@
         [
           "rust_cuda_paged",
           "Rust / CUDA PagedAttention"
+        ],
+        [
+          "rattle_cuda_paged",
+          "Rattle-CUDA PagedAttention (proved-o3)"
         ]
       ],
       "stacks": {
@@ -3088,6 +3751,72 @@
           },
           "valid": true,
           "rel_err": 0.0
+        },
+        "rattle_cuda_paged": {
+          "kernel_ms": {
+            "median": 2563.3863,
+            "min": 2558.1054,
+            "max": 2578.0648,
+            "stdev": 7.8822,
+            "samples": [
+              2559.8603,
+              2563.5528,
+              2558.1054,
+              2578.0648,
+              2563.3863
+            ]
+          },
+          "e2e_ms": {
+            "median": 2563.3863,
+            "min": 2558.1054,
+            "max": 2578.0648,
+            "stdev": 7.8822,
+            "samples": [
+              2559.8603,
+              2563.5528,
+              2558.1054,
+              2578.0648,
+              2563.3863
+            ]
+          },
+          "wall_ms": {
+            "median": 5646.5564,
+            "min": 5636.8395,
+            "max": 5667.5708,
+            "stdev": 12.7125,
+            "samples": [
+              5646.5564,
+              5660.3466,
+              5636.8395,
+              5642.9805,
+              5667.5708
+            ]
+          },
+          "vram_mb": 1224.0,
+          "max_rss_mb": 129.95,
+          "metric_name": "tok_s",
+          "metric_val": 2023.89,
+          "checksum": "fp:2890839.2461:2185.3125:-644185.5000:-72766.0156",
+          "extra": {
+            "tok_s": 2023.89,
+            "p50_ms": 4.983,
+            "p99_ms": 6.01,
+            "useful_vram_pct": 99.24,
+            "sched_us": 1.4,
+            "preemptions": 3.0,
+            "oom_capped": 0.0,
+            "max_batch": 23.0,
+            "iters": 514.0,
+            "paged_err": 0.0003
+          },
+          "telemetry": {
+            "temp_c": 55.7,
+            "sm_mhz": 1905.0,
+            "power_w": 146.9
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 1.18e-06
         }
       }
     },
@@ -3145,6 +3874,26 @@
         [
           "rust_cpu_q4",
           "Rust CPU INT4 Q4_0 (rayon)"
+        ],
+        [
+          "rattle_cuda_fp16",
+          "Rattle-CUDA FP16 (proved-o3)"
+        ],
+        [
+          "rattle_cuda_w8a16",
+          "Rattle-CUDA INT8 W8A16 (proved-o3)"
+        ],
+        [
+          "rattle_cuda_q4",
+          "Rattle-CUDA INT4 Q4_0 (proved-o3)"
+        ],
+        [
+          "rattle_cuda_q4_cugraph",
+          "Rattle-CUDA Q4_0 + cuGraph (proved-o3)"
+        ],
+        [
+          "rattle_cuda_q4_spec",
+          "Rattle-CUDA Q4_0 + Spec K=4 (proved-o3)"
         ]
       ],
       "stacks": {
@@ -3631,6 +4380,336 @@
           },
           "valid": true,
           "rel_err": 0.0015992322048328518
+        },
+        "rattle_cuda_fp16": {
+          "kernel_ms": {
+            "median": 3.6971,
+            "min": 3.348,
+            "max": 5.0377,
+            "stdev": 0.7046,
+            "samples": [
+              3.6971,
+              3.348,
+              4.2838,
+              5.0377,
+              3.4346
+            ]
+          },
+          "e2e_ms": {
+            "median": 236.6121,
+            "min": 214.2694,
+            "max": 322.4135,
+            "stdev": 45.0968,
+            "samples": [
+              236.6121,
+              214.2694,
+              274.1604,
+              322.4135,
+              219.8143
+            ]
+          },
+          "wall_ms": {
+            "median": 838.1209,
+            "min": 797.3082,
+            "max": 923.604,
+            "stdev": 49.9283,
+            "samples": [
+              838.1209,
+              826.3792,
+              883.9611,
+              923.604,
+              797.3082
+            ]
+          },
+          "vram_mb": 681.44,
+          "max_rss_mb": 574.84,
+          "metric_name": "tok/s",
+          "metric_val": 270.48,
+          "checksum": "fp:2333683852.0:424.4462:20.18750:3873.0:13281.0",
+          "extra": {
+            "tok_s": 270.48,
+            "tpot_ms": 3.6971,
+            "eff_gbs": 178.04,
+            "kl_div": 0.0,
+            "argmax_eq": 1.0,
+            "spec50": 0.0,
+            "spec75": 0.0,
+            "spec90": 0.0,
+            "spec_eq": 1.0,
+            "tok_hash": 2333683852.0
+          },
+          "telemetry": {
+            "temp_c": 52.7,
+            "sm_mhz": 1920.0,
+            "power_w": 91.6
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.0
+        },
+        "rattle_cuda_w8a16": {
+          "kernel_ms": {
+            "median": 2.5409,
+            "min": 2.4282,
+            "max": 3.3397,
+            "stdev": 0.3738,
+            "samples": [
+              2.7845,
+              2.5409,
+              2.4887,
+              3.3397,
+              2.4282
+            ]
+          },
+          "e2e_ms": {
+            "median": 162.6153,
+            "min": 155.4068,
+            "max": 213.7439,
+            "stdev": 23.9236,
+            "samples": [
+              178.2084,
+              162.6153,
+              159.2736,
+              213.7439,
+              155.4068
+            ]
+          },
+          "wall_ms": {
+            "median": 922.7123,
+            "min": 884.1555,
+            "max": 1011.4565,
+            "stdev": 48.4392,
+            "samples": [
+              963.6829,
+              922.7123,
+              922.5312,
+              1011.4565,
+              884.1555
+            ]
+          },
+          "vram_mb": 388.94,
+          "max_rss_mb": 550.97,
+          "metric_name": "tok/s",
+          "metric_val": 393.57,
+          "checksum": "fp:2333683852.0:424.3274:20.17188:3873.0:13281.0",
+          "extra": {
+            "tok_s": 393.57,
+            "tpot_ms": 2.5409,
+            "eff_gbs": 138.35,
+            "kl_div": 0.0,
+            "argmax_eq": 1.0,
+            "spec50": 0.0,
+            "spec75": 0.0,
+            "spec90": 0.0,
+            "spec_eq": 1.0,
+            "tok_hash": 2333683852.0
+          },
+          "telemetry": {
+            "temp_c": 49.8,
+            "sm_mhz": 1905.0,
+            "power_w": 100.2
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.0
+        },
+        "rattle_cuda_q4": {
+          "kernel_ms": {
+            "median": 2.2705,
+            "min": 1.967,
+            "max": 2.7098,
+            "stdev": 0.2881,
+            "samples": [
+              2.7098,
+              2.2705,
+              2.2139,
+              2.5284,
+              1.967
+            ]
+          },
+          "e2e_ms": {
+            "median": 145.3139,
+            "min": 125.8898,
+            "max": 173.4259,
+            "stdev": 18.4392,
+            "samples": [
+              173.4259,
+              145.3139,
+              141.6879,
+              161.8149,
+              125.8898
+            ]
+          },
+          "wall_ms": {
+            "median": 880.2173,
+            "min": 793.5067,
+            "max": 949.0142,
+            "stdev": 57.662,
+            "samples": [
+              949.0142,
+              793.5067,
+              893.3717,
+              880.2173,
+              845.8516
+            ]
+          },
+          "vram_mb": 232.94,
+          "max_rss_mb": 550.98,
+          "metric_name": "tok/s",
+          "metric_val": 440.43,
+          "checksum": "fp:2333683852.0:444.6961:19.51562:3873.0:13281.0",
+          "extra": {
+            "tok_s": 440.43,
+            "tpot_ms": 2.2705,
+            "eff_gbs": 82.78,
+            "kl_div": 0.001,
+            "argmax_eq": 1.0,
+            "spec50": 0.0,
+            "spec75": 0.0,
+            "spec90": 0.0,
+            "spec_eq": 1.0,
+            "tok_hash": 2333683852.0
+          },
+          "telemetry": {
+            "temp_c": 51.5,
+            "sm_mhz": 1905.0,
+            "power_w": 90.5
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.0
+        },
+        "rattle_cuda_q4_cugraph": {
+          "kernel_ms": {
+            "median": 1.5127,
+            "min": 1.4005,
+            "max": 1.6854,
+            "stdev": 0.11,
+            "samples": [
+              1.4753,
+              1.5952,
+              1.6854,
+              1.5127,
+              1.4005
+            ]
+          },
+          "e2e_ms": {
+            "median": 96.8099,
+            "min": 89.6333,
+            "max": 107.8683,
+            "stdev": 7.0396,
+            "samples": [
+              94.4218,
+              102.0937,
+              107.8683,
+              96.8099,
+              89.6333
+            ]
+          },
+          "wall_ms": {
+            "median": 830.3804,
+            "min": 759.8271,
+            "max": 909.5969,
+            "stdev": 56.5647,
+            "samples": [
+              857.9712,
+              802.1516,
+              830.3804,
+              909.5969,
+              759.8271
+            ]
+          },
+          "vram_mb": 232.94,
+          "max_rss_mb": 552.76,
+          "metric_name": "tok/s",
+          "metric_val": 661.09,
+          "checksum": "fp:2333683852.0:444.6961:19.51562:3873.0:13281.0",
+          "extra": {
+            "tok_s": 661.09,
+            "tpot_ms": 1.5127,
+            "eff_gbs": 124.26,
+            "kl_div": 0.001,
+            "argmax_eq": 1.0,
+            "spec50": 0.0,
+            "spec75": 0.0,
+            "spec90": 0.0,
+            "spec_eq": 1.0,
+            "tok_hash": 2333683852.0
+          },
+          "telemetry": {
+            "temp_c": 49.1,
+            "sm_mhz": 1890.0,
+            "power_w": 95.8
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.0
+        },
+        "rattle_cuda_q4_spec": {
+          "kernel_ms": {
+            "median": 0.9395,
+            "min": 0.8352,
+            "max": 1.0285,
+            "stdev": 0.0703,
+            "samples": [
+              0.8352,
+              0.9395,
+              1.0285,
+              0.922,
+              0.9657
+            ]
+          },
+          "e2e_ms": {
+            "median": 60.1265,
+            "min": 53.4497,
+            "max": 65.827,
+            "stdev": 4.5034,
+            "samples": [
+              53.4497,
+              60.1265,
+              65.827,
+              59.006,
+              61.8076
+            ]
+          },
+          "wall_ms": {
+            "median": 1230.2171,
+            "min": 1145.5146,
+            "max": 1308.3583,
+            "stdev": 69.9788,
+            "samples": [
+              1308.3583,
+              1150.7916,
+              1230.2171,
+              1145.5146,
+              1256.7774
+            ]
+          },
+          "vram_mb": 232.94,
+          "max_rss_mb": 552.72,
+          "metric_name": "tok/s",
+          "metric_val": 1064.42,
+          "checksum": "fp:2333683852.0:444.6961:19.51562:3873.0:13281.0",
+          "extra": {
+            "tok_s": 1064.42,
+            "tpot_ms": 0.9395,
+            "eff_gbs": 76.02,
+            "kl_div": 0.001,
+            "argmax_eq": 1.0,
+            "spec50": 713.22,
+            "spec75": 1064.42,
+            "spec90": 1833.65,
+            "spec_eq": 1.0,
+            "tok_hash": 2333683852.0
+          },
+          "telemetry": {
+            "temp_c": 54.7,
+            "sm_mhz": 1905.0,
+            "power_w": 127.9
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.0
         }
       }
     },
@@ -3668,6 +4747,14 @@
         [
           "rust_gpu_sample",
           "Rust natif + BPE Rust + Sampling GPU"
+        ],
+        [
+          "rattle_cpu_sample",
+          "Rattle-CUDA + BPE Rattle + Sampling CPU"
+        ],
+        [
+          "rattle_gpu_sample",
+          "Rattle-CUDA + BPE Rattle + Sampling GPU"
         ]
       ],
       "stacks": {
@@ -3952,6 +5039,144 @@
           },
           "valid": true,
           "rel_err": 0.0
+        },
+        "rattle_cpu_sample": {
+          "kernel_ms": {
+            "median": 3.8251,
+            "min": 3.6659,
+            "max": 4.0202,
+            "stdev": 0.158,
+            "samples": [
+              3.6659,
+              4.012,
+              3.7491,
+              4.0202,
+              3.8251
+            ]
+          },
+          "e2e_ms": {
+            "median": 1112.431,
+            "min": 1085.8512,
+            "max": 1174.8466,
+            "stdev": 41.3023,
+            "samples": [
+              1085.8512,
+              1167.1154,
+              1095.07,
+              1174.8466,
+              1112.431
+            ]
+          },
+          "wall_ms": {
+            "median": 1547.9128,
+            "min": 1486.7296,
+            "max": 1578.8819,
+            "stdev": 43.3085,
+            "samples": [
+              1486.7296,
+              1564.3836,
+              1487.7321,
+              1578.8819,
+              1547.9128
+            ]
+          },
+          "vram_mb": 677.26,
+          "max_rss_mb": 366.73,
+          "metric_name": "e2e_tok_s",
+          "metric_val": 261.43,
+          "checksum": "sha256:123c517340185166",
+          "extra": {
+            "e2e_tok_s": 261.43,
+            "ms_per_tok": 3.8251,
+            "ttft_e2e_ms": 140.04,
+            "bpe_ms": 1.05,
+            "prefill_ms": 139.0,
+            "cold_wall_ms": 1460.4,
+            "bpe_pct": 0.1,
+            "tr_pct": 96.7,
+            "samp_pct": 1.1,
+            "sync_pct": 2.1,
+            "non_gpu_pct": 3.3,
+            "prompt_toks": 2640.0,
+            "d2h_bytes_tok": 128000.0
+          },
+          "telemetry": {
+            "temp_c": 49.4,
+            "sm_mhz": 1920.0,
+            "power_w": 108.6
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.0
+        },
+        "rattle_gpu_sample": {
+          "kernel_ms": {
+            "median": 3.5949,
+            "min": 3.5356,
+            "max": 3.8411,
+            "stdev": 0.1301,
+            "samples": [
+              3.7646,
+              3.5356,
+              3.8411,
+              3.5949,
+              3.5932
+            ]
+          },
+          "e2e_ms": {
+            "median": 1067.6886,
+            "min": 1050.8237,
+            "max": 1130.8689,
+            "stdev": 32.6379,
+            "samples": [
+              1098.8689,
+              1050.8237,
+              1130.8689,
+              1061.7166,
+              1067.6886
+            ]
+          },
+          "wall_ms": {
+            "median": 1577.8222,
+            "min": 1536.0066,
+            "max": 1725.0699,
+            "stdev": 77.0052,
+            "samples": [
+              1577.8222,
+              1536.0066,
+              1725.0699,
+              1656.8594,
+              1567.4912
+            ]
+          },
+          "vram_mb": 677.26,
+          "max_rss_mb": 367.64,
+          "metric_name": "e2e_tok_s",
+          "metric_val": 278.17,
+          "checksum": "sha256:123c517340185166",
+          "extra": {
+            "e2e_tok_s": 278.17,
+            "ms_per_tok": 3.5949,
+            "ttft_e2e_ms": 145.71,
+            "bpe_ms": 1.1,
+            "prefill_ms": 144.61,
+            "cold_wall_ms": 1478.0,
+            "bpe_pct": 0.1,
+            "tr_pct": 96.8,
+            "samp_pct": 0.6,
+            "sync_pct": 2.5,
+            "non_gpu_pct": 3.2,
+            "prompt_toks": 2640.0,
+            "d2h_bytes_tok": 4.0
+          },
+          "telemetry": {
+            "temp_c": 49.4,
+            "sm_mhz": 1920.0,
+            "power_w": 110.4
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.0
         }
       }
     },
@@ -3989,6 +5214,14 @@
         [
           "torch_eager",
           "PyTorch eager (1 spp → 16 spp)"
+        ],
+        [
+          "rattle_cuda_mega",
+          "Rattle-CUDA (Megakernel, proved-o3)"
+        ],
+        [
+          "rattle_cuda_wavefront",
+          "Rattle-CUDA (Wavefront, proved-o3)"
         ]
       ],
       "stacks": {
@@ -4237,6 +5470,132 @@
           },
           "valid": true,
           "rel_err": 0.051738842409929015
+        },
+        "rattle_cuda_mega": {
+          "kernel_ms": {
+            "median": 166.9734,
+            "min": 147.9846,
+            "max": 167.5438,
+            "stdev": 9.5226,
+            "samples": [
+              166.9734,
+              167.2458,
+              167.5438,
+              147.9846,
+              152.1859
+            ]
+          },
+          "e2e_ms": {
+            "median": 171.0721,
+            "min": 151.7459,
+            "max": 171.5605,
+            "stdev": 9.6374,
+            "samples": [
+              171.0721,
+              171.2482,
+              171.5605,
+              151.7459,
+              156.1103
+            ]
+          },
+          "wall_ms": {
+            "median": 489.7144,
+            "min": 454.6287,
+            "max": 511.3201,
+            "stdev": 21.494,
+            "samples": [
+              498.3422,
+              511.3201,
+              489.7144,
+              454.6287,
+              478.4021
+            ]
+          },
+          "vram_mb": 30.38,
+          "max_rss_mb": 132.83,
+          "metric_name": "MRays/s",
+          "metric_val": 479.7,
+          "checksum": "fp:361843.378:278.242:8.300",
+          "extra": {
+            "build_bvh_ms": 4.0,
+            "render_ms": 166.97,
+            "mrays_s": 479.7,
+            "fps_1spp": 95.82,
+            "rays_m": 80.1,
+            "psnr_db": 82.4,
+            "mae": 0.0
+          },
+          "telemetry": {
+            "temp_c": 52.0,
+            "sm_mhz": 1905.0,
+            "power_w": 124.4
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 3.59e-06
+        },
+        "rattle_cuda_wavefront": {
+          "kernel_ms": {
+            "median": 170.2763,
+            "min": 152.2391,
+            "max": 188.2144,
+            "stdev": 15.3886,
+            "samples": [
+              170.2763,
+              174.7162,
+              152.2391,
+              152.4831,
+              188.2144
+            ]
+          },
+          "e2e_ms": {
+            "median": 174.1415,
+            "min": 155.7928,
+            "max": 193.3995,
+            "stdev": 15.8338,
+            "samples": [
+              174.1415,
+              178.681,
+              155.7928,
+              156.7251,
+              193.3995
+            ]
+          },
+          "wall_ms": {
+            "median": 511.911,
+            "min": 463.8626,
+            "max": 547.162,
+            "stdev": 34.5007,
+            "samples": [
+              521.9061,
+              511.911,
+              463.8626,
+              473.9282,
+              547.162
+            ]
+          },
+          "vram_mb": 114.76,
+          "max_rss_mb": 132.95,
+          "metric_name": "MRays/s",
+          "metric_val": 470.4,
+          "checksum": "fp:361843.378:278.242:8.300",
+          "extra": {
+            "build_bvh_ms": 3.96,
+            "render_ms": 170.28,
+            "mrays_s": 470.4,
+            "fps_1spp": 93.96,
+            "rays_m": 80.1,
+            "psnr_db": 82.4,
+            "mae": 0.0
+          },
+          "telemetry": {
+            "temp_c": 53.4,
+            "sm_mhz": 1905.0,
+            "power_w": 125.1
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 3.59e-06
         }
       }
     },
@@ -4270,6 +5629,10 @@
         [
           "rust_cpu",
           "Rust CPU (rayon 12T)"
+        ],
+        [
+          "rattle_cuda_compute",
+          "Rattle-CUDA (Compute Raster, proved-o3)"
         ]
       ],
       "stacks": {
@@ -4497,6 +5860,73 @@
           },
           "valid": true,
           "rel_err": 0.0
+        },
+        "rattle_cuda_compute": {
+          "kernel_ms": {
+            "median": 0.6831,
+            "min": 0.6542,
+            "max": 0.7732,
+            "stdev": 0.0475,
+            "samples": [
+              0.7179,
+              0.6831,
+              0.6542,
+              0.7732,
+              0.6687
+            ]
+          },
+          "e2e_ms": {
+            "median": 81.9684,
+            "min": 78.5019,
+            "max": 92.7821,
+            "stdev": 5.7036,
+            "samples": [
+              86.1436,
+              81.9684,
+              78.5019,
+              92.7821,
+              80.2488
+            ]
+          },
+          "wall_ms": {
+            "median": 317.4273,
+            "min": 306.6676,
+            "max": 357.3188,
+            "stdev": 23.1193,
+            "samples": [
+              345.2941,
+              357.3188,
+              307.5273,
+              317.4273,
+              306.6676
+            ]
+          },
+          "vram_mb": 20.02,
+          "max_rss_mb": 113.2,
+          "metric_name": "FPS",
+          "metric_val": 1463.98,
+          "checksum": "fp:19574.0:351238.0:6713359.0",
+          "extra": {
+            "fps": 1463.98,
+            "avg_ms": 0.683,
+            "p50_ms": 0.566,
+            "p99_ms": 1.218,
+            "max_ms": 1.449,
+            "cpu_us": 141.5,
+            "avg_vis": 59035.0,
+            "vis_l0": 19574.0,
+            "vis_l1": 351238.0,
+            "vis_l2": 6713359.0,
+            "cov_px": 1128468.0
+          },
+          "telemetry": {
+            "temp_c": 47.5,
+            "sm_mhz": 1890.0,
+            "power_w": 83.2
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.0
         }
       }
     },
@@ -4534,6 +5964,14 @@
         [
           "torch_eager",
           "PyTorch eager (vectorisé)"
+        ],
+        [
+          "rattle_cuda_cugraph",
+          "Rattle-CUDA (cuGraph 1 step, proved-o3)"
+        ],
+        [
+          "rattle_cuda",
+          "Rattle-CUDA (direct, proved-o3)"
         ]
       ],
       "stacks": {
@@ -4824,6 +6262,146 @@
           },
           "valid": true,
           "rel_err": 0.015283993115318384
+        },
+        "rattle_cuda_cugraph": {
+          "kernel_ms": {
+            "median": 0.4476,
+            "min": 0.4266,
+            "max": 0.4777,
+            "stdev": 0.0203,
+            "samples": [
+              0.4777,
+              0.4572,
+              0.4331,
+              0.4476,
+              0.4266
+            ]
+          },
+          "e2e_ms": {
+            "median": 107.413,
+            "min": 102.3949,
+            "max": 114.6493,
+            "stdev": 4.8656,
+            "samples": [
+              114.6493,
+              109.7371,
+              103.9512,
+              107.413,
+              102.3949
+            ]
+          },
+          "wall_ms": {
+            "median": 353.4443,
+            "min": 334.7963,
+            "max": 372.9246,
+            "stdev": 15.0178,
+            "samples": [
+              366.379,
+              353.4443,
+              372.9246,
+              348.5955,
+              334.7963
+            ]
+          },
+          "vram_mb": 4.62,
+          "max_rss_mb": 105.88,
+          "metric_name": "ms/step",
+          "metric_val": 0.398,
+          "checksum": "fp:7.755:14.479:7135614",
+          "extra": {
+            "p50_ms": 0.398,
+            "p99_ms": 0.42,
+            "max_ms": 0.659,
+            "broad_ms": 0.0,
+            "narrow_ms": 0.0,
+            "solver_ms": 0.0,
+            "contacts": 31576.0,
+            "max_pen_mm": 42.28,
+            "mean_pen_pct": 1.06,
+            "com_y": 7.746,
+            "pile_h": 14.373,
+            "energy": 7130995.2,
+            "nan": 0.0,
+            "oob": 0.0
+          },
+          "telemetry": {
+            "temp_c": 45.0,
+            "sm_mhz": 1890.0,
+            "power_w": 82.3
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.01230511
+        },
+        "rattle_cuda": {
+          "kernel_ms": {
+            "median": 0.5809,
+            "min": 0.5206,
+            "max": 0.8484,
+            "stdev": 0.1349,
+            "samples": [
+              0.5809,
+              0.8484,
+              0.706,
+              0.5206,
+              0.5544
+            ]
+          },
+          "e2e_ms": {
+            "median": 139.4265,
+            "min": 124.9552,
+            "max": 203.6269,
+            "stdev": 32.3865,
+            "samples": [
+              139.4265,
+              203.6269,
+              169.435,
+              124.9552,
+              133.0587
+            ]
+          },
+          "wall_ms": {
+            "median": 394.001,
+            "min": 353.5592,
+            "max": 444.8629,
+            "stdev": 39.5057,
+            "samples": [
+              394.001,
+              444.8629,
+              414.7769,
+              353.5592,
+              353.9462
+            ]
+          },
+          "vram_mb": 4.62,
+          "max_rss_mb": 105.17,
+          "metric_name": "ms/step",
+          "metric_val": 0.528,
+          "checksum": "fp:7.731:14.293:7123956",
+          "extra": {
+            "p50_ms": 0.528,
+            "p99_ms": 1.175,
+            "max_ms": 1.495,
+            "broad_ms": 0.178,
+            "narrow_ms": 0.25,
+            "solver_ms": 0.145,
+            "contacts": 31491.0,
+            "max_pen_mm": 43.96,
+            "mean_pen_pct": 1.05,
+            "com_y": 7.71,
+            "pile_h": 14.296,
+            "energy": 7107231.1,
+            "nan": 0.0,
+            "oob": 0.0
+          },
+          "telemetry": {
+            "temp_c": 47.4,
+            "sm_mhz": 1890.0,
+            "power_w": 85.7
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.00298391
         }
       }
     },
@@ -4861,6 +6439,14 @@
         [
           "torch_eager",
           "PyTorch eager (20→100 pas)"
+        ],
+        [
+          "rattle_cuda",
+          "Rattle-CUDA (Morton SoA, proved-o3)"
+        ],
+        [
+          "rattle_cuda_no_reorder",
+          "Rattle-CUDA (sans reorder Z-order)"
         ]
       ],
       "stacks": {
@@ -5139,6 +6725,142 @@
           },
           "valid": true,
           "rel_err": 1.0
+        },
+        "rattle_cuda": {
+          "kernel_ms": {
+            "median": 1.8059,
+            "min": 1.6717,
+            "max": 1.8929,
+            "stdev": 0.0946,
+            "samples": [
+              1.8446,
+              1.6992,
+              1.8929,
+              1.8059,
+              1.6717
+            ]
+          },
+          "e2e_ms": {
+            "median": 180.5918,
+            "min": 167.1722,
+            "max": 189.2932,
+            "stdev": 9.4627,
+            "samples": [
+              184.4602,
+              169.9159,
+              189.2932,
+              180.5918,
+              167.1722
+            ]
+          },
+          "wall_ms": {
+            "median": 454.2611,
+            "min": 418.2801,
+            "max": 467.3972,
+            "stdev": 19.5735,
+            "samples": [
+              467.3972,
+              454.2611,
+              463.5635,
+              445.3291,
+              418.2801
+            ]
+          },
+          "vram_mb": 32.25,
+          "max_rss_mb": 117.39,
+          "metric_name": "MPart.steps/s",
+          "metric_val": 145.16,
+          "checksum": "fp:982.8:0.810:0.050",
+          "extra": {
+            "p50_ms": 1.778,
+            "p99_ms": 2.684,
+            "mpart_s": 145.16,
+            "pct_sort": 8.3,
+            "pct_sph": 64.4,
+            "pct_cloth": 26.3,
+            "mean_rho": 982.8,
+            "front_x": 1.848,
+            "mean_x": 0.81,
+            "cloth_defl": 0.05,
+            "nan": 0.0,
+            "oob": 0.0
+          },
+          "telemetry": {
+            "temp_c": 48.6,
+            "sm_mhz": 1890.0,
+            "power_w": 101.0
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.0
+        },
+        "rattle_cuda_no_reorder": {
+          "kernel_ms": {
+            "median": 7.2868,
+            "min": 6.8001,
+            "max": 7.5262,
+            "stdev": 0.3109,
+            "samples": [
+              6.9395,
+              7.2868,
+              7.4124,
+              6.8001,
+              7.5262
+            ]
+          },
+          "e2e_ms": {
+            "median": 728.6794,
+            "min": 680.0102,
+            "max": 752.6181,
+            "stdev": 31.088,
+            "samples": [
+              693.9473,
+              728.6794,
+              741.2392,
+              680.0102,
+              752.6181
+            ]
+          },
+          "wall_ms": {
+            "median": 1005.9957,
+            "min": 951.5911,
+            "max": 1033.2764,
+            "stdev": 35.4585,
+            "samples": [
+              968.6562,
+              1033.2764,
+              1005.9957,
+              951.5911,
+              1024.6965
+            ]
+          },
+          "vram_mb": 32.25,
+          "max_rss_mb": 117.36,
+          "metric_name": "MPart.steps/s",
+          "metric_val": 35.98,
+          "checksum": "fp:982.8:0.810:0.054",
+          "extra": {
+            "p50_ms": 7.222,
+            "p99_ms": 9.4,
+            "mpart_s": 35.98,
+            "pct_sort": 2.1,
+            "pct_sph": 91.7,
+            "pct_cloth": 5.8,
+            "mean_rho": 982.8,
+            "front_x": 1.848,
+            "mean_x": 0.81,
+            "cloth_defl": 0.054,
+            "nan": 0.0,
+            "oob": 0.0
+          },
+          "telemetry": {
+            "temp_c": 56.5,
+            "sm_mhz": 1905.0,
+            "power_w": 168.8
+          },
+          "verification": "proved-o3 (axioms=[rcuda_sys])",
+          "valid": true,
+          "rel_err": 0.004
         }
       }
     }

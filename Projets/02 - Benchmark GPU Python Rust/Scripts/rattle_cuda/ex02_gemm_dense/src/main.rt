@@ -1,0 +1,118 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::time::Instant;
+
+const N: usize = 2049;
+
+fn build_matrices() -> (Vec<f32>, Vec<f32>) {
+    let mut a = vec![0.0f32; N * N];
+    let mut b = vec![0.0f32; N * N];
+    let mut r: usize = 0;
+    while r < N {
+        let row = r * N;
+        let mut c: usize = 0;
+        while c < N {
+            a[row + c] = (((r * 31 + c * 17) % 97) as i32 - 48) as f32 * 0.01;
+            b[row + c] = (((r * 13 + c * 29) % 89) as i32 - 44) as f32 * 0.01;
+            c += 1;
+        }
+        r += 1;
+    }
+    (a, b)
+}
+
+fn main() {
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let blas = rcuda_cublas_create(stream);
+    assert!(blas != 0);
+
+    let (a, b) = build_matrices();
+    let d_a = rcuda_mem_alloc_zero(N * N * 4);
+    let d_b = rcuda_mem_alloc_zero(N * N * 4);
+    let d_c = rcuda_mem_alloc_zero(N * N * 4);
+
+    // Warmup FP32
+    let _ = rcuda_htod_f32(d_a, &a, stream);
+    let _ = rcuda_htod_f32(d_b, &b, stream);
+    assert!(gemm_rm_f32(blas, false, false, N, N, N, d_a, d_b, d_c, 1.0, 0.0) == 0);
+    let _ = rcuda_stream_sync(stream);
+
+    // Measure FP32
+    let ev_s = rcuda_event_create(0);
+    let ev_e = rcuda_event_create(0);
+    let mut c = vec![0.0f32; N * N];
+    let t_e2e = Instant::now();
+    let _ = rcuda_htod_f32(d_a, &a, stream);
+    let _ = rcuda_htod_f32(d_b, &b, stream);
+    let _ = rcuda_event_record(ev_s, stream);
+    assert!(gemm_rm_f32(blas, false, false, N, N, N, d_a, d_b, d_c, 1.0, 0.0) == 0);
+    let _ = rcuda_event_record(ev_e, stream);
+    let _ = rcuda_dtoh_f32(&mut c, d_c, stream);
+    let _ = rcuda_stream_sync(stream);
+    let e2e_ms = t_e2e.elapsed().as_secs_f64() * 1000.0;
+    let _ = rcuda_event_sync(ev_e);
+    let kernel_ms = rcuda_event_elapsed_ms(ev_s, ev_e) as f64;
+
+    // FP16 Tensor Core probe
+    let mut a16 = vec![0u16; N * N];
+    let mut b16 = vec![0u16; N * N];
+    let mut i: usize = 0;
+    while i < N * N {
+        a16[i] = f32_to_f16(a[i]);
+        b16[i] = f32_to_f16(b[i]);
+        i += 1;
+    }
+    let d_a16 = rcuda_mem_alloc_zero(N * N * 2);
+    let d_b16 = rcuda_mem_alloc_zero(N * N * 2);
+    let d_c16 = rcuda_mem_alloc_zero(N * N * 2);
+    let _ = rcuda_htod_u16(d_a16, &a16, stream);
+    let _ = rcuda_htod_u16(d_b16, &b16, stream);
+    assert!(gemm_rm_f16_acc16(blas, N, N, N, d_a16, d_b16, d_c16) == 0);
+    let _ = rcuda_stream_sync(stream);
+
+    let ev16_s = rcuda_event_create(0);
+    let ev16_e = rcuda_event_create(0);
+    let _ = rcuda_event_record(ev16_s, stream);
+    assert!(gemm_rm_f16_acc16(blas, N, N, N, d_a16, d_b16, d_c16) == 0);
+    let _ = rcuda_event_record(ev16_e, stream);
+    let _ = rcuda_event_sync(ev16_e);
+    let fp16_ms = rcuda_event_elapsed_ms(ev16_s, ev16_e) as f64;
+
+    let mut sum_sq = 0.0f64;
+    let mut j: usize = 0;
+    while j < N * N {
+        let vf = c[j] as f64;
+        sum_sq += vf * vf;
+        j += 1;
+    }
+    let l2 = sum_sq.sqrt();
+    let flops = 2.0 * (N as f64) * (N as f64) * (N as f64);
+    let tflops = flops / (kernel_ms * 1.0e9);
+    let fp16_tflops = flops / (fp16_ms * 1.0e9);
+    let vram_mb = ((N * N * 4 * 3) as f64) / (1024.0 * 1024.0);
+
+    println!("EXTRA|fp16_kernel_ms={:.4}|fp16_tflops={:.3}", fp16_ms, fp16_tflops);
+    println!(
+        "RESULT|exercise=ex02_gemm_dense|lang=rattle_cuda|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=TFLOP/s|metric_val={:.4}|checksum=fp:{:.4}:{:.4}:{:.4}:{:.4}:{:.4}",
+        kernel_ms, e2e_ms, vram_mb, tflops, l2, c[0], c[N - 1], c[(N - 1) * N], c[N * N - 1]
+    );
+
+    let _ = rcuda_event_destroy(ev_s);
+    let _ = rcuda_event_destroy(ev_e);
+    let _ = rcuda_event_destroy(ev16_s);
+    let _ = rcuda_event_destroy(ev16_e);
+    let _ = rcuda_mem_free(d_a);
+    let _ = rcuda_mem_free(d_b);
+    let _ = rcuda_mem_free(d_c);
+    let _ = rcuda_mem_free(d_a16);
+    let _ = rcuda_mem_free(d_b16);
+    let _ = rcuda_mem_free(d_c16);
+    let _ = rcuda_cublas_destroy(blas);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

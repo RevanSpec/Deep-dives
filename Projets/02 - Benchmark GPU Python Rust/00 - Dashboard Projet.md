@@ -1,14 +1,14 @@
 ---
 type: projet-lab
 id: LAB-02
-titre: Benchmark GPU Python vs Rust (PyTorch, Triton, CUDA, wgpu)
+titre: Benchmark GPU Python vs Rust vs Rattle-CUDA (PyTorch, Triton, CUDA, Rattle-CUDA, wgpu)
 statut: termine
 priorite: haute
 categorie: gpu
 avancement: 100
 date_creation: 2026-12-24
-date_maj: 2026-12-27
-resume: Comparaison exhaustive du calcul accéléré GPU sur NVIDIA RTX A1000 6GB (Ampere sm_86) + Intel UHD (portabilité Vulkan) entre Python (PyTorch, Triton), Rust (CUDA natif cudarc/cuBLAS, wgpu Vulkan/WGSL) et baseline CPU Rust sur 16 exercices en 4 séries (Roofline, Physique/Irrégulier, DL/LLM/INT4, Angles Morts GPU). Rattle disqualifié d'office (pas de cible GPU).
+date_maj: 2026-12-29
+resume: Comparaison exhaustive du calcul accéléré GPU sur NVIDIA RTX 3070 8GB & RTX A1000 6GB (Ampere sm_86) + Intel UHD (portabilité Vulkan) entre Python (PyTorch, Triton), Rust (CUDA natif cudarc/cuBLAS, wgpu Vulkan/WGSL), Rattle-CUDA (proved-o3 via rcuda_sys Driver/cuBLAS, réintégré 16/16 après LAB-05 sur RTX 3070) et baseline CPU Rust sur 16 exercices en 4 séries (Roofline, Physique/Irrégulier, DL/LLM/INT4, Angles Morts GPU).
 tags:
   - cat/dashboard
   - lab
@@ -17,18 +17,20 @@ tags:
   - gpu
   - python
   - rust
+  - rattle
+  - rattle-cuda
   - cuda
   - triton
   - wgpu
 ---
 
-# 🎮 LAB-02 — Benchmark GPU : Python vs Rust (`PyTorch` · `Triton` · `CUDA` · `wgpu`)
+# 🎮 LAB-02 — Benchmark GPU : Python vs Rust vs `Rattle-CUDA` (`PyTorch` · `Triton` · `CUDA` · `Rattle-CUDA` · `wgpu`)
 
 ← Retour au [[00 - Dashboard Lab|Dashboard Général du Lab]] | [[02 - Cartographie & Protocole LAB-02|02 - Cartographie & Protocole]] | [[03 - Synthese Globale LAB-02|03 - Synthèse Globale LAB-02]]
 
 > [!abstract] Objectif du projet
-> Mesurer rigoureusement les performances GPU (**temps kernel pur `kernel_ms`**, **temps bout-en-bout `e2e_ms`**, **débit Roofline `GB/s` / `TFLOP/s`**, **temps de démarrage/JIT**, **VRAM & RAM hôte**, **efficacité énergétique `W`**) entre **Python (`PyTorch` + `Triton`)**, **Rust (`CUDA` natif via `cudarc`/`cuBLAS` + `wgpu` Vulkan/WGSL portable)** et une **baseline `Rust CPU` multi-thread** sur **16 exercices répartis en 4 séries** (Fondamentaux & Roofline, Physique & Irrégulier, Deep Learning/LLM/`INT4`, et 4 Angles Morts GPU).  
-> *(**Rattle** est disqualifié d'office sur LAB-02 car son compilateur cible exclusivement le CPU Linux x86-64 sans backend GPU.)*
+> Mesurer rigoureusement les performances GPU (**temps kernel pur `kernel_ms`**, **temps bout-en-bout `e2e_ms`**, **débit Roofline `GB/s` / `TFLOP/s`**, **temps de démarrage/JIT**, **VRAM & RAM hôte**, **efficacité énergétique `W`**) entre **Python (`PyTorch` + `Triton`)**, **Rust (`CUDA` natif via `cudarc`/`cuBLAS` + `wgpu` Vulkan/WGSL portable)**, **`Rattle-CUDA` (`proved-o3`, réintégré `16/16` sur `RTX 3070` grâce au portage Driver/cuBLAS de `LAB-05`)** et une **baseline `Rust CPU` multi-thread** sur **16 exercices répartis en 4 séries** (Fondamentaux & Roofline, Physique & Irrégulier, Deep Learning/LLM/`INT4`, et 4 Angles Morts GPU).  
+> *(Initialement disqualifié sur `LAB-02`, **Rattle** a été relancé sur les `16/16` exercices GPU après le portage `LAB-05` : **`16/16` prouvés `proved-o3` et validés sur `RTX 3070`**, **#1 GM Kernel `37,80×`**, **#1 GM E2E `5,78×`**, **`EX13` `2,84×` plus rapide que `Rust/CUDA`**, `-41` à `-209 Mo` RAM hôte — voir [[Synthese - LAB-02 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthèse RTX 3070]].)*
 
 ---
 
@@ -108,9 +110,9 @@ xychart-beta
 ## 📑 Feuille de route & Fiches par exercice (4 séries · 16 exercices cibles)
 
 > [!important] Fiches de Synthèse par Machine (`LAB-02`) & Méthodologie
-> - 🖥️ **Machine 1 (`i5-10600KF + RTX 3070 + 32 Go DDR4`)** : [[Synthese - LAB-02 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthèse LAB-02 — i5-10600KF + RTX 3070 (`16/16` ✅ · `418 GB/s` · `CUDA 7 / wgpu 5 / Triton 2 / PyTorch 2`)]]
+> - 🖥️ **Machine 1 (`i5-10600KF + RTX 3070 + 32 Go DDR4`)** : [[Synthese - LAB-02 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthèse LAB-02 — i5-10600KF + RTX 3070 (`16/16` ✅ · `6` piles dont **`Rattle-CUDA proved-o3`** `16/16` · `418 GB/s` · `wgpu 5 / CUDA 4 / Rattle-CUDA 3 [GM #1 37,80×] / Triton 2 / PyTorch 2`)]]
 > - 💻 **Machine 2 (`i7-13700H + RTX A1000 + 32 Go DDR5`)** : [[Synthese - LAB-02 - i7-13700H + RTX A1000 + 32 Go DDR5|Synthèse LAB-02 — i7-13700H + RTX A1000 (`16/16` ✅ · Dual-GPU UHD · `CUDA 8 / Triton 5 / wgpu 2 / PyTorch 1`)]]
-> - 🏆 **[[03 - Synthese Globale LAB-02|03 - Synthèse Globale LAB-02 (16 Exercices, 5 Piles, 560 Runs & Matrice de Décision GPU)]]**
+> - 🏆 **[[03 - Synthese Globale LAB-02|03 - Synthèse Globale LAB-02 (16 Exercices, 6 Piles avec Rattle-CUDA, 1 136 Runs & Matrice de Décision GPU)]]**
 > - 🗺️ **[[02 - Cartographie & Protocole LAB-02|02 - Cartographie des 16 Domaines GPU, 8 Cas Limites & Protocole de Mesure]]**
 
 ### 🔵 Série 1 — Fondamentaux GPU & Modèle Roofline (`EX01` → `EX04`) — *Complète (4/4 validés ✅)*
@@ -158,8 +160,9 @@ xychart-beta
 | **Baseline CPU** | Rust (`rustc 1.99.1`, `-O3 LTO`, multi-thread 20 threads) | `Intel Core i7-13700H` | ✅ Opérationnelle |
 | **Python / PyTorch** | CPython `3.14.11` · `PyTorch 2.16.0+cu132` (CUDA 13 + `cuBLAS`) | `NVIDIA RTX A1000 6GB` (`sm_86`) | ✅ Opérationnelle |
 | **Python / Triton** | CPython `3.14.11` · `Triton 3.9.0` (kernels personnalisés) | `NVIDIA RTX A1000 6GB` (`sm_86`) | ✅ Opérationnelle |
-| **Rust / CUDA** | `cudarc 0.19.10` (Driver API `13.5` + `NVRTC` + `cuBLAS` + `f16`) | `NVIDIA RTX A1000 6GB` (`sm_86`) | ✅ Opérationnelle |
-| **Rust / `wgpu`** | `wgpu 31.0.1` (Vulkan `1.4` Compute + shaders `WGSL`) | `NVIDIA RTX A1000` + `Intel UHD` (validé) | ✅ Opérationnelle |
+| **Rust / CUDA** | `cudarc 0.19.10` (Driver API `13.5` + `NVRTC` + `cuBLAS` + `f16`) | `NVIDIA RTX 3070` + `RTX A1000` (`sm_86`) | ✅ Opérationnelle |
+| **`Rattle-CUDA`** | `Rattle proved-o3` (`axioms = ["rcuda_sys"]`, Driver API + `cuBLAS` + `.ptx` AOT) | `NVIDIA RTX 3070 8GB` (`sm_86`, WSL2) | ✅ Opérationnelle (`16/16`) |
+| **Rust / `wgpu`** | `wgpu 31.0.1` (Vulkan `1.4` Compute + shaders `WGSL`) | `NVIDIA RTX 3070` + `RTX A1000` + `Intel UHD` | ✅ Opérationnelle |
 
 ---
 

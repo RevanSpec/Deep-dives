@@ -1,0 +1,151 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const W: usize = 2048;
+const H: usize = 2048;
+const MAX_ITER: u32 = 1024;
+const X0: f64 = -0.748;
+const X1: f64 = -0.742;
+const Y0: f64 = 0.098;
+const Y1: f64 = 0.104;
+
+fn parse_ptx(default_path: &str) -> String {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx = String::from(default_path);
+    let mut i: usize = 1;
+    while i + 1 < args.len() {
+        if args[i] == "--ptx" {
+            ptx = args[i + 1].clone();
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    ptx
+}
+
+fn main() {
+    let ptx_path = parse_ptx(
+        "/mnt/c/Deep-dives/Projets/02 - Benchmark GPU Python Rust/Scripts/rattle_cuda/ptx/ex08_mandelbrot_fp64.ptx",
+    );
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    let f32_k = rcuda_module_get_func(module, b"mandelbrot_f32");
+    let f64_k = rcuda_module_get_func(module, b"mandelbrot_f64");
+
+    let d_out = rcuda_mem_alloc_zero(W * H * 4);
+    let d_out64 = rcuda_mem_alloc_zero(512 * 512 * 4);
+
+    let x0_f = X0 as f32;
+    let y0_f = Y0 as f32;
+    let dx_f = (X1 as f32 - X0 as f32) / (W as f32);
+    let dy_f = (Y1 as f32 - Y0 as f32) / (H as f32);
+
+    let mut a32 = args_new();
+    arg_ptr(&mut a32, d_out);
+    arg_i32(&mut a32, W as i32);
+    arg_i32(&mut a32, H as i32);
+    arg_f32(&mut a32, x0_f);
+    arg_f32(&mut a32, y0_f);
+    arg_f32(&mut a32, dx_f);
+    arg_f32(&mut a32, dy_f);
+    arg_u32(&mut a32, MAX_ITER);
+
+    let dx_d = (X1 - X0) / 512.0;
+    let dy_d = (Y1 - Y0) / 512.0;
+    let mut a64 = args_new();
+    arg_ptr(&mut a64, d_out64);
+    arg_i32(&mut a64, 512);
+    arg_i32(&mut a64, 512);
+    arg_f64(&mut a64, X0);
+    arg_f64(&mut a64, Y0);
+    arg_f64(&mut a64, dx_d);
+    arg_f64(&mut a64, dy_d);
+    arg_u32(&mut a64, MAX_ITER);
+
+    let gx32 = (W as u32) / 16;
+    let gy32 = (H as u32) / 16;
+
+    // Warmup
+    let _ = launch_2d(f32_k, gx32, gy32, 16, 16, 0, stream, &a32);
+    let _ = launch_2d(f64_k, 32, 32, 16, 16, 0, stream, &a64);
+    let _ = rcuda_stream_sync(stream);
+
+    // Measure FP32
+    let ev_s = rcuda_event_create(0);
+    let ev_e = rcuda_event_create(0);
+    let mut out = vec![0u32; W * H];
+    let t_e2e = Instant::now();
+    let _ = rcuda_event_record(ev_s, stream);
+    let _ = launch_2d(f32_k, gx32, gy32, 16, 16, 0, stream, &a32);
+    let _ = rcuda_event_record(ev_e, stream);
+    let _ = rcuda_dtoh_u32(&mut out, d_out, stream);
+    let _ = rcuda_stream_sync(stream);
+    let e2e_ms = t_e2e.elapsed().as_secs_f64() * 1000.0;
+    let _ = rcuda_event_sync(ev_e);
+    let kernel_ms = rcuda_event_elapsed_ms(ev_s, ev_e) as f64;
+
+    // Measure FP64
+    let ev64_s = rcuda_event_create(0);
+    let ev64_e = rcuda_event_create(0);
+    let _ = rcuda_event_record(ev64_s, stream);
+    let _ = launch_2d(f64_k, 32, 32, 16, 16, 0, stream, &a64);
+    let _ = rcuda_event_record(ev64_e, stream);
+    let _ = rcuda_event_sync(ev64_e);
+    let fp64_ms = rcuda_event_elapsed_ms(ev64_s, ev64_e) as f64;
+    let fp64_slowdown = (fp64_ms * 16.0) / kernel_ms;
+
+    let mut total_iters: u64 = 0;
+    let mut inside: u64 = 0;
+    let mut q0: u64 = 0;
+    let mut q1: u64 = 0;
+    let mut q2: u64 = 0;
+    let mut r: usize = 0;
+    while r < H {
+        let mut c: usize = 0;
+        while c < W {
+            let v = out[r * W + c] as u64;
+            total_iters += v;
+            if v == (MAX_ITER as u64) {
+                inside += 1;
+            }
+            if r < H / 2 && c < W / 2 {
+                q0 += v;
+            } else if r < H / 2 && c >= W / 2 {
+                q1 += v;
+            } else if r >= H / 2 && c < W / 2 {
+                q2 += v;
+            }
+            c += 1;
+        }
+        r += 1;
+    }
+    let giters_s = (total_iters as f64) / (kernel_ms * 1.0e6);
+    let vram_mb = ((W * H * 4) as f64) / (1024.0 * 1024.0);
+
+    println!(
+        "EXTRA|fp64_512_ms={:.3}|fp64_vs_fp32_slowdown={:.2}",
+        fp64_ms, fp64_slowdown
+    );
+    println!(
+        "RESULT|exercise=ex08_mandelbrot_fp64|lang=rattle_cuda|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=GIters/s|metric_val={:.3}|checksum=fp:{}:{}:{}:{}:{}",
+        kernel_ms, e2e_ms, vram_mb, giters_s, total_iters, inside, q0, q1, q2
+    );
+
+    let _ = rcuda_event_destroy(ev_s);
+    let _ = rcuda_event_destroy(ev_e);
+    let _ = rcuda_event_destroy(ev64_s);
+    let _ = rcuda_event_destroy(ev64_e);
+    let _ = rcuda_mem_free(d_out);
+    let _ = rcuda_mem_free(d_out64);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

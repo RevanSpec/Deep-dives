@@ -1,0 +1,194 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const H: usize = 2050;
+const W: usize = 2050;
+const STEPS: usize = 40;
+
+fn build_grid() -> Vec<f32> {
+    let mut g = vec![0.0f32; H * W];
+    let inv = 1.0f32 / 65536.0f32;
+    let mut r: usize = 0;
+    while r < H {
+        let row = r * W;
+        let mut c: usize = 0;
+        while c < W {
+            if r == 0 {
+                g[row + c] = 50.0;
+            } else if c == 0 {
+                g[row + c] = 25.0;
+            } else if r == H - 1 || c == W - 1 {
+                g[row + c] = 0.0;
+            } else {
+                let idx = (row + c) as u32;
+                let mut v = ((idx.wrapping_mul(2654435761) >> 16) as f32) * inv;
+                if r >= 960 && r < 1090 && c >= 960 && c < 1090 {
+                    v += 100.0;
+                }
+                g[row + c] = v;
+            }
+            c += 1;
+        }
+        r += 1;
+    }
+    g
+}
+
+fn parse_ptx(default_path: &str) -> String {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx = String::from(default_path);
+    let mut i: usize = 1;
+    while i + 1 < args.len() {
+        if args[i] == "--ptx" {
+            ptx = args[i + 1].clone();
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    ptx
+}
+
+fn main() {
+    let ptx_path = parse_ptx(
+        "/mnt/c/Deep-dives/Projets/02 - Benchmark GPU Python Rust/Scripts/rattle_cuda/ptx/ex06_stencil_2d.ptx",
+    );
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    let f_halo = rcuda_module_get_func(module, b"stencil_halo_2d");
+    let f_strided = rcuda_module_get_func(module, b"stencil_strided_2d");
+
+    let init = build_grid();
+    let d_a = rcuda_mem_alloc_zero(H * W * 4);
+    let d_b = rcuda_mem_alloc_zero(H * W * 4);
+
+    let gx = div_ceil_u32((W - 2) as u32, 16);
+    let gy = div_ceil_u32((H - 2) as u32, 16);
+
+    let mut ab = args_new();
+    arg_ptr(&mut ab, d_a);
+    arg_ptr(&mut ab, d_b);
+    arg_i32(&mut ab, H as i32);
+    arg_i32(&mut ab, W as i32);
+
+    let mut ba = args_new();
+    arg_ptr(&mut ba, d_b);
+    arg_ptr(&mut ba, d_a);
+    arg_i32(&mut ba, H as i32);
+    arg_i32(&mut ba, W as i32);
+
+    // Warmup
+    let _ = rcuda_htod_f32(d_a, &init, stream);
+    let _ = rcuda_htod_f32(d_b, &init, stream);
+    let _ = launch_2d(f_halo, gx, gy, 16, 16, 0, stream, &ab);
+    let _ = launch_2d(f_strided, gx, gy, 16, 16, 0, stream, &ba);
+    let _ = rcuda_stream_sync(stream);
+
+    // Main 40-step measurement
+    let ev_s = rcuda_event_create(0);
+    let ev_e = rcuda_event_create(0);
+    let mut res = vec![0.0f32; H * W];
+
+    let t_e2e = Instant::now();
+    let _ = rcuda_htod_f32(d_a, &init, stream);
+    let _ = rcuda_htod_f32(d_b, &init, stream);
+    let _ = rcuda_event_record(ev_s, stream);
+    let mut step: usize = 0;
+    while step < STEPS {
+        if step % 2 == 0 {
+            let _ = launch_2d(f_halo, gx, gy, 16, 16, 0, stream, &ab);
+        } else {
+            let _ = launch_2d(f_halo, gx, gy, 16, 16, 0, stream, &ba);
+        }
+        step += 1;
+    }
+    let _ = rcuda_event_record(ev_e, stream);
+    let _ = rcuda_dtoh_f32(&mut res, d_a, stream);
+    let _ = rcuda_stream_sync(stream);
+    let e2e_ms = t_e2e.elapsed().as_secs_f64() * 1000.0;
+    let _ = rcuda_event_sync(ev_e);
+    let kernel_ms = rcuda_event_elapsed_ms(ev_s, ev_e) as f64;
+
+    // Coalesced vs Strided probe (10 steps each)
+    let ev_c0 = rcuda_event_create(0);
+    let ev_c1 = rcuda_event_create(0);
+    let ev_s0 = rcuda_event_create(0);
+    let ev_s1 = rcuda_event_create(0);
+    let _ = rcuda_event_record(ev_c0, stream);
+    let mut k: usize = 0;
+    while k < 10 {
+        if k % 2 == 0 {
+            let _ = launch_2d(f_halo, gx, gy, 16, 16, 0, stream, &ab);
+        } else {
+            let _ = launch_2d(f_halo, gx, gy, 16, 16, 0, stream, &ba);
+        }
+        k += 1;
+    }
+    let _ = rcuda_event_record(ev_c1, stream);
+    let _ = rcuda_event_record(ev_s0, stream);
+    let mut k2: usize = 0;
+    while k2 < 10 {
+        if k2 % 2 == 0 {
+            let _ = launch_2d(f_strided, gx, gy, 16, 16, 0, stream, &ab);
+        } else {
+            let _ = launch_2d(f_strided, gx, gy, 16, 16, 0, stream, &ba);
+        }
+        k2 += 1;
+    }
+    let _ = rcuda_event_record(ev_s1, stream);
+    let _ = rcuda_event_sync(ev_s1);
+    let coal_ms = rcuda_event_elapsed_ms(ev_c0, ev_c1) as f64;
+    let strided_ms = rcuda_event_elapsed_ms(ev_s0, ev_s1) as f64;
+
+    let mut sum = 0.0f64;
+    let mut sum_sq = 0.0f64;
+    let mut i: usize = 0;
+    while i < H * W {
+        let vf = res[i] as f64;
+        sum += vf;
+        sum_sq += vf * vf;
+        i += 1;
+    }
+    let l2 = sum_sq.sqrt();
+    let bytes = (STEPS as f64) * 2.0 * ((H - 2) as f64) * ((W - 2) as f64) * 4.0;
+    let gbs = bytes / (kernel_ms * 1.0e6);
+    let vram_mb = ((H * W * 4 * 2) as f64) / (1024.0 * 1024.0);
+
+    println!(
+        "EXTRA|coalesced_10_ms={:.3}|strided_10_ms={:.3}|penalty_x={:.2}",
+        coal_ms,
+        strided_ms,
+        strided_ms / coal_ms
+    );
+    println!(
+        "RESULT|exercise=ex06_stencil_2d|lang=rattle_cuda|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=GB/s|metric_val={:.3}|checksum=fp:{:.4}:{:.4}:{:.5}:{:.5}:{:.5}",
+        kernel_ms,
+        e2e_ms,
+        vram_mb,
+        gbs,
+        sum,
+        l2,
+        res[1 * W + 1],
+        res[1024 * W + 1024],
+        res[2048 * W + 2048]
+    );
+
+    let _ = rcuda_event_destroy(ev_s);
+    let _ = rcuda_event_destroy(ev_e);
+    let _ = rcuda_event_destroy(ev_c0);
+    let _ = rcuda_event_destroy(ev_c1);
+    let _ = rcuda_event_destroy(ev_s0);
+    let _ = rcuda_event_destroy(ev_s1);
+    let _ = rcuda_mem_free(d_a);
+    let _ = rcuda_mem_free(d_b);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

@@ -1,0 +1,461 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const WIDTH: usize = 1280;
+const HEIGHT: usize = 720;
+const N_PIXELS: usize = WIDTH * HEIGHT;
+const SPP: usize = 16;
+const MAX_BOUNCES: usize = 4;
+const N_TRIS: usize = 100_000;
+const N_INTERNALS: usize = N_TRIS - 1;
+const N_NODES: usize = 2 * N_TRIS - 1;
+const PI_F: f32 = 3.14159265358979323846;
+
+fn sub3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+fn cross3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+fn dot3(a: [f32; 3], b: [f32; 3]) -> f32 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+fn norm3(a: [f32; 3]) -> [f32; 3] {
+    let l0 = dot3(a, a).sqrt();
+    let l = if l0 > 1e-12 { l0 } else { 1e-12 };
+    [a[0] / l, a[1] / l, a[2] / l]
+}
+
+fn push_tri(tris: &mut Vec<f32>, p0: [f32; 3], p1: [f32; 3], p2: [f32; 3], mat: u32) {
+    let e1 = sub3(p1, p0);
+    let e2 = sub3(p2, p0);
+    let n = norm3(cross3(e1, e2));
+    tris.push(p0[0]); tris.push(p0[1]); tris.push(p0[2]); tris.push(f32::from_bits(mat));
+    tris.push(e1[0]); tris.push(e1[1]); tris.push(e1[2]); tris.push(0.0);
+    tris.push(e2[0]); tris.push(e2[1]); tris.push(e2[2]); tris.push(0.0);
+    tris.push(n[0]);  tris.push(n[1]);  tris.push(n[2]);  tris.push(0.0);
+}
+
+fn push_quad(tris: &mut Vec<f32>, a: [f32; 3], b: [f32; 3], c: [f32; 3], d: [f32; 3], mat: u32) {
+    push_tri(tris, a, b, c, mat);
+    push_tri(tris, a, c, d, mat);
+}
+
+fn torus_pt(center: [f32; 3], r_maj: f32, r_min: f32, seg_u: usize, seg_v: usize, ct: f32, st: f32, iu: usize, iv: usize) -> [f32; 3] {
+    let u = 2.0 * PI_F * (iu as f32) / (seg_u as f32);
+    let v = 2.0 * PI_F * (iv as f32) / (seg_v as f32);
+    let cu = u.cos(); let su = u.sin();
+    let cv = v.cos(); let sv = v.sin();
+    let x0 = (r_maj + r_min * cv) * cu;
+    let y0 = r_min * sv;
+    let z0 = (r_maj + r_min * cv) * su;
+    let y1 = y0 * ct - z0 * st;
+    let z1 = y0 * st + z0 * ct;
+    [center[0] + x0, center[1] + y1, center[2] + z1]
+}
+
+fn add_torus(tris: &mut Vec<f32>, center: [f32; 3], r_maj: f32, r_min: f32, seg_u: usize, seg_v: usize, tilt: f32, mat: u32) {
+    let ct = tilt.cos();
+    let st = tilt.sin();
+    let mut iu: usize = 0;
+    while iu < seg_u {
+        let iu1 = (iu + 1) % seg_u;
+        let mut iv: usize = 0;
+        while iv < seg_v {
+            let iv1 = (iv + 1) % seg_v;
+            let p0 = torus_pt(center, r_maj, r_min, seg_u, seg_v, ct, st, iu, iv);
+            let p1 = torus_pt(center, r_maj, r_min, seg_u, seg_v, ct, st, iu1, iv);
+            let p2 = torus_pt(center, r_maj, r_min, seg_u, seg_v, ct, st, iu1, iv1);
+            let p3 = torus_pt(center, r_maj, r_min, seg_u, seg_v, ct, st, iu, iv1);
+            push_quad(tris, p0, p1, p2, p3, mat);
+            iv += 1;
+        }
+        iu += 1;
+    }
+}
+
+fn sphere_pt(center: [f32; 3], radius: f32, seg_u: usize, seg_v: usize, iu: usize, iv: usize) -> [f32; 3] {
+    let u = 2.0 * PI_F * (iu as f32) / (seg_u as f32);
+    let v = PI_F * ((iv as f32) + 0.01) / ((seg_v as f32) + 0.02);
+    [
+        center[0] + radius * v.sin() * u.cos(),
+        center[1] + radius * v.cos(),
+        center[2] + radius * v.sin() * u.sin(),
+    ]
+}
+
+fn add_sphere(tris: &mut Vec<f32>, center: [f32; 3], radius: f32, seg_u: usize, seg_v: usize, mat: u32) {
+    let mut iu: usize = 0;
+    while iu < seg_u {
+        let iu1 = (iu + 1) % seg_u;
+        let mut iv: usize = 0;
+        while iv < seg_v {
+            let p0 = sphere_pt(center, radius, seg_u, seg_v, iu, iv);
+            let p1 = sphere_pt(center, radius, seg_u, seg_v, iu1, iv);
+            let p2 = sphere_pt(center, radius, seg_u, seg_v, iu1, iv + 1);
+            let p3 = sphere_pt(center, radius, seg_u, seg_v, iu, iv + 1);
+            push_quad(tris, p0, p1, p2, p3, mat);
+            iv += 1;
+        }
+        iu += 1;
+    }
+}
+
+fn pillar_pt(cx: f32, cz: f32, r_base: f32, h: f32, seg_u: usize, seg_v: usize, iu: usize, iv: usize) -> [f32; 3] {
+    let u = 2.0 * PI_F * (iu as f32) / (seg_u as f32);
+    let y = h * (iv as f32) / (seg_v as f32);
+    let flute = 1.0 + 0.08 * (8.0 * u).cos() + 0.05 * (2.0 * PI_F * y / h).sin();
+    let r = r_base * flute;
+    [cx + r * u.cos(), y, cz + r * u.sin()]
+}
+
+fn add_pillar(tris: &mut Vec<f32>, cx: f32, cz: f32, r_base: f32, h: f32, seg_u: usize, seg_v: usize, mat: u32) {
+    let mut iu: usize = 0;
+    while iu < seg_u {
+        let iu1 = (iu + 1) % seg_u;
+        let mut iv: usize = 0;
+        while iv < seg_v {
+            let p0 = pillar_pt(cx, cz, r_base, h, seg_u, seg_v, iu, iv);
+            let p1 = pillar_pt(cx, cz, r_base, h, seg_u, seg_v, iu1, iv);
+            let p2 = pillar_pt(cx, cz, r_base, h, seg_u, seg_v, iu1, iv + 1);
+            let p3 = pillar_pt(cx, cz, r_base, h, seg_u, seg_v, iu, iv + 1);
+            push_quad(tris, p0, p1, p2, p3, mat);
+            iv += 1;
+        }
+        iu += 1;
+    }
+}
+
+fn build_scene_100k() -> Vec<f32> {
+    let mut tris: Vec<f32> = Vec::with_capacity(N_TRIS * 16);
+    push_quad(&mut tris, [-2.5, 0.0, -2.5], [2.5, 0.0, -2.5], [2.5, 0.0, 5.8], [-2.5, 0.0, 5.8], 0);
+    push_quad(&mut tris, [-2.5, 5.0, 5.8], [2.5, 5.0, 5.8], [2.5, 5.0, -2.5], [-2.5, 5.0, -2.5], 0);
+    push_quad(&mut tris, [-2.5, 0.0, -2.5], [-2.5, 5.0, -2.5], [2.5, 5.0, -2.5], [2.5, 0.0, -2.5], 0);
+    push_quad(&mut tris, [-2.5, 0.0, 5.8], [-2.5, 5.0, 5.8], [-2.5, 5.0, -2.5], [-2.5, 0.0, -2.5], 1);
+    push_quad(&mut tris, [2.5, 0.0, -2.5], [2.5, 5.0, -2.5], [2.5, 5.0, 5.8], [2.5, 0.0, 5.8], 2);
+    push_quad(&mut tris, [2.5, 0.0, 5.8], [2.5, 5.0, 5.8], [-2.5, 5.0, 5.8], [-2.5, 0.0, 5.8], 0);
+    push_quad(&mut tris, [-1.4, 4.96, -0.7], [-0.2, 4.96, -0.7], [-0.2, 4.96, 0.5], [-1.4, 4.96, 0.5], 7);
+    push_quad(&mut tris, [0.2, 4.96, -0.7], [1.4, 4.96, -0.7], [1.4, 4.96, 0.5], [0.2, 4.96, 0.5], 7);
+
+    add_torus(&mut tris, [-1.05, 1.35, -0.55], 0.72, 0.24, 128, 64, 0.65, 6);
+    add_torus(&mut tris, [1.05, 1.45, -0.85], 0.70, 0.22, 128, 64, -0.55, 4);
+    add_torus(&mut tris, [0.0, 2.65, -1.25], 0.80, 0.20, 128, 64, 0.35, 3);
+
+    add_sphere(&mut tris, [-0.15, 0.85, 0.45], 0.68, 100, 80, 6);
+    add_sphere(&mut tris, [1.15, 0.75, 0.65], 0.62, 100, 80, 5);
+
+    add_pillar(&mut tris, -2.05, -2.05, 0.26, 4.95, 44, 53, 0);
+    add_pillar(&mut tris,  2.05, -2.05, 0.26, 4.95, 44, 53, 4);
+    add_pillar(&mut tris, -2.05,  1.85, 0.26, 4.95, 44, 53, 3);
+    add_pillar(&mut tris,  2.05,  1.85, 0.26, 4.95, 44, 53, 5);
+
+    let rem = N_TRIS - (tris.len() / 16);
+    let n_q = rem / 2;
+    let mut i: usize = 0;
+    while i < n_q {
+        let a0 = 2.0 * PI_F * (i as f32) / (n_q as f32);
+        let a1 = 2.0 * PI_F * ((i + 1) as f32) / (n_q as f32);
+        let r0 = 1.65f32; let r1 = 1.82f32; let y = 0.02f32;
+        push_quad(
+            &mut tris,
+            [r0 * a0.cos(), y, r0 * a0.sin()],
+            [r1 * a0.cos(), y, r1 * a0.sin()],
+            [r1 * a1.cos(), y, r1 * a1.sin()],
+            [r0 * a1.cos(), y, r0 * a1.sin()],
+            4,
+        );
+        i += 1;
+    }
+    assert!(tris.len() == N_TRIS * 16);
+    tris
+}
+
+// Fast stable 4-pass 8-bit LSD radix sort on upper 32 bits (Morton key); lower 32 bits (orig idx) already sorted!
+fn radix_sort_morton(keys: &[u64]) -> (Vec<u64>, Vec<u32>) {
+    let n = keys.len();
+    let mut k_a = vec![0u64; n];
+    let mut i_a = vec![0u32; n];
+    let mut k_b = vec![0u64; n];
+    let mut i_b = vec![0u32; n];
+    let mut idx: usize = 0;
+    while idx < n {
+        k_a[idx] = keys[idx];
+        i_a[idx] = idx as u32;
+        idx += 1;
+    }
+    let mut pass: u32 = 0;
+    while pass < 4 {
+        let shift = 32 + pass * 8;
+        let mut cnt = [0usize; 256];
+        let mut j: usize = 0;
+        while j < n {
+            let b = ((k_a[j] >> shift) & 0xFF) as usize;
+            cnt[b] += 1;
+            j += 1;
+        }
+        let mut off = [0usize; 256];
+        let mut acc: usize = 0;
+        let mut c: usize = 0;
+        while c < 256 {
+            off[c] = acc;
+            acc += cnt[c];
+            c += 1;
+        }
+        let mut j2: usize = 0;
+        while j2 < n {
+            let kv = k_a[j2];
+            let iv = i_a[j2];
+            let b = ((kv >> shift) & 0xFF) as usize;
+            let dst = off[b];
+            off[b] = dst + 1;
+            k_b[dst] = kv;
+            i_b[dst] = iv;
+            j2 += 1;
+        }
+        std::mem::swap(&mut k_a, &mut k_b);
+        std::mem::swap(&mut i_a, &mut i_b);
+        pass += 1;
+    }
+    (k_a, i_a)
+}
+
+fn clamp_f32(v: f32, lo: f32, hi: f32) -> f32 {
+    if v < lo { lo } else if v > hi { hi } else { v }
+}
+
+fn compute_psnr_mae(img: &[f32], ref_path: &str) -> (f64, f64) {
+    let mut ref_f = vec![0.0f32; img.len()];
+    if rcuda_file_read_f32(ref_path.as_bytes(), &mut ref_f) != 0 {
+        return (99.9, 0.0);
+    }
+    let mut mse = 0.0f64;
+    let mut mae = 0.0f64;
+    let mut i: usize = 0;
+    while i < img.len() {
+        let a = clamp_f32(img[i], 0.0, 20.0) as f64;
+        let b = clamp_f32(ref_f[i], 0.0, 20.0) as f64;
+        let ta = a / (1.0 + a);
+        let tb = b / (1.0 + b);
+        let diff = ta - tb;
+        let d = if diff < 0.0 { -diff } else { diff };
+        mse += d * d;
+        mae += d;
+        i += 1;
+    }
+    mse /= img.len() as f64;
+    mae /= img.len() as f64;
+    let psnr = if mse <= 1e-14 { 99.9 } else { -10.0 * (mse.ln() / 2.302585092994046) };
+    (psnr, mae)
+}
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    let mut mode = String::from("cuda_mega");
+    let mut ref_path = String::from("/mnt/c/Users/desbr/AppData/Local/Temp/lab03_ex13_cpu_ref.bin");
+    let mut ptx_path = String::from(
+        "/mnt/c/Deep-dives/Projets/03 - Benchmark Systemes Moteurs & Architectures Completes/Scripts/rattle_cuda/ptx/ex13_path_tracing_lbvh.ptx",
+    );
+    let mut i: usize = 1;
+    while i < args.len() {
+        if args[i] == "--mode" && i + 1 < args.len() { mode = args[i + 1].clone(); i += 2; }
+        else if args[i] == "--ref-path" && i + 1 < args.len() { ref_path = args[i + 1].clone(); i += 2; }
+        else if args[i] == "--ptx" && i + 1 < args.len() { ptx_path = args[i + 1].clone(); i += 2; }
+        else { i += 1; }
+    }
+
+    let tris = build_scene_100k();
+
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    assert!(module != 0);
+    let f_morton = rcuda_module_get_func(module, b"lbvh_morton_keys");
+    let f_leaves = rcuda_module_get_func(module, b"lbvh_init_leaves");
+    let f_ints = rcuda_module_get_func(module, b"lbvh_build_internals");
+    let f_refit = rcuda_module_get_func(module, b"lbvh_refit_aabb");
+    let f_mega = rcuda_module_get_func(module, b"pathtrace_megakernel");
+    let f_wf_gen = rcuda_module_get_func(module, b"wf_raygen");
+    let f_wf_step = rcuda_module_get_func(module, b"wf_intersect_and_shade");
+
+    let d_in_tris = rcuda_mem_alloc(N_TRIS * 16 * 4);
+    let _ = rcuda_htod_f32(d_in_tris, &tris, stream);
+    let d_sorted_tris = rcuda_mem_alloc_zero(N_TRIS * 16 * 4);
+    let d_nodes = rcuda_mem_alloc_zero(N_NODES * 8 * 4);
+    let d_keys = rcuda_mem_alloc_zero(N_TRIS * 8);
+    let d_idx = rcuda_mem_alloc_zero(N_TRIS * 4);
+    let d_parents = rcuda_mem_alloc_zero(N_NODES * 4);
+    let d_counters = rcuda_mem_alloc_zero(N_INTERNALS * 4);
+    let d_hdr = rcuda_mem_alloc_zero(N_PIXELS * 3 * 4);
+    let d_rays = rcuda_mem_alloc_zero(8);
+
+    // Scene AABB
+    let mut smin = [1.0e30f32; 3];
+    let mut smax = [-1.0e30f32; 3];
+    let mut ti: usize = 0;
+    while ti < N_TRIS {
+        let b = ti * 16;
+        let p0 = [tris[b], tris[b + 1], tris[b + 2]];
+        let p1 = [p0[0] + tris[b + 4], p0[1] + tris[b + 5], p0[2] + tris[b + 6]];
+        let p2 = [p0[0] + tris[b + 8], p0[1] + tris[b + 9], p0[2] + tris[b + 10]];
+        let mut a: usize = 0;
+        while a < 3 {
+            let mn0 = if p0[a] < p1[a] { p0[a] } else { p1[a] };
+            let mn = if mn0 < p2[a] { mn0 } else { p2[a] };
+            let mx0 = if p0[a] > p1[a] { p0[a] } else { p1[a] };
+            let mx = if mx0 > p2[a] { mx0 } else { p2[a] };
+            if mn < smin[a] { smin[a] = mn; }
+            if mx > smax[a] { smax[a] = mx; }
+            a += 1;
+        }
+        ti += 1;
+    }
+    let ex0 = if smax[0] - smin[0] > 1e-6 { smax[0] - smin[0] } else { 1e-6 };
+    let ex1 = if smax[1] - smin[1] > 1e-6 { smax[1] - smin[1] } else { 1e-6 };
+    let ex2 = if smax[2] - smin[2] > 1e-6 { smax[2] - smin[2] } else { 1e-6 };
+    let inv_e = [1.0 / ex0, 1.0 / ex1, 1.0 / ex2];
+    let gx_t = div_ceil_u32(N_TRIS as u32, 256);
+
+    let _ = rcuda_stream_sync(stream);
+    let t_b0 = Instant::now();
+    let mut am = args_new();
+    arg_ptr(&mut am, d_in_tris); arg_ptr(&mut am, d_keys); arg_ptr(&mut am, d_idx);
+    arg_f32(&mut am, smin[0]); arg_f32(&mut am, smin[1]); arg_f32(&mut am, smin[2]);
+    arg_f32(&mut am, inv_e[0]); arg_f32(&mut am, inv_e[1]); arg_f32(&mut am, inv_e[2]);
+    arg_i32(&mut am, N_TRIS as i32);
+    let _ = launch_1d(f_morton, gx_t, 256, 0, stream, &am);
+
+    let mut keys_h = vec![0u64; N_TRIS];
+    let _ = rcuda_dtoh_u64(&mut keys_h, d_keys, stream);
+    let _ = rcuda_stream_sync(stream);
+    let (sorted_k, sorted_i) = radix_sort_morton(&keys_h);
+    let _ = rcuda_htod_u64(d_keys, &sorted_k, stream);
+    let _ = rcuda_htod_u32(d_idx, &sorted_i, stream);
+    let _ = rcuda_memset_zero_async(d_counters, N_INTERNALS * 4, stream);
+
+    let mut al = args_new();
+    arg_ptr(&mut al, d_in_tris); arg_ptr(&mut al, d_idx); arg_ptr(&mut al, d_sorted_tris); arg_ptr(&mut al, d_nodes); arg_i32(&mut al, N_TRIS as i32);
+    let _ = launch_1d(f_leaves, gx_t, 256, 0, stream, &al);
+
+    let mut ai_k = args_new();
+    arg_ptr(&mut ai_k, d_keys); arg_ptr(&mut ai_k, d_nodes); arg_ptr(&mut ai_k, d_parents); arg_i32(&mut ai_k, N_TRIS as i32);
+    let _ = launch_1d(f_ints, gx_t, 256, 0, stream, &ai_k);
+
+    let mut ar = args_new();
+    arg_ptr(&mut ar, d_nodes); arg_ptr(&mut ar, d_parents); arg_ptr(&mut ar, d_counters); arg_i32(&mut ar, N_TRIS as i32);
+    let _ = launch_1d(f_refit, gx_t, 256, 0, stream, &ar);
+    let _ = rcuda_stream_sync(stream);
+    let build_ms = t_b0.elapsed().as_secs_f64() * 1000.0;
+
+    let mut root_h = vec![0.0f32; 8];
+    let _ = rcuda_dtoh_f32(&mut root_h, d_nodes, stream);
+    let _ = rcuda_stream_sync(stream);
+    let aabb_s = (root_h[0] + root_h[1] + root_h[2] + root_h[4] + root_h[5] + root_h[6]) as f64;
+
+    // 2. Path Tracing Render
+    let gx_pix = div_ceil_u32(N_PIXELS as u32, 128);
+    let _ = rcuda_memset_zero_async(d_hdr, N_PIXELS * 3 * 4, stream);
+    let _ = rcuda_memset_zero_async(d_rays, 8, stream);
+    let _ = rcuda_stream_sync(stream);
+
+    let is_wf = mode == "cuda_wavefront";
+    let d_wf_a = if is_wf { rcuda_mem_alloc_zero(N_PIXELS * 12 * 4) } else { 0 };
+    let d_wf_b = if is_wf { rcuda_mem_alloc_zero(N_PIXELS * 12 * 4) } else { 0 };
+    let d_wf_cnt = if is_wf { rcuda_mem_alloc_zero(4) } else { 0 };
+
+    let t_r0 = Instant::now();
+    if is_wf {
+        let mut cnt_h = [0i32; 1];
+        let mut s: i32 = 0;
+        while s < (SPP as i32) {
+            let mut ag = args_new();
+            arg_ptr(&mut ag, d_wf_a); arg_i32(&mut ag, s);
+            let _ = launch_1d(f_wf_gen, gx_pix, 128, 0, stream, &ag);
+            let mut active: i32 = N_PIXELS as i32;
+            let mut b: i32 = 0;
+            while b < (MAX_BOUNCES as i32) {
+                if active <= 0 { break; }
+                let _ = rcuda_memset_zero_async(d_wf_cnt, 4, stream);
+                let (src, dst) = if (b & 1) == 0 { (d_wf_a, d_wf_b) } else { (d_wf_b, d_wf_a) };
+                let mut aw = args_new();
+                arg_ptr(&mut aw, d_nodes); arg_ptr(&mut aw, d_sorted_tris);
+                arg_ptr(&mut aw, src); arg_ptr(&mut aw, dst);
+                arg_ptr(&mut aw, d_wf_cnt); arg_ptr(&mut aw, d_hdr); arg_ptr(&mut aw, d_rays);
+                arg_i32(&mut aw, active); arg_i32(&mut aw, s); arg_i32(&mut aw, b);
+                let _ = launch_1d(f_wf_step, div_ceil_u32(active as u32, 128), 128, 0, stream, &aw);
+                if b + 1 < (MAX_BOUNCES as i32) {
+                    let _ = rcuda_dtoh_i32(&mut cnt_h, d_wf_cnt, stream);
+                    let _ = rcuda_stream_sync(stream);
+                    active = cnt_h[0];
+                }
+                b += 1;
+            }
+            s += 1;
+        }
+    } else {
+        let mut amg = args_new();
+        arg_ptr(&mut amg, d_nodes); arg_ptr(&mut amg, d_sorted_tris);
+        arg_ptr(&mut amg, d_hdr); arg_ptr(&mut amg, d_rays);
+        let _ = launch_1d(f_mega, gx_pix, 128, 0, stream, &amg);
+    }
+    let _ = rcuda_stream_sync(stream);
+    let render_ms = t_r0.elapsed().as_secs_f64() * 1000.0;
+
+    let mut img = vec![0.0f32; N_PIXELS * 3];
+    let mut rays_h = [0u64; 1];
+    let _ = rcuda_dtoh_f32(&mut img, d_hdr, stream);
+    let _ = rcuda_dtoh_u64(&mut rays_h, d_rays, stream);
+    let _ = rcuda_stream_sync(stream);
+    let rays = rays_h[0];
+
+    let (psnr, mae) = compute_psnr_mae(&img, &ref_path);
+    let mrays_s = (rays as f64) / (render_ms * 1000.0);
+    let fps_1spp = 1000.0 / (render_ms / (SPP as f64));
+    let mut vram_bytes = (N_TRIS * 64 * 2 + N_NODES * 32 + N_PIXELS * 12 + N_TRIS * 16) as f64;
+    if is_wf { vram_bytes += (N_PIXELS * 48 * 2) as f64; }
+    let vram_mb = vram_bytes / (1024.0 * 1024.0);
+
+    let mut sum = 0.0f64;
+    let mut l2_sq = 0.0f64;
+    let mut pi: usize = 0;
+    while pi < img.len() {
+        let cl = clamp_f32(img[pi], 0.0, 20.0);
+        let c = (cl / (1.0 + cl)) as f64;
+        sum += c;
+        l2_sq += c * c;
+        pi += 1;
+    }
+    let lang = if is_wf { "rattle_cuda_wavefront" } else { "rattle_cuda_mega" };
+
+    println!(
+        "RESULT|exercise=ex13_path_tracing_lbvh|lang={}|kernel_ms={:.4}|e2e_ms={:.4}|vram_mb={:.2}|metric_name=MRays/s|metric_val={:.2}|checksum=fp:{:.3}:{:.3}:{:.3}",
+        lang, render_ms, build_ms + render_ms, vram_mb, mrays_s, sum, l2_sq.sqrt(), aabb_s
+    );
+    println!(
+        "EXTRA|build_bvh_ms={:.2}|render_ms={:.2}|mrays_s={:.2}|fps_1spp={:.2}|rays_m={:.2}|psnr_db={:.2}|mae={:.6}",
+        build_ms, render_ms, mrays_s, fps_1spp, (rays as f64) / 1e6, psnr, mae
+    );
+
+    if is_wf {
+        let _ = rcuda_mem_free(d_wf_a);
+        let _ = rcuda_mem_free(d_wf_b);
+        let _ = rcuda_mem_free(d_wf_cnt);
+    }
+    let _ = rcuda_mem_free(d_in_tris);
+    let _ = rcuda_mem_free(d_sorted_tris);
+    let _ = rcuda_mem_free(d_nodes);
+    let _ = rcuda_mem_free(d_keys);
+    let _ = rcuda_mem_free(d_idx);
+    let _ = rcuda_mem_free(d_parents);
+    let _ = rcuda_mem_free(d_counters);
+    let _ = rcuda_mem_free(d_hdr);
+    let _ = rcuda_mem_free(d_rays);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

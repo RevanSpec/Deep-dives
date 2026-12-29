@@ -1,0 +1,161 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const N: usize = 16_387;
+const EPS2: f32 = 1.0e-5;
+const BLOCK: u32 = 256;
+
+fn build_bodies() -> (Vec<f32>, Vec<f32>, Vec<f32>, Vec<f32>) {
+    let mut px = vec![0.0f32; N];
+    let mut py = vec![0.0f32; N];
+    let mut pz = vec![0.0f32; N];
+    let mut mass = vec![0.0f32; N];
+    let inv = 1.0f32 / 16_777_216.0f32;
+    let mut i: usize = 0;
+    while i < N {
+        if i < 4 {
+            px[i] = if (i & 1) == 0 { -5.0 } else { 5.0 };
+            py[i] = if (i & 2) == 0 { -5.0 } else { 5.0 };
+            pz[i] = 0.0;
+            mass[i] = 10_000.0;
+        } else if i < 20 {
+            px[i] = 0.5 + ((i - 4) as f32) * 0.0002;
+            py[i] = -0.5 + (((i * 7) % 11) as f32) * 0.0002;
+            pz[i] = 0.25 + (((i * 3) % 5) as f32) * 0.0002;
+            mass[i] = 1.0;
+        } else {
+            let iu = i as u32;
+            let h1 = (iu.wrapping_mul(2654435761) >> 8) as f32 * inv;
+            let h2 = (iu.wrapping_mul(2246822519) >> 8) as f32 * inv;
+            let h3 = (iu.wrapping_mul(3266489917) >> 8) as f32 * inv;
+            let h4 = (iu.wrapping_mul(668265263) >> 8) as f32 * inv;
+            px[i] = h1 * 20.0 - 10.0;
+            py[i] = h2 * 20.0 - 10.0;
+            pz[i] = h3 * 20.0 - 10.0;
+            mass[i] = 0.1 + 0.9 * h4;
+        }
+        i += 1;
+    }
+    (px, py, pz, mass)
+}
+
+fn parse_ptx(default_path: &str) -> String {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx = String::from(default_path);
+    let mut i: usize = 1;
+    while i + 1 < args.len() {
+        if args[i] == "--ptx" {
+            ptx = args[i + 1].clone();
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    ptx
+}
+
+fn main() {
+    let ptx_path = parse_ptx(
+        "/mnt/c/Deep-dives/Projets/02 - Benchmark GPU Python Rust/Scripts/rattle_cuda/ptx/ex05_nbody_3d.ptx",
+    );
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    let func = rcuda_module_get_func(module, b"nbody_tiled");
+
+    let (px, py, pz, mass) = build_bodies();
+    let d_px = rcuda_mem_alloc_zero(N * 4);
+    let d_py = rcuda_mem_alloc_zero(N * 4);
+    let d_pz = rcuda_mem_alloc_zero(N * 4);
+    let d_m = rcuda_mem_alloc_zero(N * 4);
+    let d_ax = rcuda_mem_alloc_zero(N * 4);
+    let d_ay = rcuda_mem_alloc_zero(N * 4);
+    let d_az = rcuda_mem_alloc_zero(N * 4);
+
+    let gx = div_ceil_u32(N as u32, BLOCK);
+    let mut ka = args_new();
+    arg_ptr(&mut ka, d_px);
+    arg_ptr(&mut ka, d_py);
+    arg_ptr(&mut ka, d_pz);
+    arg_ptr(&mut ka, d_m);
+    arg_ptr(&mut ka, d_ax);
+    arg_ptr(&mut ka, d_ay);
+    arg_ptr(&mut ka, d_az);
+    arg_i32(&mut ka, N as i32);
+    arg_f32(&mut ka, EPS2);
+
+    // Warmup
+    let _ = rcuda_htod_f32(d_px, &px, stream);
+    let _ = rcuda_htod_f32(d_py, &py, stream);
+    let _ = rcuda_htod_f32(d_pz, &pz, stream);
+    let _ = rcuda_htod_f32(d_m, &mass, stream);
+    let _ = launch_1d(func, gx, BLOCK, 0, stream, &ka);
+    let _ = rcuda_stream_sync(stream);
+
+    // Measure
+    let ev_s = rcuda_event_create(0);
+    let ev_e = rcuda_event_create(0);
+    let mut ax = vec![0.0f32; N];
+    let mut ay = vec![0.0f32; N];
+    let mut az = vec![0.0f32; N];
+
+    let t_e2e = Instant::now();
+    let _ = rcuda_htod_f32(d_px, &px, stream);
+    let _ = rcuda_htod_f32(d_py, &py, stream);
+    let _ = rcuda_htod_f32(d_pz, &pz, stream);
+    let _ = rcuda_htod_f32(d_m, &mass, stream);
+    let _ = rcuda_event_record(ev_s, stream);
+    let _ = launch_1d(func, gx, BLOCK, 0, stream, &ka);
+    let _ = rcuda_event_record(ev_e, stream);
+    let _ = rcuda_dtoh_f32(&mut ax, d_ax, stream);
+    let _ = rcuda_dtoh_f32(&mut ay, d_ay, stream);
+    let _ = rcuda_dtoh_f32(&mut az, d_az, stream);
+    let _ = rcuda_stream_sync(stream);
+    let e2e_ms = t_e2e.elapsed().as_secs_f64() * 1000.0;
+    let _ = rcuda_event_sync(ev_e);
+    let kernel_ms = rcuda_event_elapsed_ms(ev_s, ev_e) as f64;
+
+    let mut s_ax = 0.0f64;
+    let mut s_ay = 0.0f64;
+    let mut s_az = 0.0f64;
+    let mut i: usize = 0;
+    while i < N {
+        let vx = ax[i] as f64;
+        let vy = ay[i] as f64;
+        let vz = az[i] as f64;
+        s_ax += vx * vx;
+        s_ay += vy * vy;
+        s_az += vz * vz;
+        i += 1;
+    }
+    let l2_ax = s_ax.sqrt();
+    let l2_ay = s_ay.sqrt();
+    let l2_az = s_az.sqrt();
+    let flops = 20.0 * (N as f64) * (N as f64);
+    let tflops = flops / (kernel_ms * 1.0e9);
+    let vram_mb = ((N * 4 * 7) as f64) / (1024.0 * 1024.0);
+
+    println!(
+        "RESULT|exercise=ex05_nbody_3d|lang=rattle_cuda|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=TFLOP/s|metric_val={:.4}|checksum=fp:{:.4}:{:.4}:{:.4}:{:.4}:{:.4}:{:.4}",
+        kernel_ms, e2e_ms, vram_mb, tflops, l2_ax, l2_ay, l2_az, ax[0], ay[4], az[N - 1]
+    );
+
+    let _ = rcuda_event_destroy(ev_s);
+    let _ = rcuda_event_destroy(ev_e);
+    let _ = rcuda_mem_free(d_px);
+    let _ = rcuda_mem_free(d_py);
+    let _ = rcuda_mem_free(d_pz);
+    let _ = rcuda_mem_free(d_m);
+    let _ = rcuda_mem_free(d_ax);
+    let _ = rcuda_mem_free(d_ay);
+    let _ = rcuda_mem_free(d_az);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

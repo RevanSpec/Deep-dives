@@ -1,0 +1,154 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use rcuda_util::*;
+use std::env;
+use std::time::Instant;
+
+const N: usize = 33_554_432;
+const N_WORDS: usize = N / 4;
+
+fn build_inputs() -> (Vec<u32>, Vec<u32>) {
+    let mut uni = vec![0u32; N_WORDS];
+    let mut hot = vec![0u32; N_WORDS];
+    let mut w: usize = 0;
+    while w < N_WORDS {
+        let base = w * 4;
+        let mut uw: u32 = 0;
+        let mut hw: u32 = 0;
+        let mut b: usize = 0;
+        while b < 4 {
+            let iu = (base + b) as u32;
+            let ub = (iu.wrapping_mul(2654435761) >> 24) & 0xFFu32;
+            let r = iu.wrapping_mul(2246822519) >> 22;
+            let hb = if (r % 10) != 0 { r & 3u32 } else { (r >> 2) & 255u32 };
+            let sh = (b * 8) as u32;
+            uw |= ub << sh;
+            hw |= hb << sh;
+            b += 1;
+        }
+        uni[w] = uw;
+        hot[w] = hw;
+        w += 1;
+    }
+    (uni, hot)
+}
+
+fn parse_ptx(default_path: &str) -> String {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx = String::from(default_path);
+    let mut i: usize = 1;
+    while i + 1 < args.len() {
+        if args[i] == "--ptx" {
+            ptx = args[i + 1].clone();
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    ptx
+}
+
+fn main() {
+    let ptx_path = parse_ptx(
+        "/mnt/c/Deep-dives/Projets/02 - Benchmark GPU Python Rust/Scripts/rattle_cuda/ptx/ex04_histogram_atomics.ptx",
+    );
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    assert!(module != 0);
+    let func = rcuda_module_get_func(module, b"hist256_privatized");
+
+    let (uni, hot) = build_inputs();
+    let d_uni = rcuda_mem_alloc_zero(N_WORDS * 4);
+    let d_hot = rcuda_mem_alloc_zero(N_WORDS * 4);
+    let d_ha = rcuda_mem_alloc_zero(256 * 4);
+    let d_hb = rcuda_mem_alloc_zero(256 * 4);
+
+    let mut aa = args_new();
+    arg_ptr(&mut aa, d_uni);
+    arg_ptr(&mut aa, d_ha);
+    arg_u32(&mut aa, N_WORDS as u32);
+
+    let mut ab = args_new();
+    arg_ptr(&mut ab, d_hot);
+    arg_ptr(&mut ab, d_hb);
+    arg_u32(&mut ab, N_WORDS as u32);
+
+    // Warmup
+    let _ = rcuda_htod_u32(d_uni, &uni, stream);
+    let _ = rcuda_memset_zero_async(d_ha, 256 * 4, stream);
+    let _ = launch_1d(func, 2048, 256, 0, stream, &aa);
+    let _ = rcuda_stream_sync(stream);
+
+    // Measure
+    let ev_a0 = rcuda_event_create(0);
+    let ev_a1 = rcuda_event_create(0);
+    let ev_b0 = rcuda_event_create(0);
+    let ev_b1 = rcuda_event_create(0);
+    let mut hist_a = vec![0u32; 256];
+    let mut hist_b = vec![0u32; 256];
+
+    let t_e2e = Instant::now();
+    let _ = rcuda_htod_u32(d_uni, &uni, stream);
+    let _ = rcuda_htod_u32(d_hot, &hot, stream);
+    let _ = rcuda_memset_zero_async(d_ha, 256 * 4, stream);
+    let _ = rcuda_memset_zero_async(d_hb, 256 * 4, stream);
+
+    let _ = rcuda_event_record(ev_a0, stream);
+    let _ = launch_1d(func, 2048, 256, 0, stream, &aa);
+    let _ = rcuda_event_record(ev_a1, stream);
+
+    let _ = rcuda_event_record(ev_b0, stream);
+    let _ = launch_1d(func, 2048, 256, 0, stream, &ab);
+    let _ = rcuda_event_record(ev_b1, stream);
+
+    let _ = rcuda_dtoh_u32(&mut hist_a, d_ha, stream);
+    let _ = rcuda_dtoh_u32(&mut hist_b, d_hb, stream);
+    let _ = rcuda_stream_sync(stream);
+    let e2e_ms = t_e2e.elapsed().as_secs_f64() * 1000.0;
+    let _ = rcuda_event_sync(ev_b1);
+
+    let uni_ms = rcuda_event_elapsed_ms(ev_a0, ev_a1) as f64;
+    let hot_ms = rcuda_event_elapsed_ms(ev_b0, ev_b1) as f64;
+    let kernel_ms = uni_ms + hot_ms;
+
+    let mut h: u64 = 0xCBF29CE484222325;
+    let mut sum_a: u64 = 0;
+    let mut sum_b: u64 = 0;
+    let mut i: usize = 0;
+    while i < 256 {
+        let ca = hist_a[i] as u64;
+        sum_a += ca;
+        h = (h ^ ca).wrapping_mul(0x100000001B3);
+        i += 1;
+    }
+    let mut j: usize = 0;
+    while j < 256 {
+        let cb = hist_b[j] as u64;
+        sum_b += cb;
+        h = (h ^ cb).wrapping_mul(0x100000001B3);
+        j += 1;
+    }
+    let gbs = (2.0 * (N as f64)) / (kernel_ms * 1.0e6);
+    let vram_mb = ((N * 2) as f64) / (1024.0 * 1024.0);
+    println!("EXTRA|uniform_ms={:.3}|hotspot_ms={:.3}", uni_ms, hot_ms);
+    println!(
+        "RESULT|exercise=ex04_histogram_atomics|lang=rattle_cuda|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=GB/s|metric_val={:.3}|checksum=exact:{}:{}:{}:{:016x}",
+        kernel_ms, e2e_ms, vram_mb, gbs, sum_a, sum_b, hist_b[0], h
+    );
+
+    let _ = rcuda_event_destroy(ev_a0);
+    let _ = rcuda_event_destroy(ev_a1);
+    let _ = rcuda_event_destroy(ev_b0);
+    let _ = rcuda_event_destroy(ev_b1);
+    let _ = rcuda_mem_free(d_uni);
+    let _ = rcuda_mem_free(d_hot);
+    let _ = rcuda_mem_free(d_ha);
+    let _ = rcuda_mem_free(d_hb);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}
