@@ -1,0 +1,68 @@
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deep-dives-lab"
+version = "1.0.0"
+description = "Environnement Python épinglé et point d'entrée unique de reproduction pour le lab Deep-dives (LAB-01 → LAB-05)."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12,<3.15"
+# Le point d'entrée `repro.py` n'utilise que la bibliothèque standard Python :
+# aucune dépendance n'est requise pour `doctor`, `verify-refs` ou LAB-01 (Python pur + Rust).
+dependencies = []
+
+[project.scripts]
+deep-dives = "repro:main"
+
+[project.optional-dependencies]
+# LAB-01+ & LAB-04 (Python+ : NumPy / SciPy / Numba) — versions exactes des campagnes de référence
+cpu = [
+  "numpy==2.5.5",
+  "scipy==1.18.1",
+  "numba==0.68.1",
+  "llvmlite==0.50.0",
+]
+
+# LAB-03 Piste B (Systèmes, sérialisation & HTTP C10K — Linux/WSL2 recommandé pour uvloop)
+sys = [
+  "orjson==3.13.0",
+  "msgspec==0.23.0",
+  "granian==2.8.10",
+  "crc32c==2.9.post0",
+  "protobuf==7.37.1",
+  "uvloop==0.24.0; sys_platform != 'win32'",
+]
+
+# LAB-02 & LAB-03 Pistes A/C/D (GPU NVIDIA CUDA 13.0 : PyTorch + Triton + BPE tokenizers)
+gpu = [
+  "numpy==2.5.5",
+  "torch==2.14.1",
+  "triton==3.8.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "tokenizers==0.23.2",
+]
+
+# Génération des graphiques LAB-04 (Scripts/generate_charts.py)
+charts = [
+  "matplotlib==3.11.1",
+  "numpy==2.5.5",
+]
+
+# Profil tout-en-un CPU (sans PyTorch CUDA)
+all-cpu = [
+  "deep-dives-lab[cpu,sys,charts]",
+]
+
+[tool.setuptools]
+py-modules = ["repro"]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+  { index = "pytorch-cu130", marker = "(sys_platform == 'linux' and platform_machine == 'x86_64') or (sys_platform == 'win32' and platform_machine == 'AMD64')" },
+]

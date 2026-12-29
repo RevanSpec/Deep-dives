@@ -1594,13 +1594,14 @@ def main() -> int:
                 )
                 md_path.write_text(txt, encoding="utf-8")
 
-    hist_path = history_dir / f"bench_{now.strftime('%Y%m%d_%H%M%S')}.json"
     out_json = json.dumps(all_results, indent=2, ensure_ascii=False)
     target_json.parent.mkdir(parents=True, exist_ok=True)
     target_json.write_text(out_json, encoding="utf-8")
-    hist_path.write_text(out_json, encoding="utf-8")
     print(f"\n[JSON] Sauvegarde : {target_json}")
-    print(f"[JSON] Archive    : {hist_path}")
+    if not args.output_json:
+        hist_path = history_dir / f"bench_{now.strftime('%Y%m%d_%H%M%S')}.json"
+        hist_path.write_text(out_json, encoding="utf-8")
+        print(f"[JSON] Archive    : {hist_path}")
     return 1 if any_err else 0
 
 

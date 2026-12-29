@@ -309,6 +309,9 @@ def detect_gpu_python(user_arg: str | None) -> Path | None:
     cands = []
     if user_arg:
         cands.append(Path(user_arg).expanduser())
+    env_gpu = os.environ.get("LAB02_GPU_PYTHON")
+    if env_gpu:
+        cands.append(Path(env_gpu).expanduser())
     cands.append(Path.home() / ".venvs" / "lab02_gpu" / "bin" / "python")
     cands.append(Path.home() / "ComfyUI" / "venv" / "bin" / "python")
     cands.append(Path(sys.executable))
@@ -346,14 +349,24 @@ def discover_python_include_dir(gpu_python: Path | None) -> str | None:
     return None
 
 
-def build_rust_crate(crate_dir: Path, target_dir: Path | None = None) -> tuple[bool, float, str]:
+def build_rust_crate(
+    crate_dir: Path,
+    target_dir: Path | None = None,
+    bin_names: list[str] | None = None,
+) -> tuple[bool, float, str]:
     if not shutil.which("cargo"):
         return False, 0.0, "cargo introuvable"
     env = dict(os.environ)
     if target_dir is not None:
         env["CARGO_TARGET_DIR"] = str(target_dir)
+    cmd = ["cargo", "build", "--release"]
+    if bin_names and len(bin_names) < len(EXERCISES):
+        for bn in bin_names:
+            cmd.extend(["--bin", bn])
+    else:
+        cmd.append("--bins")
     t0 = time.perf_counter()
-    proc = subprocess.run(["cargo", "build", "--release", "--bins"], cwd=crate_dir, capture_output=True, text=True, env=env)
+    proc = subprocess.run(cmd, cwd=crate_dir, capture_output=True, text=True, env=env)
     elapsed = time.perf_counter() - t0
     if proc.returncode != 0:
         return False, elapsed, (proc.stderr or proc.stdout).strip()[-1500:]
@@ -802,6 +815,7 @@ def main() -> int:
     parser.add_argument("--gpu-python", type=str, default=None)
     parser.add_argument("--wgpu-bin-dir", type=str, default=None, help="Repertoire externe de binaires wgpu (ex: .exe Windows natif Vulkan)")
     parser.add_argument("--out-json", type=str, default="latest_results.json", help="Nom du fichier JSON de sortie dans Resultats/")
+    parser.add_argument("--output-json", type=str, default=None, help="Chemin JSON alternatif isolé (préserve Resultats/ et history/)")
     parser.add_argument("--no-update-md", action="store_true")
     args = parser.parse_args()
 
@@ -824,7 +838,10 @@ def main() -> int:
     cuda_lib_dirs = discover_cuda_lib_dirs(gpu_py)
 
     # Versions
-    rs_ver = subprocess.check_output(["rustc", "--version"], text=True).strip().replace("rustc ", "")
+    try:
+        rs_ver = subprocess.check_output(["rustc", "--version"], text=True).strip().replace("rustc ", "")
+    except Exception:
+        rs_ver = "non installé"
     pt_ver, tr_ver = "non installé", "non installé"
     if gpu_py is not None:
         v_out = subprocess.check_output(
@@ -853,7 +870,11 @@ def main() -> int:
                 print(f"[Build] rust_wgpu: binaires externes ({ext_wgpu_dir})")
                 continue
             print(f"[Build] {crate} (--release)...")
-            ok, secs, msg = build_rust_crate(scripts_dir / crate, crate_targets[crate])
+            ok, secs, msg = build_rust_crate(
+                scripts_dir / crate,
+                crate_targets[crate],
+                [e["key"] for e in selected] if args.exercises else None,
+            )
             builds[crate] = (ok, secs, msg)
             print(f"  -> {crate}: {'OK' if ok else 'ECHEC'} ({secs:.2f}s) {'' if ok else msg[:300]}")
 
@@ -953,10 +974,16 @@ def main() -> int:
         }
 
     json_str = json.dumps(results, indent=2, ensure_ascii=False)
-    out_path = results_dir / args.out_json
-    out_path.write_text(json_str, encoding="utf-8")
-    (history_dir / f"bench_{now.strftime('%Y%m%d_%H%M%S')}.json").write_text(json_str, encoding="utf-8")
-    print(f"\n[JSON] Sauvegardé : {out_path}")
+    if args.output_json:
+        out_path = Path(args.output_json).expanduser().resolve()
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json_str, encoding="utf-8")
+        print(f"\n[JSON] Sauvegardé (mode isolé, Resultats/ préservé) : {out_path}")
+    else:
+        out_path = results_dir / args.out_json
+        out_path.write_text(json_str, encoding="utf-8")
+        (history_dir / f"bench_{now.strftime('%Y%m%d_%H%M%S')}.json").write_text(json_str, encoding="utf-8")
+        print(f"\n[JSON] Sauvegardé : {out_path}")
 
     if not args.no_update_md:
         update_markdown_files(project_dir, results)

@@ -4,6 +4,13 @@
 **/__pycache__/
 *.pyc
 *.pyo
+*.egg-info/
+build/
+dist/
+
+# Environnement Python local & exécutions de reproduction visiteurs
+.venv/
+repro_runs/
 
 # Etat volatile Obsidian
 .obsidian/workspace.json

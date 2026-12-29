@@ -336,19 +336,38 @@ def ensure_paths() -> None:
     os.environ["PATH"] = os.pathsep.join(cur)
 
 
-def detect_pyplus() -> tuple[Path, str]:
-    cand = Path.home() / ".venvs" / "lab01_pyplus" / "bin" / "python"
-    if not cand.is_file():
-        raise RuntimeError(f"Venv Python+ introuvable: {cand}")
-    ver = subprocess.check_output(
-        [
-            str(cand),
-            "-c",
-            "import numpy, scipy, numba; print(f'NumPy {numpy.__version__} · SciPy {scipy.__version__} · Numba {numba.__version__}')",
-        ],
-        text=True,
-    ).strip()
-    return cand, ver
+def detect_pyplus(user_arg: str | None = None) -> tuple[Path, str]:
+    cands: list[Path] = []
+    if user_arg:
+        cands.append(Path(user_arg).expanduser())
+    for env_k in ("LAB04_PYPLUS_PYTHON", "LAB01_PYPLUS_PYTHON"):
+        v = os.environ.get(env_k)
+        if v:
+            cands.append(Path(v).expanduser())
+    repo_root = Path(__file__).resolve().parents[3]
+    venv_rel = Path("Scripts") / "python.exe" if platform.system() == "Windows" else Path("bin") / "python"
+    cands.extend([
+        repo_root / ".venv" / venv_rel,
+        Path.home() / ".venvs" / "lab01_pyplus" / venv_rel,
+        Path(sys.executable),
+    ])
+    for cand in cands:
+        if cand.is_file():
+            try:
+                ver = subprocess.check_output(
+                    [
+                        str(cand),
+                        "-c",
+                        "import numpy, scipy, numba; print(f'NumPy {numpy.__version__} · SciPy {scipy.__version__} · Numba {numba.__version__}')",
+                    ],
+                    text=True,
+                    stderr=subprocess.DEVNULL,
+                ).strip()
+                if ver:
+                    return cand, ver
+            except Exception:
+                continue
+    raise RuntimeError("Venv Python+ (numpy, scipy, numba) introuvable. Utiliser --pyplus-python ou `uv sync --extra cpu`.")
 
 
 def get_env_for_run(lang: str, n_threads: int) -> dict[str, str]:
@@ -463,19 +482,29 @@ def build_rattle_bins(
 
 def run_once(cmd: list[str], env: dict[str, str]) -> dict[str, Any]:
     t0 = time.perf_counter_ns()
-    proc = subprocess.run(
-        ["/usr/bin/time", "-f", "MAXRSS=%M", *cmd],
-        capture_output=True,
-        text=True,
-        check=True,
-        env=env,
-    )
+    if platform.system() == "Linux" and Path("/usr/bin/time").is_file():
+        proc = subprocess.run(
+            ["/usr/bin/time", "-f", "MAXRSS=%M", *cmd],
+            capture_output=True,
+            text=True,
+            check=True,
+            env=env,
+        )
+        rm = re.search(r"MAXRSS=(\d+)", proc.stderr)
+        rss_mb = int(rm.group(1)) / 1024.0 if rm else 0.0
+    else:
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            check=True,
+            env=env,
+        )
+        rss_mb = 0.0
     wall_ms = (time.perf_counter_ns() - t0) / 1_000_000.0
     m = RESULT_RE.search(proc.stdout)
     if not m:
         raise RuntimeError(f"Sortie RESULT introuvable pour {cmd}:\n{proc.stdout}\n{proc.stderr}")
-    rm = re.search(r"MAXRSS=(\d+)", proc.stderr)
-    rss_mb = int(rm.group(1)) / 1024.0 if rm else 0.0
     extra: dict[str, Any] = {}
     em = EXTRA_RE.search(proc.stdout)
     if em:
@@ -856,8 +885,11 @@ def main() -> int:
     parser.add_argument("--threads", type=int, default=8)
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--warmup", type=int, default=1)
-    parser.add_argument("--rattle-repo", default="/home/odin/rattle/rattle")
+    parser.add_argument("--rattle-repo", default=str(Path.home() / "rattle" / "rattle"))
     parser.add_argument("--rattle-mode", default="proved-o3", choices=["unproved-o3", "proved-o3"])
+    parser.add_argument("--pyplus-python", type=str, default=None, help="Chemin vers l'interpréteur Python+ (NumPy/SciPy/Numba)")
+    parser.add_argument("--output-json", type=str, default=None, help="Chemin JSON isolé (préserve latest_results.json et results_*.json)")
+    parser.add_argument("--no-update-md", action="store_true", help="Ne pas modifier les fiches Obsidian ni le dashboard")
     args = parser.parse_args()
 
     script_dir = Path(__file__).resolve().parent
@@ -878,16 +910,34 @@ def main() -> int:
         return 1
 
     keys = [e["key"] for e in selected]
-    py_exe, py_ver = detect_pyplus()
-    rust_ver = subprocess.check_output(["rustc", "--version"], text=True).strip()
-    cpu_name = "CPU"
+    py_exe: Path | None = None
+    py_ver = "non demandé"
+    if "python_plus" in args.langs:
+        py_exe, py_ver = detect_pyplus(args.pyplus_python)
     try:
-        for line in Path("/proc/cpuinfo").read_text().splitlines():
-            if line.lower().startswith("model name"):
-                cpu_name = line.split(":", 1)[1].strip()
-                break
+        rust_ver = subprocess.check_output(["rustc", "--version"], text=True).strip()
     except Exception:
-        pass
+        rust_ver = "non installé"
+    cpu_name = platform.processor() or "CPU"
+    if platform.system() == "Windows":
+        try:
+            out = subprocess.check_output(
+                ["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_Processor).Name"],
+                text=True,
+                stderr=subprocess.DEVNULL,
+            ).strip()
+            if out:
+                cpu_name = out.splitlines()[0].strip()
+        except Exception:
+            pass
+    else:
+        try:
+            for line in Path("/proc/cpuinfo").read_text().splitlines():
+                if line.lower().startswith("model name"):
+                    cpu_name = line.split(":", 1)[1].strip()
+                    break
+        except Exception:
+            pass
     env_info = {
         "cpu": cpu_name,
         "os": f"{platform.system()} {platform.release()} ({platform.machine()})",
@@ -898,9 +948,9 @@ def main() -> int:
         "updated_at": dt.datetime.now().isoformat(timespec="seconds"),
     }
 
-    # Load existing results for incremental merging
+    # Load existing results for incremental merging (only in canonical mode)
     all_data: dict[str, Any] = {"environment": env_info, "builds": {}, "exercises": {}}
-    if latest_path.is_file():
+    if not args.output_json and latest_path.is_file():
         try:
             all_data = json.loads(latest_path.read_text(encoding="utf-8"))
             all_data["environment"] = env_info
@@ -940,14 +990,16 @@ def main() -> int:
         ex_res["title"] = ex["title"]
         ex_res["famille"] = ex["famille"]
 
+        exe_ext = ".exe" if platform.system() == "Windows" else ""
         for mode in args.modes:
             nt = args.threads if mode == "mt" else 1
             for lang in args.langs:
                 if lang == "python_plus":
+                    assert py_exe is not None
                     cmd = [str(py_exe), str(script_dir / "python_plus" / f"{key}.py")]
                 elif lang == "rust":
                     assert rust_target_dir is not None
-                    cmd = [str(rust_target_dir / "release" / key)]
+                    cmd = [str(rust_target_dir / "release" / f"{key}{exe_ext}")]
                 else:
                     cmd = [str(rattle_bins[key])]
                 env = get_env_for_run(lang, nt)
@@ -975,14 +1027,22 @@ def main() -> int:
         if not v_ok:
             any_fail = True
 
-        update_exercise_md(project_dir, ex, ex_res, env_info)
+        if not args.no_update_md:
+            update_exercise_md(project_dir, ex, ex_res, env_info)
 
-    latest_path.write_text(json.dumps(all_data, indent=2, ensure_ascii=False), encoding="utf-8")
-    (results_dir / "results_i5_10600kf_rtx_3070.json").write_text(
-        json.dumps(all_data, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
-    update_dashboard(project_dir, all_data)
-    print(f"\nSauvegardé dans {latest_path} et dashboard mis à jour.", flush=True)
+    if args.output_json:
+        out_path = Path(args.output_json).expanduser().resolve()
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(all_data, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(f"\n[JSON] Sauvegardé (mode isolé, Resultats/ préservé) : {out_path}", flush=True)
+    else:
+        latest_path.write_text(json.dumps(all_data, indent=2, ensure_ascii=False), encoding="utf-8")
+        (results_dir / "results_i5_10600kf_rtx_3070.json").write_text(
+            json.dumps(all_data, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        if not args.no_update_md:
+            update_dashboard(project_dir, all_data)
+        print(f"\nSauvegardé dans {latest_path}" + ("." if args.no_update_md else " et dashboard mis à jour."), flush=True)
     return 1 if any_fail else 0
 
 

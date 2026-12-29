@@ -1,0 +1,4 @@
+# Profil Graphiques (LAB-04 Scripts/generate_charts.py)
+# Installation : pip install -r requirements/charts.txt  (ou `uv sync --extra charts`)
+matplotlib==3.11.1
+numpy==2.5.5

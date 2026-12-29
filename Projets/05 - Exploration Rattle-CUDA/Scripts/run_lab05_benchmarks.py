@@ -7,6 +7,7 @@ sur les memes fichiers .ptx sm_86) et J3 (Contrats formels Host <-> GPU AnTT pro
 
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import hashlib
 import json
@@ -215,14 +216,29 @@ def check_fp_checksum(a: str, b: str, rel_tol: float = 1e-4) -> bool:
 
 
 def main() -> None:
-    repo_root = Path("/mnt/c/Deep-dives")
-    lab05_root = repo_root / "Projets" / "05 - Exploration Rattle-CUDA"
+    parser = argparse.ArgumentParser(description="Orchestrateur reproductible LAB-05 (Rattle-CUDA vs Rust/CUDA)")
+    parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--warmup", type=int, default=1)
+    parser.add_argument(
+        "--rust-bin-dir",
+        type=str,
+        default=str(Path.home() / ".cache" / "lab05_rust_cuda_target" / "release"),
+    )
+    parser.add_argument(
+        "--rattle-ws",
+        type=str,
+        default=str(Path.home() / ".cache" / "lab05_phase0_ws"),
+    )
+    parser.add_argument("--output-json", type=str, default=None, help="Chemin JSON isolé (préserve Resultats/)")
+    args = parser.parse_args()
+
+    lab05_root = Path(__file__).resolve().parent.parent
     ptx_dir = lab05_root / "Scripts" / "ptx"
     res_dir = lab05_root / "Resultats"
     res_dir.mkdir(parents=True, exist_ok=True)
 
-    rust_bin_dir = Path("/home/odin/.cache/lab05_rust_cuda_target/release")
-    rattle_ws = Path("/home/odin/.cache/lab05_phase0_ws")
+    rust_bin_dir = Path(args.rust_bin_dir).expanduser()
+    rattle_ws = Path(args.rattle_ws).expanduser()
     rattle_bin_dir = rattle_ws / "bazel-bin"
 
     env = dict(os.environ)
@@ -250,8 +266,8 @@ def main() -> None:
         "rattle_mode": "proved-o3 (verdict conditionnel AnTT avec axioms = ['rcuda_sys'])",
         "ptx_compiler": "NVRTC 13.0.88 (--gpu-architecture=compute_86 -> .target sm_86, .version 9.0)",
         "ptx_files": ptx_hashes,
-        "warmup": 1,
-        "runs": 5,
+        "warmup": args.warmup,
+        "runs": args.runs,
     }
 
     # --- Phase 0 summary (empirically verified) ---
@@ -286,40 +302,40 @@ def main() -> None:
         "architecture_retenue": "Voie A (Directe) : micro-shim C (cc_library) + dlopen(/usr/lib/wsl/lib/libcuda.so.1) + appels FFI directs depuis Rattle proved-o3",
     }
 
-    print("=== Running J1 (vector_add.ptx, N=1_048_576, 1 warmup + 5 runs) ===", flush=True)
+    print(f"=== Running J1 (vector_add.ptx, N=1_048_576, {args.warmup} warmup + {args.runs} runs) ===", flush=True)
     j1_ptx = str(ptx_dir / "vector_add.ptx")
-    j1_rust = benchmark_stack([str(rust_bin_dir / "j1_vector_add"), "--ptx", j1_ptx, "--iters", "20"], warmup=1, runs=5)
-    j1_rattle = benchmark_stack([str(rattle_bin_dir / "j1_vector_add" / "j1_vector_add"), "--ptx", j1_ptx, "--iters", "20"], warmup=1, runs=5)
+    j1_rust = benchmark_stack([str(rust_bin_dir / "j1_vector_add"), "--ptx", j1_ptx, "--iters", "20"], warmup=args.warmup, runs=args.runs)
+    j1_rattle = benchmark_stack([str(rattle_bin_dir / "j1_vector_add" / "j1_vector_add"), "--ptx", j1_ptx, "--iters", "20"], warmup=args.warmup, runs=args.runs)
     j1_bit_exact = (j1_rust["checksum"] == j1_rattle["checksum"]) and (j1_rust["extra"].get("mismatches", 1) == 0) and (j1_rattle["extra"].get("mismatches", 1) == 0)
     print(f"  J1 Rust   : TTFK={j1_rust['extra']['ttfk_ms']:.2f} ms | compute={j1_rust['kernel_ms']['median']:.4f} ms | RSS={j1_rust['extra']['rss_before_mb']:.2f}->{j1_rust['extra']['hwm_after_mb']:.2f}->{j1_rust['max_rss_mb']['median']:.2f} Mo | {j1_rust['checksum']}", flush=True)
     print(f"  J1 Rattle : TTFK={j1_rattle['extra']['ttfk_ms']:.2f} ms | compute={j1_rattle['kernel_ms']['median']:.4f} ms | RSS={j1_rattle['extra']['rss_before_mb']:.2f}->{j1_rattle['extra']['hwm_after_mb']:.2f}->{j1_rattle['max_rss_mb']['median']:.2f} Mo | {j1_rattle['checksum']} | bit_exact={j1_bit_exact}", flush=True)
 
-    print("=== Running J2 EX02 direct (10k launches, 1 warmup + 5 runs) ===", flush=True)
+    print(f"=== Running J2 EX02 direct (10k launches, {args.warmup} warmup + {args.runs} runs) ===", flush=True)
     ex02_ptx = str(ptx_dir / "ex02_micro_step.ptx")
-    ex02_dir_rust = benchmark_stack([str(rust_bin_dir / "j2_ex02"), "--mode", "direct", "--ptx", ex02_ptx, "--replays", "5"], warmup=1, runs=5)
-    ex02_dir_rattle = benchmark_stack([str(rattle_bin_dir / "j2_ex02" / "j2_ex02"), "--mode", "direct", "--ptx", ex02_ptx, "--replays", "5"], warmup=1, runs=5)
+    ex02_dir_rust = benchmark_stack([str(rust_bin_dir / "j2_ex02"), "--mode", "direct", "--ptx", ex02_ptx, "--replays", "5"], warmup=args.warmup, runs=args.runs)
+    ex02_dir_rattle = benchmark_stack([str(rattle_bin_dir / "j2_ex02" / "j2_ex02"), "--mode", "direct", "--ptx", ex02_ptx, "--replays", "5"], warmup=args.warmup, runs=args.runs)
     print(f"  EX02 direct Rust   : {ex02_dir_rust['kernel_ms']['median']:.2f} ms ({ex02_dir_rust['metric_val']['median']:.1f} ns/node) | RSS={ex02_dir_rust['max_rss_mb']['median']:.2f} Mo | {ex02_dir_rust['checksum']}", flush=True)
     print(f"  EX02 direct Rattle : {ex02_dir_rattle['kernel_ms']['median']:.2f} ms ({ex02_dir_rattle['metric_val']['median']:.1f} ns/node) | RSS={ex02_dir_rattle['max_rss_mb']['median']:.2f} Mo | {ex02_dir_rattle['checksum']}", flush=True)
 
-    print("=== Running J2 EX02 cuGraph (10k nodes, 1 warmup + 5 runs) ===", flush=True)
-    ex02_cg_rust = benchmark_stack([str(rust_bin_dir / "j2_ex02"), "--mode", "cugraph", "--ptx", ex02_ptx, "--replays", "5"], warmup=1, runs=5)
-    ex02_cg_rattle = benchmark_stack([str(rattle_bin_dir / "j2_ex02" / "j2_ex02"), "--mode", "cugraph", "--ptx", ex02_ptx, "--replays", "5"], warmup=1, runs=5)
+    print(f"=== Running J2 EX02 cuGraph (10k nodes, {args.warmup} warmup + {args.runs} runs) ===", flush=True)
+    ex02_cg_rust = benchmark_stack([str(rust_bin_dir / "j2_ex02"), "--mode", "cugraph", "--ptx", ex02_ptx, "--replays", "5"], warmup=args.warmup, runs=args.runs)
+    ex02_cg_rattle = benchmark_stack([str(rattle_bin_dir / "j2_ex02" / "j2_ex02"), "--mode", "cugraph", "--ptx", ex02_ptx, "--replays", "5"], warmup=args.warmup, runs=args.runs)
     print(f"  EX02 cuGraph Rust   : {ex02_cg_rust['kernel_ms']['median']:.3f} ms ({ex02_cg_rust['metric_val']['median']:.1f} ns/node, cap={ex02_cg_rust['extra']['capture_ms']:.2f} ms) | RSS={ex02_cg_rust['max_rss_mb']['median']:.2f} Mo | {ex02_cg_rust['checksum']}", flush=True)
     print(f"  EX02 cuGraph Rattle : {ex02_cg_rattle['kernel_ms']['median']:.3f} ms ({ex02_cg_rattle['metric_val']['median']:.1f} ns/node, cap={ex02_cg_rattle['extra']['capture_ms']:.2f} ms) | RSS={ex02_cg_rattle['max_rss_mb']['median']:.2f} Mo | {ex02_cg_rattle['checksum']}", flush=True)
 
-    print("=== Running J2 EX10 PagedAttention (24L GQA 4:1, 1 warmup + 5 runs) ===", flush=True)
+    print(f"=== Running J2 EX10 PagedAttention (24L GQA 4:1, {args.warmup} warmup + {args.runs} runs) ===", flush=True)
     ex10_ptx = str(ptx_dir / "ex10_paged_attention.ptx")
-    ex10_rust = benchmark_stack([str(rust_bin_dir / "j2_ex10"), "--ptx", ex10_ptx, "--warmup", "1", "--runs", "1"], warmup=1, runs=5)
-    ex10_rattle = benchmark_stack([str(rattle_bin_dir / "j2_ex10" / "j2_ex10"), "--ptx", ex10_ptx, "--warmup", "1", "--runs", "1"], warmup=1, runs=5)
+    ex10_rust = benchmark_stack([str(rust_bin_dir / "j2_ex10"), "--ptx", ex10_ptx, "--warmup", "1", "--runs", "1"], warmup=args.warmup, runs=args.runs)
+    ex10_rattle = benchmark_stack([str(rattle_bin_dir / "j2_ex10" / "j2_ex10"), "--ptx", ex10_ptx, "--warmup", "1", "--runs", "1"], warmup=args.warmup, runs=args.runs)
     print(f"  EX10 Rust   : {ex10_rust['metric_val']['median']:.2f} tok/s | sched={ex10_rust['extra']['sched_us']:.2f} us | P99={ex10_rust['extra']['p99_ms']:.3f} ms | RSS={ex10_rust['max_rss_mb']['median']:.2f} Mo | {ex10_rust['checksum']}", flush=True)
     print(f"  EX10 Rattle : {ex10_rattle['metric_val']['median']:.2f} tok/s | sched={ex10_rattle['extra']['sched_us']:.2f} us | P99={ex10_rattle['extra']['p99_ms']:.3f} ms | RSS={ex10_rattle['max_rss_mb']['median']:.2f} Mo | {ex10_rattle['checksum']}", flush=True)
 
-    print("=== Running J2 EX11 Q4_0 direct & cuGraph (12L ~352M, 1 warmup + 5 runs) ===", flush=True)
+    print(f"=== Running J2 EX11 Q4_0 direct & cuGraph (12L ~352M, {args.warmup} warmup + {args.runs} runs) ===", flush=True)
     ex11_ptx = str(ptx_dir / "ex11_q4_llm.ptx")
-    ex11_dir_rust = benchmark_stack([str(rust_bin_dir / "j2_ex11"), "--ptx", ex11_ptx, "--mode", "cuda_q4", "--warmup", "1"], warmup=1, runs=5)
-    ex11_dir_rattle = benchmark_stack([str(rattle_bin_dir / "j2_ex11" / "j2_ex11"), "--ptx", ex11_ptx, "--mode", "cuda_q4", "--warmup", "1"], warmup=1, runs=5)
-    ex11_cg_rust = benchmark_stack([str(rust_bin_dir / "j2_ex11"), "--ptx", ex11_ptx, "--mode", "cuda_q4_cugraph", "--warmup", "1"], warmup=1, runs=5)
-    ex11_cg_rattle = benchmark_stack([str(rattle_bin_dir / "j2_ex11" / "j2_ex11"), "--ptx", ex11_ptx, "--mode", "cuda_q4_cugraph", "--warmup", "1"], warmup=1, runs=5)
+    ex11_dir_rust = benchmark_stack([str(rust_bin_dir / "j2_ex11"), "--ptx", ex11_ptx, "--mode", "cuda_q4", "--warmup", "1"], warmup=args.warmup, runs=args.runs)
+    ex11_dir_rattle = benchmark_stack([str(rattle_bin_dir / "j2_ex11" / "j2_ex11"), "--ptx", ex11_ptx, "--mode", "cuda_q4", "--warmup", "1"], warmup=args.warmup, runs=args.runs)
+    ex11_cg_rust = benchmark_stack([str(rust_bin_dir / "j2_ex11"), "--ptx", ex11_ptx, "--mode", "cuda_q4_cugraph", "--warmup", "1"], warmup=args.warmup, runs=args.runs)
+    ex11_cg_rattle = benchmark_stack([str(rattle_bin_dir / "j2_ex11" / "j2_ex11"), "--ptx", ex11_ptx, "--mode", "cuda_q4_cugraph", "--warmup", "1"], warmup=args.warmup, runs=args.runs)
     print(f"  EX11 Q4 direct Rust   : {ex11_dir_rust['metric_val']['median']:.2f} tok/s ({ex11_dir_rust['kernel_ms']['median']:.4f} ms/tok) | RSS={ex11_dir_rust['max_rss_mb']['median']:.2f} Mo | {ex11_dir_rust['checksum']}", flush=True)
     print(f"  EX11 Q4 direct Rattle : {ex11_dir_rattle['metric_val']['median']:.2f} tok/s ({ex11_dir_rattle['kernel_ms']['median']:.4f} ms/tok) | RSS={ex11_dir_rattle['max_rss_mb']['median']:.2f} Mo | {ex11_dir_rattle['checksum']}", flush=True)
     print(f"  EX11 Q4 cuGraph Rust   : {ex11_cg_rust['metric_val']['median']:.2f} tok/s ({ex11_cg_rust['kernel_ms']['median']:.4f} ms/tok) | RSS={ex11_cg_rust['max_rss_mb']['median']:.2f} Mo | {ex11_cg_rust['checksum']}", flush=True)
@@ -438,12 +454,18 @@ def main() -> None:
         "j3_contrats_formels": j3,
     }
 
-    out_main = res_dir / "results_lab05_i5_10600kf_rtx_3070.json"
-    out_latest = res_dir / "latest_results.json"
     txt = json.dumps(payload, indent=2, ensure_ascii=False)
-    out_main.write_text(txt, encoding="utf-8")
-    out_latest.write_text(txt, encoding="utf-8")
-    print(f"\n=== Wrote {out_main} ({len(txt)} bytes) ===", flush=True)
+    if args.output_json:
+        out_path = Path(args.output_json).expanduser().resolve()
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(txt, encoding="utf-8")
+        print(f"\n=== Wrote isolated output {out_path} ({len(txt)} bytes) ===", flush=True)
+    else:
+        out_main = res_dir / "results_lab05_i5_10600kf_rtx_3070.json"
+        out_latest = res_dir / "latest_results.json"
+        out_main.write_text(txt, encoding="utf-8")
+        out_latest.write_text(txt, encoding="utf-8")
+        print(f"\n=== Wrote {out_main} ({len(txt)} bytes) ===", flush=True)
 
 
 if __name__ == "__main__":

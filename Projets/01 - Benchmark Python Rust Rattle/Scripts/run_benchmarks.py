@@ -489,14 +489,20 @@ def prepare_rattle_workspace(rattle_src_dir: Path) -> Path:
     return rattle_src_dir
 
 
-def build_rust(rust_dir: Path) -> tuple[bool, float, Path, str]:
+def build_rust(rust_dir: Path, exercise_keys: list[str] | None = None) -> tuple[bool, float, Path, str]:
     target_dir = get_rust_target_dir(rust_dir)
     if not shutil.which("cargo"):
         return False, 0.0, target_dir, "cargo introuvable dans PATH"
     env = {**os.environ, "CARGO_TARGET_DIR": str(target_dir)}
+    cmd = ["cargo", "build", "--release"]
+    if exercise_keys and len(exercise_keys) < len(EXERCISES):
+        for key in exercise_keys:
+            cmd.extend(["--bin", key])
+    else:
+        cmd.append("--bins")
     t0 = time.perf_counter()
     proc = subprocess.run(
-        ["cargo", "build", "--release", "--bins"],
+        cmd,
         cwd=rust_dir,
         env=env,
         capture_output=True,
@@ -1210,7 +1216,10 @@ def main() -> int:
     rust_target_dir = scripts_dir / "rust" / "target"
     if "rust" in args.langs:
         print("\n[Build] Compilation Rust (--release)...")
-        rust_ok, rust_build_s, rust_target_dir, rust_msg = build_rust(scripts_dir / "rust")
+        rust_ok, rust_build_s, rust_target_dir, rust_msg = build_rust(
+            scripts_dir / "rust",
+            [e["key"] for e in selected_exercises] if args.exercises else None,
+        )
         print(f"  -> Rust build: {'OK' if rust_ok else 'ECHEC'} ({rust_build_s:.2f}s) [target: {rust_target_dir}] {'' if rust_ok else rust_msg}")
 
     rattle_ok = False

@@ -1,0 +1,9 @@
+# Profil Systèmes / Piste B (LAB-03 : EX05..EX08) — Linux / WSL2 recommandé
+# Installation : pip install -r requirements/sys.txt  (ou `uv sync --extra sys`)
+click==8.5.1
+crc32c==2.9.post0
+granian==2.8.10
+msgspec==0.23.0
+orjson==3.13.0
+protobuf==7.37.1
+uvloop==0.24.0; sys_platform != "win32"

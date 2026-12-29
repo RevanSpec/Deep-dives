@@ -13,6 +13,52 @@
 
 ---
 
+## 🚀 Reproduction rapide (Quickstart)
+
+Le dépôt dispose d'un **environnement Python épinglé** ([`pyproject.toml`](pyproject.toml), [`uv.lock`](uv.lock), [`requirements/`](requirements/)) et d'un **point d'entrée unique** ([`repro.py`](repro.py), zéro dépendance externe) permettant de diagnostiquer votre machine, auditer les résultats publiés et rejouer un échantillon représentatif **sans jamais écraser les résultats de référence ni les notes Obsidian** (sorties isolées dans `repro_runs/`).
+
+### 1. Diagnostic machine & audit des données publiées *(zéro installation)*
+
+```bash
+python repro.py doctor        # Détecte Python, Rust/Cargo, GPU NVIDIA, Rattle et les labs prêts
+python repro.py verify-refs   # Audite l'intégrité des JSON bruts publiés (LAB-01 → LAB-05)
+```
+
+### 2. Environnement Python épinglé (`uv` recommandé ou `pip`)
+
+Les dépendances sont découpées en **profils optionnels** aux versions exactes des campagnes de référence (Python `3.12`–`3.14`, recommandé `3.14`) :
+
+| Profil | Labs couverts | Paquets épinglés clés | Commande `uv` | Alternative `pip` |
+|---|---|---|---|---|
+| *(aucun)* | `LAB-01` (Python pur + Rust), `doctor`, `verify-refs` | Bibliothèque standard uniquement | — | — |
+| **`cpu`** | `LAB-01+` & `LAB-04` (`Python+`) | `numpy==2.5.5`, `scipy==1.18.1`, `numba==0.68.1`, `llvmlite==0.50.0` | `uv sync --extra cpu` | `pip install -r requirements/cpu.txt` |
+| **`sys`** | `LAB-03` Piste B *(Linux/WSL2)* | `uvloop==0.24.0`, `orjson==3.13.0`, `msgspec==0.23.0`, `granian==2.8.10`, `crc32c==2.9.post0`, `protobuf==7.37.1` | `uv sync --extra sys` | `pip install -r requirements/sys.txt` |
+| **`gpu`** | `LAB-02` & `LAB-03` Pistes A/C/D *(CUDA 13.0)* | `torch==2.14.1+cu130`, `triton==3.8.0`, `tokenizers==0.23.2`, `numpy==2.5.5` | `uv sync --extra gpu` | `pip install -r requirements/gpu-cu130.txt` |
+| **`charts`** | Graphiques `LAB-04` | `matplotlib==3.11.1`, `numpy==2.5.5` | `uv sync --extra charts` | `pip install -r requirements/charts.txt` |
+
+### 3. Rejouer les benchmarks via le point d'entrée unique (`repro.py`)
+
+```bash
+# Voie rapide CPU (~30–60 s) : LAB-01+ (EX01, EX02, EX11), 1 warmup + 5 runs + vérification checksums
+python repro.py quick --profile cpu
+
+# Voie rapide Réseaux de Neurones : LAB-04 (EX01 ResMLP + EX24 Constellation sLLM)
+python repro.py quick --profile nn
+
+# Voie rapide GPU (Linux/WSL2 + NVIDIA) : LAB-02 (EX01 Bande Passante + EX02 GEMM, Kernel vs E2E)
+python repro.py quick --profile gpu
+
+# Lancer n'importe quel lab / exercice à la carte (non destructif par défaut ; --dry-run pour prévisualiser)
+python repro.py list
+python repro.py run lab01+ --exercises EX01 EX02 EX11
+python repro.py run lab04 --exercises EX01 EX14 EX24 --modes mt
+python repro.py run lab03 --piste B --exercises EX06
+```
+
+*(Avec `uv`, vous pouvez également exécuter directement `uv run deep-dives doctor` ou `uv run deep-dives quick --profile cpu`. Les prérequis natifs optionnels — Rust via [rustup.rs](https://rustup.rs) et Rattle via [02 - Installation Rattle (WSL2)](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/02%20-%20Installation%20Rattle%20%28WSL2%29.md) — sont détectés automatiquement.)*
+
+---
+
 ## 🖥️ Fiches de Synthèse par Machine (`6` Labs × `2` Machines — `10 / 12` 🟢)
 
 | Lab | 🖥️ `i5-10600KF + RTX 3070 + 32 Go DDR4` *(WSL2 + Win Vulkan)* | 💻 `i7-13700H + RTX A1000 + 32 Go DDR5` *(Fedora 44 natif + Dual-GPU UHD)* |
@@ -121,7 +167,12 @@
 
 ```text
 Deep-dives/
-├── README.md                                            # Vue d'ensemble GitHub (ce fichier)
+├── README.md                                            # Vue d'ensemble GitHub & Quickstart (ce fichier)
+├── repro.py                                             # Point d'entrée unique (doctor, verify-refs, quick, run)
+├── pyproject.toml                                       # Environnement Python épinglé (extras cpu, sys, gpu, charts)
+├── uv.lock                                              # Lockfile multi-plateforme (uv)
+├── .python-version                                      # Version Python de référence (3.14)
+├── requirements/                                        # Fichiers pip épinglés par profil (cpu, sys, gpu-cu130, charts)
 ├── 00 - Dashboard Lab.md                                # Dashboard principal dans Obsidian
 ├── 00 - Projets.base                                    # Base Obsidian dynamique de tous les projets
 ├── 01 - Synthese Globale - LAB-01, LAB-01+ & LAB-02.md  # Synthèse transversale LAB-01 → LAB-04 (4 750+ runs, 84 exos)
@@ -179,6 +230,8 @@ Deep-dives/
 
 | Ressource | Rôle |
 |---|---|
+| [repro.py](repro.py) | Point d'entrée unique de reproduction (`doctor`, `verify-refs`, `quick`, `run <lab>`, sorties isolées `repro_runs/`) |
+| [pyproject.toml](pyproject.toml) · [uv.lock](uv.lock) | Environnement Python épinglé par profils (`cpu`, `sys`, `gpu`, `charts`) + équivalents [requirements/](requirements/) |
 | [01 - Synthèse Globale — LAB-01 → LAB-04](01%20-%20Synthese%20Globale%20-%20LAB-01%2C%20LAB-01%2B%20%26%20LAB-02.md) | Synthèse transversale consolidant `LAB-01` → `LAB-04` (`5` bancs, `4 750+` runs, `84` exos, graphe `9` axes) |
 | [05 - Exploration Rattle-CUDA (LAB-05)](Projets/05%20-%20Exploration%20Rattle-CUDA/00%20-%20Dashboard%20Projet.md) | Portage GPU Driver API (`Voie A`, `100 % proved-o3`), duel hôte pur `J1`/`J2` et preuve formelle Host↔GPU `J3` ([Synthèse LAB-05](Projets/05%20-%20Exploration%20Rattle-CUDA/Synthese%20-%20LAB-05%20-%20i5-10600KF%20+%20RTX%203070%20+%2032%20Go%20DDR4.md)) |
 | [00 - Dashboard Lab.md](00%20-%20Dashboard%20Lab.md) | Version Obsidian du Dashboard général |
@@ -237,3 +290,4 @@ Pour les utilisateurs ouvrant ce dépôt comme vault Obsidian, les **21 catégor
 | 2026-12-29 | **LAB-04** | Création, implémentation (`72` implémentations *from scratch* en `Python+`, `Rust AVX2+Rayon` et `Rattle proved-o3`) et exécution complète de [LAB-04 — Architectures Réseaux de Neurones & Constellation sLLM](Projets/04%20-%20Benchmark%20Architectures%20Reseaux%20de%20Neurones%20&%20Constellation%20sLLM/00%20-%20Dashboard%20Projet.md) (**24 architectures en 8 familles**, **`24/24` prouvées `proved-o3` & validées** en `MT 8T` + `1T`) : **Rust `10` · `Python+` `8` · Rattle `6`**, temps cumulé **`8,41 s` Rattle** vs `14,29 s` `Py+`, `Max RSS` **`15,4 Mo`** vs `177,4 Mo`, **`EX24` Constellation sLLM** (`Rust 62,2 ms` / `Rattle 74,5 ms` vs `Py+ 460,9 ms`, hybride **`33,2 ms`**) + [Guide Constellation sLLM](Projets/04%20-%20Benchmark%20Architectures%20Reseaux%20de%20Neurones%20&%20Constellation%20sLLM/03%20-%20Synthese%20Globale%20LAB-04%20&%20Guide%20Constellation%20sLLM.md) |
 | 2026-12-29 | **LAB-05** | Création, audit **Phase 0 (`4/4` → Voie A directe)** et exécution complète de [LAB-05 — Exploration Rattle-CUDA](Projets/05%20-%20Exploration%20Rattle-CUDA/00%20-%20Dashboard%20Projet.md) (`RTX 3070` WSL2, **`100 % proved-o3`** avec `axioms = ["rcuda_sys"]`) : `J1` bit-exact (`TTFK 200,0 ms`, `Max RSS 1,89 → 114,1 Mo`, **`-32,2 Mo`** vs Rust), `J2` mêmes `.ptx` (`EX02 cuGraph 1 014,7 ns/node` & `P99 10,18 ms`, `EX10 2 087,1 tok/s`, `EX11 Q4_0+cuGraph 736,4 tok/s` pour `105,0 Mo` RAM), et `J3` (`DeviceBuf<T>` prouvé + **`3/3` tests négatifs rejetés à la compilation**) → [Synthèse LAB-05](Projets/05%20-%20Exploration%20Rattle-CUDA/Synthese%20-%20LAB-05%20-%20i5-10600KF%20+%20RTX%203070%20+%2032%20Go%20DDR4.md) |
 | 2026-12-29 | **LAB-02 & LAB-03 (`Rattle-CUDA`)** | **Relance intégrale des `28` exercices GPU où Rattle était disqualifié** (`16/16` `LAB-02` + `12/12` GPU / `25` modes `LAB-03`) avec **`rcuda_sys` Driver+cuBLAS** et **`.ptx` AOT `sm_86`**, **`28/28` binaires prouvés `proved-o3`** (`41/41` configs validées sur `RTX 3070`) : en **`LAB-02`**, `Rattle-CUDA` termine **#1 GM Kernel (`37,80×`)**, **#1 GM E2E (`5,78×`)**, **#1 cumul E2E (`621,3 ms`)** et **#1 RSS GPU Linux (`159,1 Mo`)** (`EX13` **`2,84×`** > `Rust/CUDA`) ; en **`LAB-03`**, **`Rattle` couvre `16/16` exos** (`EX03` **#1 `73,6 ms`**, `EX02` direct **`1,80×`**, `EX04` `3/4` modes, `EX14` `+4,1 %`, `EX15` `P99 0,420 ms`, `EX12` SHA-256 bit-exact, `-48` à `-326 Mo` RAM sur `25/25` modes) |
+| 2026-12-29 | **Lab (Reproduction)** | Ajout de la **voie de reproduction rapide** : environnement Python épinglé ([`pyproject.toml`](pyproject.toml), [`uv.lock`](uv.lock), [`requirements/`](requirements/) par profils `cpu`/`sys`/`gpu`/`charts`) et point d'entrée unique [`repro.py`](repro.py) (`doctor`, `verify-refs`, `quick`, `run <lab>` non destructifs dans `repro_runs/` avec comparaison automatique aux checksums de référence) |
