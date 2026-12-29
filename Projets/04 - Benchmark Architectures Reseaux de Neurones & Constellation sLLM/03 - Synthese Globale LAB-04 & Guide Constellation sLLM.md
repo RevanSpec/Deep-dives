@@ -156,3 +156,41 @@ flowchart TD
 > 1. **Entraîner / Distiller / Fine-tuner (LoRA)** hors-ligne en **`Python+` / PyTorch**,
 > 2. **Servir l'orchestrateur, le batching concurrent, les GNN, CNN, MoE et Décodeurs GQA** en **`Rust`**,
 > 3. **Isoler les micro-modèles exposés / ultra-sobres (`Routeur`, `Garde-fou SNN`, `BitNet 1.58-bit`, `Mamba S6`, `GAT`, `Encodeur`)** en **`Rattle proved-o3`** (binaire autonome ou bibliothèque C-ABI zéro-copie), combinant **vitesse maximale, empreinte mémoire minimale (`1–30 Mo`) et sécurité mémoire mathématiquement prouvée (`0 unsafe`)**.
+
+---
+
+## 6. Volume de Code — Lignes de Code par Exercice et par Langage (`EX01` → `EX24`)
+
+> [!note] Enseignement sur la concision (*from scratch*, lignes totales par fichier source)
+> Contrairement à l'idée reçue, **sur les 24 architectures complètes, `Rust` n'est que `+2,1 %` plus verbeux que `Python+`** (`7 580` vs `7 423` lignes hors bibliothèque commune) et **`Rattle proved-o3` seulement `+9,0 %`** (`8 090` lignes, écart dû à l'absence de `Rayon` imposant des découpages `thread::scope` manuels et aux boucles `Simd<f32, 8>`).
+> Mieux : **sur les 8 architectures structurées, creuses ou composées (`EX17` → `EX24`), `Rust` est systématiquement PLUS CONCIS que `Python+` (`-18 %` en moyenne, `-25 %` sur la Constellation `EX24` : `521` vs `696` lignes)**, car `Numba @njit` impose de dupliquer les kernels `seq`/`par`, d'ajouter des `warmup()` et de passer tous les tenseurs en arguments plats faute de `struct` zéro-coût.
+
+| ID | Architecture | `Python+` (lignes) | `Rust` (lignes) | `Rattle` (lignes) | Ratio `Rust / Py+` | Ratio `Rattle / Py+` | Plus concis |
+|---|---|---:|---:|---:|---:|---:|---|
+| *Core* | *Bibliothèque commune (`nn_common` / `lib.rs` / `lib.rt`)* | *149* | *612* | *556* | *4,11×* | *3,73×* | *Python+ (OpenBLAS)* |
+| **EX01** | [[Exercices/EX01 - ResMLP SwiGLU & RMSNorm\|ResMLP SwiGLU]] | **321** | 442 | 441 | 1,38× | 1,37× | **Python+** |
+| **EX02** | [[Exercices/EX02 - Autoencodeur Variationnel VAE\|VAE (ELBO)]] | **313** | 380 | 386 | 1,21× | 1,23× | **Python+** |
+| **EX03** | [[Exercices/EX03 - KAN Kolmogorov-Arnold Network\|KAN B-Splines]] | **264** | 312 | 339 | 1,18× | 1,28× | **Python+** |
+| **EX04** | [[Exercices/EX04 - Modern Hopfield & RBF Network\|Hopfield & RBF]] | **158** | 186 | 208 | 1,18× | 1,32× | **Python+** |
+| **EX05** | [[Exercices/EX05 - TCN Causal Dilated Conv1D\|TCN Conv1D]] | **361** | 364 | 397 | 1,01× | 1,10× | **Python+** |
+| **EX06** | [[Exercices/EX06 - CNN 2D Moderne Depthwise-Separable\|CNN 2D ConvNeXt]] | **468** | 531 | 580 | 1,13× | 1,24× | **Python+** |
+| **EX07** | [[Exercices/EX07 - U-Net 2D Skip Connections\|U-Net 2D]] | **243** | 275 | 267 | 1,13× | 1,10× | **Python+** |
+| **EX08** | [[Exercices/EX08 - GRU 2 Couches & BPTT\|GRU + BPTT]] | 286 | **281** | 293 | 0,98× | 1,02× | **Rust** |
+| **EX09** | [[Exercices/EX09 - LSTM 2 Couches & BPTT\|LSTM + BPTT]] | 265 | **256** | 267 | 0,97× | 1,01× | **Rust** |
+| **EX10** | [[Exercices/EX10 - RWKV Time-Mix & Channel-Mix\|RWKV O(1)]] | 233 | **227** | 237 | 0,97× | 1,02× | **Rust** |
+| **EX11** | [[Exercices/EX11 - Mamba Selective SSM S6\|Mamba S6 SSM]] | 256 | **249** | 295 | 0,97× | 1,15× | **Rust** |
+| **EX12** | [[Exercices/EX12 - Hyena Long-Conv FFT\|Hyena FFT]] | **165** | 296 | 318 | 1,79× | 1,93× | **Python+** *(np.fft)* |
+| **EX13** | [[Exercices/EX13 - Transformer Encodeur BERT & LoRA\|Transf. Enc + LoRA]] | **378** | 399 | 436 | 1,06× | 1,15× | **Python+** |
+| **EX14** | [[Exercices/EX14 - Transformer Decodeur GQA RoPE KV-Cache\|Transf. Dec GQA]] | **473** | 515 | 559 | 1,09× | 1,18× | **Python+** |
+| **EX15** | [[Exercices/EX15 - Sparse MoE Top-2 Routing\|Sparse MoE Top-2]] | **402** | 452 | 471 | 1,12× | 1,17× | **Python+** |
+| **EX16** | [[Exercices/EX16 - Cross-Attention & Perceiver IO\|Perceiver IO]] | **219** | 232 | 255 | 1,06× | 1,16× | **Python+** |
+| **EX17** | [[Exercices/EX17 - GNN GCN & GraphSAGE CSR\|GNN CSR + Train]] | 339 | 323 | **296** | 0,95× | 0,87× | **Rattle** |
+| **EX18** | [[Exercices/EX18 - GAT Graph Attention Network\|GAT 4-Head CSR]] | 330 | **289** | 299 | 0,88× | 0,91× | **Rust** |
+| **EX19** | [[Exercices/EX19 - BitNet 1.58-bit & INT4 Q4_0\|BitNet 1.58b / Q4]] | 330 | **266** | 299 | 0,81× | 0,91× | **Rust** |
+| **EX20** | [[Exercices/EX20 - SNN Spiking Neural Network LIF\|SNN LIF Creux]] | 183 | **168** | 220 | 0,92× | 1,20× | **Rust** |
+| **EX21** | [[Exercices/EX21 - Diffusion & Flow Matching Latent\|Flow Matching]] | 312 | 266 | **264** | 0,85× | 0,85× | **Rattle** |
+| **EX22** | [[Exercices/EX22 - Neural ODE & Liquid Neural Network\|Neural ODE LTC]] | 177 | **150** | 178 | 0,85× | 1,01× | **Rust** |
+| **EX23** | [[Exercices/EX23 - NTM Memoire Episodique Differentielle\|NTM Mémoire]] | 251 | **200** | 226 | 0,80× | 0,90× | **Rust** |
+| **EX24** | [[Exercices/EX24 - Constellation sLLM Bout-en-Bout\|Constellation sLLM]] | 696 | **521** | 559 | 0,75× | 0,80× | **Rust** |
+| **TOTAL** | **`24` exercices (hors `nn_common`)** | **7 423** | **7 580** | **8 090** | **1,02×** | **1,09×** | **Python+ (`12`) · Rust (`10`) · Rattle (`2`)** |
+| **TOTAL+** | **Avec bibliothèque commune (`nn_common`)** | **7 572** | **8 192** | **8 646** | **1,08×** | **1,14×** | *Moy. `309` / `316` / `337` l./exo* |

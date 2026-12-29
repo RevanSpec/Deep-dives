@@ -146,7 +146,107 @@ xychart-beta
 
 ---
 
-## 5. Index complet des rapports & jeux de données du Lab
+## 5. Volume & Concision du Code — Lignes de Code par Exercice et par Langage (`84` Exercices)
+
+> [!note] Synthèse du volume de code (`84` exercices × toutes les piles, comptage exact des lignes source)
+> L'analyse des **`~89 000` lignes de code de benchmark** écrites sur `LAB-01` → `LAB-04` révèle un paradoxe fort :
+> - **En CPU pur & Architectures NN (`LAB-01` & `LAB-04`)**, **`Rust` et `Rattle` sont aussi concis voire plus concis que `Python+` (`Numba`)** : sur `LAB-01`, `Rust` (`4 728` l.) et `Rattle` (`4 831` l.) comptent **moins de lignes que `Python+` (`5 203` l.)** ; sur `LAB-04`, `Rust` (`7 580` l.) n'est qu'à **`+2,1 %`** de `Python+` (`7 423` l.) et devient **`20–25 %` plus court** sur les architectures complexes (`EX17`–`EX24`, dont `EX24` Constellation : `521` l. Rust vs `696` l. `Python+`).
+> - **En GPU & Systèmes (`LAB-02` & `LAB-03`)**, l'écart de verbosité réapparaît nettement : `PyTorch` (`1 396` l.) reste **`2,0×` plus court que `Rust / CUDA`** (`2 777` l.) et **`3,16×` plus court que `Rust / wgpu`** (`4 418` l., coût du boilerplate Vulkan/WGSL) ; sur `LAB-03`, `Python` (`6 873` l.) reste **`1,45–1,59×`** plus court que `Rattle/Rattle-CUDA` (`9 966` l.) et `Rust` (`10 909` l.).
+
+### 5.1 Récapitulatif global par Lab (hors bibliothèques communes)
+
+| Lab | Exos | `Python` / `PyTorch` | `Python+` / `Triton` | `Rust` (`CPU/OS/CUDA`) | `Rust / wgpu` | `Rattle` (`CPU / CUDA`) | Bibliothèques communes |
+|---|---:|---:|---:|---:|---:|---:|---|
+| **LAB-01 & 01+** *(CPU & Preuve)* | 28 | **4 125** (`147`/exo) | 5 203 (`186`/exo) | 4 728 (`169`/exo) | — | 4 831 (`173`/exo) | — |
+| **LAB-02** *(GPU Kernels)* | 16 | **1 396** (`87`/exo) | 2 113 (`132`/exo) | 1 679 CPU · 2 777 CUDA | 4 418 (`276`/exo) | 3 522 (`220`/exo) | `wgpu lib.rs` (`103`) |
+| **LAB-03** *(Systèmes & Moteurs)* | 16 | **6 873** (`430`/exo) | *(inclus col. Py)* | 10 909 (`682`/exo) | 2 625 *(4 exos)* | 9 966 (`623`/exo) | `loadgen` (`447`), `lib.rs` (`119`+`107`) |
+| **LAB-04** *(24 Archis NN & sLLM)* | 24 | — | **7 423** (`309`/exo) | 7 580 (`316`/exo) | — | 8 090 (`337`/exo) | `nn_common` (`149` Py+ / `612` Rs / `556` Rt) |
+
+### 5.2 Détail `LAB-01` & `LAB-01+` (`28` exercices CPU)
+
+| ID | Exercice | `Python` | `Python+` | `Rust` | `Rattle` | ID | Exercice | `Python` | `Python+` | `Rust` | `Rattle` |
+|---|---|---:|---:|---:|---:|---|---|---:|---:|---:|---:|
+| **EX01** | Crible d'Ératosthène | 40 | 47 | 43 | 45 | **EX15** | Transformer Self-Attn | 146 | 165 | 163 | 165 |
+| **EX02** | MatMul `256×256` | 46 | 35 | 50 | 52 | **EX16** | SVM RBF (SMO) | 195 | 209 | 222 | 224 |
+| **EX03** | Tri Quicksort | 94 | 123 | 113 | 115 | **EX17** | PCA / SVD | 196 | 187 | 226 | 231 |
+| **EX04** | Monte Carlo Pi | 46 | 53 | 42 | 44 | **EX18** | KD-Tree & 5-NN | 219 | 271 | 253 | 255 |
+| **EX05** | Fréquence de Mots | 101 | 228 | 128 | 130 | **EX19** | HMM Forward & Viterbi | 193 | 234 | 221 | 223 |
+| **EX06** | Simulation N-Corps 3D | 176 | 202 | 213 | 215 | **EX20** | CNN 2D & INT8 | 208 | 262 | 239 | 241 |
+| **EX07** | Arithmétique `u128` | 199 | 323 | 237 | 239 | **EX21** | AM Multi-Thread & Mutex | 100 | 116 | 104 | 106 |
+| **EX08** | Mandelbrot & IEEE-754 | 126 | 135 | 132 | 134 | **EX22** | AM Async & Pinning | 57 | 67 | 79 | 81 |
+| **EX09** | Dijkstra Pathologique | 143 | 263 | 157 | 159 | **EX23** | AM Contrats AnTT & SIMD | 67 | 80 | 89 | 129 |
+| **EX10** | N-Reines & Levenshtein | 101 | 140 | 105 | 107 | **EX24** | AM OS I/O & LZ77 | 164 | 287 | 255 | 257 |
+| **EX11** | Régression Logistique | 123 | 134 | 134 | 136 | **EX25** | AM RAM & Latence P99 | 87 | 134 | 93 | 95 |
+| **EX12** | K-Means++ | 160 | 168 | 183 | 185 | **EX26** | AM `dyn` & Génériques | 256 | 191 | 259 | 261 |
+| **EX13** | Gradient Boosted Trees | 187 | 241 | 226 | 228 | **EX27** | AM Erreurs & Parseur | 211 | 379 | 249 | 251 |
+| **EX14** | MLP + Adam | 254 | 298 | 273 | 281 | **EX28** | AM GNN, MCMC & INT4 | 230 | 231 | 240 | 242 |
+| **TOT.** | **Total `LAB-01` (28 exos)** | **4 125** | **5 203** | **4 728** | **4 831** | *Moy.* | *Moyenne / exercice* | *147* | *186* | *169* | *173* |
+
+### 5.3 Détail `LAB-02` (`16` exercices GPU)
+
+| ID | Exercice GPU | `Rust CPU` | `PyTorch` | `Triton` | `Rust CUDA` | `Rust wgpu` | `Rattle-CUDA` (`.rt`+`.cu`) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **EX01** | Bandwidth & Fusion | 80 | 74 | 88 | 128 | 221 | 138 |
+| **EX02** | GEMM Dense | 72 | 81 | 156 | 112 | 272 | 118 |
+| **EX03** | Reduce & Scan | 94 | 63 | 103 | 164 | 345 | 228 |
+| **EX04** | Histogramme Atomiques | 79 | 81 | 104 | 129 | 266 | 179 |
+| **EX05** | Stencil 2D / 3D | 100 | 108 | 145 | 198 | 243 | 224 |
+| **EX06** | N-Corps GPU | 151 | 121 | 157 | 202 | 338 | 249 |
+| **EX07** | SpMV Creux CSR | 122 | 87 | 170 | 285 | 437 | 367 |
+| **EX08** | Monte Carlo / Divergence | 134 | 97 | 143 | 177 | 218 | 210 |
+| **EX09** | Attention / SDPA | 104 | 88 | 151 | 201 | 271 | 240 |
+| **EX10** | LayerNorm / Softmax | 127 | 99 | 128 | 190 | 252 | 236 |
+| **EX11** | Quantifié `INT4 Q4_0` | 100 | 86 | 131 | 173 | 267 | 215 |
+| **EX12** | Conv2D / Im2Col | 245 | 117 | 257 | 346 | 570 | 444 |
+| **EX13** | AM Micro-Kernels | 43 | 62 | 76 | 106 | 131 | 147 |
+| **EX14** | AM PCIe & Streams | 52 | 82 | 92 | 133 | 210 | 206 |
+| **EX15** | AM Pression VRAM & P99 | 68 | 77 | 84 | 111 | 167 | 153 |
+| **EX16** | AM `FP64` 1:64 | 108 | 73 | 128 | 122 | 210 | 168 |
+| **TOTAL** | **16 exercices (`+103` `wgpu lib.rs`)** | **1 679** | **1 396** | **2 113** | **2 777** | **4 418** | **3 522** |
+
+### 5.4 Détail `LAB-03` (`16` exercices Systèmes, Moteurs & Architectures Complètes)
+
+| ID | Piste & Exercice | `Python` (`PyTorch`/`Triton`/`OS`) | `Rust` (`OS` / `CUDA`) | `Rust / wgpu` | `Rattle` / `Rattle-CUDA` (`.rt` + `.cu`) |
+|---|---|---:|---:|---:|---:|
+| **EX01** | A — Fusion `torch.compile` vs Manuels | 333 | 584 | — | 592 *(342 + 250)* |
+| **EX02** | A — CUDA Graphs `10k` Micro-Kernels | 331 | 212 | — | 252 *(232 + 20)* |
+| **EX03** | A — Formes Dynamiques & Graph Breaks | 286 | 344 | — | 409 *(319 + 90)* |
+| **EX04** | A — Training Compilé + Checkpointing | 174 | 557 | — | 603 *(432 + 171)* |
+| **EX05** | B — Stockage Async `io_uring` `O_DIRECT` | 196 | 502 | — | 171 *(CPU)* |
+| **EX06** | B — Sérialisation Zéro-Copie (`200k`) | 417 | 336 | — | 296 *(CPU)* |
+| **EX07** | B — Serveur HTTP/1.1 C10K (`10k` conn.) | 195 | 242 *(+447 loadgen)* | — | 300 *(CPU)* |
+| **EX08** | B — Broker Streaming `mmap` + `sendfile` | 261 | 318 | — | 324 *(CPU)* |
+| **EX09** | C — Transformer `12`L Prefill vs Decode | 551 | 859 | — | 756 *(485 + 271)* |
+| **EX10** | C — PagedAttention & Continuous Batch. | 738 | 733 | — | 806 *(629 + 177)* |
+| **EX11** | C — LLM Quantifié `INT4` & Spéculatif | 554 | 1 352 | — | 1 082 *(617 + 465)* |
+| **EX12** | C — Pipeline BPE `32k` + Sampling GPU | 623 | 989 | — | 1 290 *(909 + 381)* |
+| **EX13** | D — Path Tracing Monte Carlo & `LBVH` | 804 | 1 234 | 582 | 944 *(461 + 483)* |
+| **EX14** | D — Pipeline Graphique *GPU-Driven* | 316 | 496 | 658 | 455 *(330 + 125)* |
+| **EX15** | D — Corps Rigides `16 384` `XPBD` | 549 | 994 | 654 | 771 *(433 + 338)* |
+| **EX16** | D — Fluide `SPH` `262k` + Tissu `XPBD` | 545 | 1 157 | 731 | 915 *(351 + 564)* |
+| **TOTAL** | **16 exercices (`+119` CUDA / `+107` wgpu lib)** | **6 873** | **10 909** | **2 625** | **9 966** |
+
+### 5.5 Détail `LAB-04` (`24` Architectures de Réseaux de Neurones & Constellation sLLM)
+
+| ID | Architecture (`F1`–`F4`) | `Py+` | `Rust` | `Rattle` | ID | Architecture (`F5`–`F8`) | `Py+` | `Rust` | `Rattle` |
+|---|---|---:|---:|---:|---|---|---:|---:|---:|
+| **EX01** | ResMLP SwiGLU | **321** | 442 | 441 | **EX13** | Transf. Enc + LoRA | **378** | 399 | 436 |
+| **EX02** | VAE (ELBO) | **313** | 380 | 386 | **EX14** | Transf. Dec GQA | **473** | 515 | 559 |
+| **EX03** | KAN B-Splines | **264** | 312 | 339 | **EX15** | Sparse MoE Top-2 | **402** | 452 | 471 |
+| **EX04** | Hopfield & RBF | **158** | 186 | 208 | **EX16** | Perceiver IO | **219** | 232 | 255 |
+| **EX05** | TCN Conv1D | **361** | 364 | 397 | **EX17** | GNN CSR + Train | 339 | 323 | **296** |
+| **EX06** | CNN 2D ConvNeXt | **468** | 531 | 580 | **EX18** | GAT 4-Head CSR | 330 | **289** | 299 |
+| **EX07** | U-Net 2D | **243** | 275 | 267 | **EX19** | BitNet 1.58b / Q4 | 330 | **266** | 299 |
+| **EX08** | GRU + BPTT | 286 | **281** | 293 | **EX20** | SNN LIF Creux | 183 | **168** | 220 |
+| **EX09** | LSTM + BPTT | 265 | **256** | 267 | **EX21** | Flow Matching | 312 | 266 | **264** |
+| **EX10** | RWKV O(1) | 233 | **227** | 237 | **EX22** | Neural ODE LTC | 177 | **150** | 178 |
+| **EX11** | Mamba S6 SSM | 256 | **249** | 295 | **EX23** | NTM Mémoire | 251 | **200** | 226 |
+| **EX12** | Hyena FFT | **165** | 296 | 318 | **EX24** | Constellation sLLM | 696 | **521** | 559 |
+| **TOT.** | **24 exos (`+149` / `+612` / `+556` core)** | **7 423** | **7 580** | **8 090** | *Moy.* | *Moyenne / architecture* | *309* | *316* | *337* |
+
+---
+
+## 6. Index complet des rapports & jeux de données du Lab
 
 | Projet | Statut | Rapports de synthèse | Données brutes & Visuels |
 |---|---|---|---|
