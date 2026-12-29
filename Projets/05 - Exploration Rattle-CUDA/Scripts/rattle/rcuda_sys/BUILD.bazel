@@ -1,0 +1,17 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+cc_library(
+    name = "rcuda_shim_c",
+    srcs = ["rcuda_shim.c"],
+    copts = ["-O3"],
+    linkopts = ["-ldl"],
+    visibility = ["//visibility:public"],
+)
+
+rattle_library(
+    name = "rcuda_sys",
+    cc_deps = [":rcuda_shim_c"],
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)

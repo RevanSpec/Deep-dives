@@ -7,11 +7,11 @@
 > Ce `README.md` reflète le [Dashboard Général du Lab](00%20-%20Dashboard%20Lab.md) dans un format 100 % compatible GitHub afin d'offrir une vue d'ensemble immédiate de l'état des projets et des résultats clés sans avoir à parcourir chaque dossier.
 
 > [!TIP]
-> **🌐 Synthèse Globale Transversale (`LAB-01`, `LAB-01+`, `LAB-02` & `LAB-03` — `8 / 8` campagnes terminées)** : consultez [**01 - Synthèse Globale — LAB-01 → LAB-03 (CPU · OS · GPU · Moteurs)**](01%20-%20Synthese%20Globale%20-%20LAB-01%2C%20LAB-01%2B%20%26%20LAB-02.md) — bilan consolidé des **`3 900+` runs sur 2 machines**, **`60` exercices uniques**, **`8` familles de piles**, **`100 %` validés**, avec le **graphe comparatif des forces & faiblesses par langage**, les 7 lois transversales et la matrice de décision unifiée.
+> **🌐 Synthèse Globale Transversale (`LAB-01` → `LAB-04` — `9 / 10` campagnes machine terminées)** : consultez [**01 - Synthèse Globale — LAB-01 → LAB-04 (CPU · OS · GPU · Moteurs · Architectures NN & sLLM)**](01%20-%20Synthese%20Globale%20-%20LAB-01%2C%20LAB-01%2B%20%26%20LAB-02.md) — bilan consolidé des **`4 750+` runs sur 2 machines**, **`84` exercices uniques**, **`8` familles de piles**, **`100 %` validés**, avec le **graphe comparatif 9 axes des forces & faiblesses par langage**, les 8 lois transversales et la matrice de décision unifiée.
 
 ---
 
-## 🖥️ Fiches de Synthèse par Machine (`4` Labs × `2` Machines — `8 / 8` 🟢)
+## 🖥️ Fiches de Synthèse par Machine (`6` Labs × `2` Machines — `10 / 12` 🟢)
 
 | Lab | 🖥️ `i5-10600KF + RTX 3070 + 32 Go DDR4` *(WSL2 + Win Vulkan)* | 💻 `i7-13700H + RTX A1000 + 32 Go DDR5` *(Fedora 44 natif + Dual-GPU UHD)* |
 |---|---|---|
@@ -19,6 +19,8 @@
 | **LAB-01+** (`28` exos 4 col.) | 🟢 [Fiche i5 + RTX 3070](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/Synthese%20-%20LAB-01+%20-%20i5-10600KF%20+%20RTX%203070%20+%2032%20Go%20DDR4.md) (`4` col. : `Rattle 12 · Py+ 10 · Rust 6`) | 🟢 [Fiche i7 + RTX A1000](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/Synthese%20-%20LAB-01+%20-%20i7-13700H%20+%20RTX%20A1000%20+%2032%20Go%20DDR5.md) (`4` col. : `Py+ 16 · Rattle 7 · Rust 5`, `112/112` ✅) |
 | **LAB-02** (`16` exos GPU) | 🟢 [Fiche i5 + RTX 3070](Projets/02%20-%20Benchmark%20GPU%20Python%20Rust/Synthese%20-%20LAB-02%20-%20i5-10600KF%20+%20RTX%203070%20+%2032%20Go%20DDR4.md) (`16/16` ✅ · `418 GB/s` · `CUDA 7 / wgpu 5 / Tr 2 / PT 2`) | 🟢 [Fiche i7 + RTX A1000](Projets/02%20-%20Benchmark%20GPU%20Python%20Rust/Synthese%20-%20LAB-02%20-%20i7-13700H%20+%20RTX%20A1000%20+%2032%20Go%20DDR5.md) (`16/16` ✅ · Dual-GPU UHD · `CUDA 8 / Tr 5 / wgpu 2 / PT 1`) |
 | **LAB-03** (`16` exos Systèmes & Moteurs) | 🟢 [Fiche i5 + RTX 3070](Projets/03%20-%20Benchmark%20Systemes%20Moteurs%20&%20Architectures%20Completes/Synthese%20-%20LAB-03%20-%20i5-10600KF%20+%20RTX%203070%20+%2032%20Go%20DDR4.md) (`16/16` ✅ · `104` configs · `Rust 13/16`) | 🟢 [Fiche i7 + RTX A1000](Projets/03%20-%20Benchmark%20Systemes%20Moteurs%20&%20Architectures%20Completes/Synthese%20-%20LAB-03%20-%20i7-13700H%20+%20RTX%20A1000%20+%2032%20Go%20DDR5.md) (`16/16` ✅ · `108` configs · `Rust 12/16` · Dual-GPU UHD `4/4`) |
+| **LAB-04** (`24` Archis NN & Constellation sLLM) | 🟢 [Fiche i5-10600KF](Projets/04%20-%20Benchmark%20Architectures%20Reseaux%20de%20Neurones%20&%20Constellation%20sLLM/Synthese%20-%20LAB-04%20-%20i5-10600KF%20+%20RTX%203070%20+%2032%20Go%20DDR4.md) (`24/24` ✅ & `proved-o3` · `Rust 10 · Py+ 8 · Rattle 6`) | ⏳ *(À exécuter ultérieurement sur Fedora 44)* |
+| **LAB-05** (`Rattle-CUDA` · FFI & Preuve Host-GPU) | 🟢 [Fiche i5 + RTX 3070](Projets/05%20-%20Exploration%20Rattle-CUDA/Synthese%20-%20LAB-05%20-%20i5-10600KF%20+%20RTX%203070%20+%2032%20Go%20DDR4.md) (`Voie A` · `100 % proved-o3` · `EX11 736 tok/s` · `-32 Mo` RAM · `3/3` rejets `AnTT`) | ⏳ *(Campagne miroir Fedora 44 optionnelle)* |
 
 ---
 
@@ -30,6 +32,8 @@
 | **LAB-01+** | **Variante `Python+` (NumPy / SciPy / Numba)** *(extension LAB-01)* | 🟢 Terminé | Haute | `100 %` | `benchmark` | **Campagnes complètes 4 colonnes** (`1 344` runs, `224/224` checksums) : `i5` (**Rattle `12` · `Py+` `10` · Rust `6`**) & `i7` (**`Py+` `16` · Rattle `7` · Rust `5`**, mais `wall` `9,43 s` vs `0,63 s` Rust / `0,64 s` Rattle). → [Analyse Python+](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/06%20-%20Analyse%20Python%2B%20%28NumPy%20SciPy%20Numba%29%20-%20Campagne%20i7-13700H.md) · [Protocole](Projets/01%20-%20Benchmark%20Python%20Rust%20Rattle/Scripts/python_plus/PROTOCOLE.md) |
 | **LAB-02** | [**02 - Benchmark GPU Python vs Rust**](Projets/02%20-%20Benchmark%20GPU%20Python%20Rust/00%20-%20Dashboard%20Projet.md) *(PyTorch / Triton / CUDA / wgpu)* | 🟢 Terminé | Haute | `100 %` | `gpu` | **16 exercices (4 séries + 4 Angles Morts GPU)** exécutés sur **2 machines** (`RTX 3070 8 Go` `418 GB/s` : `CUDA 7 / wgpu 5 / Triton 2 / PyTorch 2` + `RTX A1000 6 Go` & `Intel UHD` : `CUDA 8 / Triton 5 / wgpu 2 / PyTorch 1`, `160/160` validations). → [Synthèse Globale](Projets/02%20-%20Benchmark%20GPU%20Python%20Rust/03%20-%20Synthese%20Globale%20LAB-02.md) |
 | **LAB-03** | [**03 - Benchmark Systèmes, Moteurs & Architectures Complètes**](Projets/03%20-%20Benchmark%20Systemes%20Moteurs%20&%20Architectures%20Completes/00%20-%20Dashboard%20Projet.md) *(DL, OS/IO, LLM, 3D & Physique)* | 🟢 Terminé | Haute | `100 %` | `systemes-moteurs` | **16 exercices en 4 pistes** exécutés sur **2 machines** (`212` configs validées `100 %`) : `i5+3070` (**Rust `13/16`**, `2 820 FPS`, `250 MPart/s`, `2 089 tok/s`) & `i7+A1000+UHD` (**Rust `12/16`**, `io_uring 150,8k/297,2k IOPS`, **Rattle `11 850 Mo/s`**, `tokio 607k RPS`, `Q4_0+Spec 16,98 tok/J`, `Intel UHD` bat `Triton` sur `RTX A1000` sur `3/4` exos Piste D). → [Synthèse Globale](Projets/03%20-%20Benchmark%20Systemes%20Moteurs%20&%20Architectures%20Completes/03%20-%20Synthese%20Globale%20LAB-03.md) |
+| **LAB-04** | [**04 - Benchmark Architectures Réseaux de Neurones & Constellation sLLM**](Projets/04%20-%20Benchmark%20Architectures%20Reseaux%20de%20Neurones%20&%20Constellation%20sLLM/00%20-%20Dashboard%20Projet.md) *(Python+ / Rust / Rattle)* | 🟢 Terminé | Haute | `100 %` | `ia-architectures` | **24 architectures en 8 familles** (`72` implémentations *from scratch*, **`24/24` prouvées `proved-o3` & validées** en `MT 8T` + `1T`) : **Rust `10` · `Py+` `8` · Rattle `6`** (`MT`), cumul **`8,41 s` Rattle** / `8,53 s` Rust vs `14,29 s` `Py+`, `Max RSS` **`15,4 Mo`** vs `177,4 Mo`, **`EX24` Constellation sLLM** (`6` micro-modèles) : `Rust 62,2 ms`, `Rattle 74,5 ms` vs `Py+ 460,9 ms` (hybride **`33,2 ms`**). → [Synthèse Globale & Guide Constellation sLLM](Projets/04%20-%20Benchmark%20Architectures%20Reseaux%20de%20Neurones%20&%20Constellation%20sLLM/03%20-%20Synthese%20Globale%20LAB-04%20&%20Guide%20Constellation%20sLLM.md) |
+| **LAB-05** | [**05 - Exploration Rattle-CUDA**](Projets/05%20-%20Exploration%20Rattle-CUDA/00%20-%20Dashboard%20Projet.md) *(FFI Driver API & Preuve Formelle Host-GPU)* | 🟢 Terminé | Haute | `100 %` | `gpu-preuve-formelle` | **Phase 0 `4/4` → Voie A directe** (`cc_library` + `dlopen` `libcuda.so.1` + **`proved-o3` `AnTT`**) sur `RTX 3070` : `J1` bit-exact (`TTFK 200 ms`, `Max RSS 1,89 → 114,1 Mo`, `-32,2 Mo` vs Rust), `J2` mêmes `.ptx` (`EX02 cuGraph 1 015 ns/node`, `EX10 2 087 tok/s`, `EX11 Q4_0+cuGraph 736,4 tok/s` pour `105,0 Mo` RAM), `J3` `DeviceBuf<T>` prouvé + **`3/3` tests négatifs rejetés à la compilation**. → [Synthèse LAB-05](Projets/05%20-%20Exploration%20Rattle-CUDA/Synthese%20-%20LAB-05%20-%20i5-10600KF%20+%20RTX%203070%20+%2032%20Go%20DDR4.md) |
 
 *(Dans Obsidian, la base interactive [00 - Projets.base](00%20-%20Projets.base) génère automatiquement les onglets filtrés `Vue globale`, `En cours`, `À faire`, `Terminés`, `En pause & Archivés`.)*
 
@@ -65,6 +69,12 @@
 - *(Pour ajouter un nouveau projet, utiliser [Template - Projet Lab.md](90%20-%20Templates/Template%20-%20Projet%20Lab.md) dans `Projets/`.)*
 
 ### 🟢 Terminés / Traités
+- **LAB-05** — [05 - Exploration Rattle-CUDA](Projets/05%20-%20Exploration%20Rattle-CUDA/00%20-%20Dashboard%20Projet.md) (`100 %` sur `i5-10600KF + RTX 3070` WSL2 — Phase 0 `4/4` Voie A, `J1` + `J2` mêmes `.ptx` + `J3` contrats formels `AnTT proved-o3`) :
+  - **Rapports** : [Synthèse LAB-05 (i5 + RTX 3070)](Projets/05%20-%20Exploration%20Rattle-CUDA/Synthese%20-%20LAB-05%20-%20i5-10600KF%20+%20RTX%203070%20+%2032%20Go%20DDR4.md) · [Protocole & Phase 0](Projets/05%20-%20Exploration%20Rattle-CUDA/02%20-%20Protocole%20&%20Verification%20Phase%200%20-%20LAB-05.md)
+  - **Données & Runner** : [results_lab05_i5_10600kf_rtx_3070.json](Projets/05%20-%20Exploration%20Rattle-CUDA/Resultats/results_lab05_i5_10600kf_rtx_3070.json) · [run_lab05_benchmarks.py](Projets/05%20-%20Exploration%20Rattle-CUDA/Scripts/run_lab05_benchmarks.py)
+- **LAB-04** — [04 - Benchmark Architectures Réseaux de Neurones & Constellation sLLM](Projets/04%20-%20Benchmark%20Architectures%20Reseaux%20de%20Neurones%20&%20Constellation%20sLLM/00%20-%20Dashboard%20Projet.md) (`100 %` sur `i5-10600KF` WSL2 — **24 architectures en 8 familles**, **`72` implémentations *from scratch***, **`24/24` prouvées `proved-o3` & validées** en `MT 8T` + `1T`) :
+  - **Rapports** : [03 - Synthèse Globale & Guide Constellation sLLM](Projets/04%20-%20Benchmark%20Architectures%20Reseaux%20de%20Neurones%20&%20Constellation%20sLLM/03%20-%20Synthese%20Globale%20LAB-04%20&%20Guide%20Constellation%20sLLM.md) · [Fiche i5-10600KF](Projets/04%20-%20Benchmark%20Architectures%20Reseaux%20de%20Neurones%20&%20Constellation%20sLLM/Synthese%20-%20LAB-04%20-%20i5-10600KF%20+%20RTX%203070%20+%2032%20Go%20DDR4.md) · [Protocole LAB-04](Projets/04%20-%20Benchmark%20Architectures%20Reseaux%20de%20Neurones%20&%20Constellation%20sLLM/02%20-%20Cartographie%20&%20Protocole%20LAB-04.md)
+  - **Données & Runner** : [results_i5_10600kf_rtx_3070.json](Projets/04%20-%20Benchmark%20Architectures%20Reseaux%20de%20Neurones%20&%20Constellation%20sLLM/Resultats/results_i5_10600kf_rtx_3070.json) · [run_benchmarks.py](Projets/04%20-%20Benchmark%20Architectures%20Reseaux%20de%20Neurones%20&%20Constellation%20sLLM/Scripts/run_benchmarks.py)
 - **LAB-03** — [03 - Benchmark Systèmes, Moteurs & Architectures Complètes](Projets/03%20-%20Benchmark%20Systemes%20Moteurs%20&%20Architectures%20Completes/00%20-%20Dashboard%20Projet.md) (`100 %` sur **2 machines** — 16 exercices en 4 pistes, `212` configs validées `100 %`) :
   - **Rapports** : [03 - Synthèse Globale LAB-03](Projets/03%20-%20Benchmark%20Systemes%20Moteurs%20&%20Architectures%20Completes/03%20-%20Synthese%20Globale%20LAB-03.md) · [Fiche i5 + RTX 3070](Projets/03%20-%20Benchmark%20Systemes%20Moteurs%20&%20Architectures%20Completes/Synthese%20-%20LAB-03%20-%20i5-10600KF%20+%20RTX%203070%20+%2032%20Go%20DDR4.md) · [Fiche i7 + RTX A1000](Projets/03%20-%20Benchmark%20Systemes%20Moteurs%20&%20Architectures%20Completes/Synthese%20-%20LAB-03%20-%20i7-13700H%20+%20RTX%20A1000%20+%2032%20Go%20DDR5.md)
   - **Données & Runner** : [results_i5_10600kf_rtx_3070.json](Projets/03%20-%20Benchmark%20Systemes%20Moteurs%20&%20Architectures%20Completes/Resultats/results_i5_10600kf_rtx_3070.json) · [results_i7_13700h_rtx_a1000.json](Projets/03%20-%20Benchmark%20Systemes%20Moteurs%20&%20Architectures%20Completes/Resultats/results_i7_13700h_rtx_a1000.json) · [run_lab03_benchmarks.py](Projets/03%20-%20Benchmark%20Systemes%20Moteurs%20&%20Architectures%20Completes/Scripts/run_lab03_benchmarks.py)
@@ -120,20 +130,30 @@ Deep-dives/
     │   ├── Exercices/                                   # 16 fiches individuelles GPU (EX01 → EX16)
     │   ├── Resultats/                                   # JSON par machine + history/
     │   └── Scripts/                                     # rust_cpu, python_torch, python_triton, rust_cuda, rust_wgpu + runner
-    └── 03 - Benchmark Systemes Moteurs & Architectures Completes/
-        ├── 00 - Dashboard Projet.md                     # Dashboard LAB-03 (4 pistes A/B/C/D, 16 exos)
-        ├── 01 - Exercices.base                          # Base Obsidian dynamique par piste
-        ├── 02 - Cartographie & Protocole LAB-03.md      # Sollicitation GPU/CPU, piles & métriques
-        ├── 03 - Synthese Globale LAB-03.md              # Rapport de synthèse complet (16/16)
-        ├── Synthese - LAB-03 - i5... & i7...            # 2 fiches dédiées par machine (incl. Dual-GPU Intel UHD)
-        ├── Exercices/                                   # 16 fiches individuelles (EX01 → EX16)
-        ├── Resultats/                                   # JSON par machine + history/
-        └── Scripts/                                     # Pistes A, B (incl. Rattle), C, D (CUDA + wgpu) + runner
+    ├── 03 - Benchmark Systemes Moteurs & Architectures Completes/
+    │   ├── 00 - Dashboard Projet.md                     # Dashboard LAB-03 (4 pistes A/B/C/D, 16 exos)
+    │   ├── 01 - Exercices.base                          # Base Obsidian dynamique par piste
+    │   ├── 02 - Cartographie & Protocole LAB-03.md      # Sollicitation GPU/CPU, piles & métriques
+    │   ├── 03 - Synthese Globale LAB-03.md              # Rapport de synthèse complet (16/16)
+    │   ├── Synthese - LAB-03 - i5... & i7...            # 2 fiches dédiées par machine (incl. Dual-GPU Intel UHD)
+    │   ├── Exercices/                                   # 16 fiches individuelles (EX01 → EX16)
+    │   ├── Resultats/                                   # JSON par machine + history/
+    │   └── Scripts/                                     # Pistes A, B (incl. Rattle), C, D (CUDA + wgpu) + runner
+    └── 04 - Benchmark Architectures Reseaux de Neurones & Constellation sLLM/
+        ├── 00 - Dashboard Projet.md                     # Dashboard LAB-04 (8 familles, 24 architectures)
+        ├── 01 - Exercices.base                          # Base Obsidian dynamique (MT, 1T, B=1 P99, RSS, Constellation)
+        ├── 02 - Cartographie & Protocole LAB-04.md      # Protocole 1T+MT & catalogue des 24 architectures
+        ├── 03 - Synthese Globale LAB-04 & Guide Constellation sLLM.md  # Analyse micro-architecturale & blueprint polyglotte
+        ├── Synthese - LAB-04 - i5-10600KF...md          # Fiche machine dédiée (24/24 proved-o3)
+        ├── Assets/                                      # Visuels haute résolution (24 archis + Constellation EX24)
+        ├── Exercices/                                   # 24 fiches individuelles (EX01 → EX24)
+        ├── Resultats/                                   # JSON complets (MT + 1T + par étage EX24)
+        └── Scripts/                                     # python_plus, rust (AVX2+Rayon), rattle (proved-o3) + runner & charts
 ```
 
 | Ressource | Rôle |
 |---|---|
-| [01 - Synthèse Globale — LAB-01 → LAB-03](01%20-%20Synthese%20Globale%20-%20LAB-01%2C%20LAB-01%2B%20%26%20LAB-02.md) | Synthèse transversale consolidant les `8 / 8` campagnes (`3 900+` runs, `60` exos × `2` machines, `8` familles de piles) |
+| [01 - Synthèse Globale — LAB-01 → LAB-04](01%20-%20Synthese%20Globale%20-%20LAB-01%2C%20LAB-01%2B%20%26%20LAB-02.md) | Synthèse transversale consolidant les `5` bancs (`4 750+` runs, `84` exos, `8` familles de piles CPU · OS · GPU · NN/sLLM) |
 | [00 - Dashboard Lab.md](00%20-%20Dashboard%20Lab.md) | Version Obsidian du Dashboard général |
 | [00 - Projets.base](00%20-%20Projets.base) | Base de données interactive Obsidian de tous les projets |
 | [Guide - Organisation du Lab.md](99%20-%20Docs/Guide%20-%20Organisation%20du%20Lab.md) | Conventions de nommage, statuts, propriétés YAML et workflow |
@@ -161,6 +181,14 @@ Pour les utilisateurs ouvrant ce dépôt comme vault Obsidian, les **13 catégor
 | 🟩 **Turquoise** | `#14B8A6` | **LAB-03 Piste B — Systèmes, Réseau & `io_uring`** | `#exo/lab03-piste-b` | `LAB-03` (`EX05`–`EX08`, CPU/OS) |
 | 🍐 **Vert Lime** | `#84CC16` | **LAB-03 Piste C — Inférence LLM Bout-en-Bout** | `#exo/lab03-piste-c` | `LAB-03` (`EX09`–`EX12`, GPU+CPU) |
 | 🟪 **Fuchsia** | `#D946EF` | **LAB-03 Piste D — Rendu 3D & Simulation Physique** | `#exo/lab03-piste-d` | `LAB-03` (`EX13`–`EX16`, Hybride CPU+GPU) |
+| 🩵 **Bleu Ciel** | `#0EA5E9` | **LAB-04 F1 — Denses & Représentations** | `#exo/lab04-f1-dense` | `LAB-04` (`EX01`–`EX04`) |
+| 🟧 **Ambre** | `#FB923C` | **LAB-04 F2 — Convolutions & Spatial** | `#exo/lab04-f2-conv` | `LAB-04` (`EX05`–`EX07`) |
+| 🟩 **Émeraude** | `#10B981` | **LAB-04 F3 — Récurrents & État `O(1)`** | `#exo/lab04-f3-recurrent` | `LAB-04` (`EX08`–`EX10`) |
+| 🌊 **Sarcelle** | `#2DD4BF` | **LAB-04 F4 — State Space & FFT** | `#exo/lab04-f4-ssm` | `LAB-04` (`EX11`–`EX12`) |
+| 🟣 **Violet** | `#8B5CF6` | **LAB-04 F5 — Transformers & MoE** | `#exo/lab04-f5-transformer` | `LAB-04` (`EX13`–`EX16`) |
+| 🌺 **Rose Vif** | `#F43F5E` | **LAB-04 F6 — Graphes (GNN / GAT)** | `#exo/lab04-f6-graph` | `LAB-04` (`EX17`–`EX18`) |
+| 🟡 **Jaune Solaire** | `#FACC15` | **LAB-04 F7 — Edge, Quantifié & Spécialisés** | `#exo/lab04-f7-edge` | `LAB-04` (`EX19`–`EX23`) |
+| 🌸 **Orchidée** | `#E879F9` | **LAB-04 F8 — Intégrateur Constellation sLLM** | `#exo/lab04-f8-constellation` | `LAB-04` (`EX24`) |
 
 ---
 
@@ -179,3 +207,5 @@ Pour les utilisateurs ouvrant ce dépôt comme vault Obsidian, les **13 catégor
 | 2026-12-25–26 | **LAB-03** | Implémentation & exécution complète des **4 pistes A/B/C/D** sur `i5-10600KF + RTX 3070` + Windows Vulkan `wgpu` (`16/16` ✅, `104` configs : **Rust `13/16`**, `2 820 FPS`, `250 MPart/s`, `2 089 tok/s`, Rattle `7 735 Mo/s` & `0,19 KiB/conn`) |
 | 2026-12-27 | **LAB-02 & Lab** | Exécution complète de **LAB-02** sur `i5-10600KF + RTX 3070` (`418 GB/s`, `16/16` ✅) + création des `8` fiches de synthèse dédiées par machine |
 | 2026-12-28 | **LAB-01, 01+ & LAB-03 (`i7-13700H`)** | Bootstrap **Rattle** sur Fedora 44 (`2h17`, SHA256 `f33002fb...` bit-à-bit identique) + **campagne 4 colonnes `LAB-01/01+`** (`112/112` ✅ : `Rattle 14–14 Rust`, `Py+ 16 / Rt 7 / Rs 5`) + **exécution complète `LAB-03`** (`16/16` ✅, `104` configs + `4/4` Dual-GPU `Intel UHD` : `io_uring 150,8k/297,2k IOPS`, Rattle **`11 850 Mo/s`**, `tokio 607k RPS`, `sendfile 20,49 GB/s`, `Q4_0+Spec 16,98 tok/J`, `Intel UHD` bat `Triton` sur `RTX A1000` sur `3/4` exos Piste D) — **matrice `4 Labs × 2 Machines` complète à `8/8` (`100 %`)** ! |
+| 2026-12-29 | **LAB-04** | Création, implémentation (`72` implémentations *from scratch* en `Python+`, `Rust AVX2+Rayon` et `Rattle proved-o3`) et exécution complète de [LAB-04 — Architectures Réseaux de Neurones & Constellation sLLM](Projets/04%20-%20Benchmark%20Architectures%20Reseaux%20de%20Neurones%20&%20Constellation%20sLLM/00%20-%20Dashboard%20Projet.md) (**24 architectures en 8 familles**, **`24/24` prouvées `proved-o3` & validées** en `MT 8T` + `1T`) : **Rust `10` · `Python+` `8` · Rattle `6`**, temps cumulé **`8,41 s` Rattle** vs `14,29 s` `Py+`, `Max RSS` **`15,4 Mo`** vs `177,4 Mo`, **`EX24` Constellation sLLM** (`Rust 62,2 ms` / `Rattle 74,5 ms` vs `Py+ 460,9 ms`, hybride **`33,2 ms`**) + [Guide Constellation sLLM](Projets/04%20-%20Benchmark%20Architectures%20Reseaux%20de%20Neurones%20&%20Constellation%20sLLM/03%20-%20Synthese%20Globale%20LAB-04%20&%20Guide%20Constellation%20sLLM.md) |
+| 2026-12-29 | **LAB-05** | Création, audit **Phase 0 (`4/4` → Voie A directe)** et exécution complète de [LAB-05 — Exploration Rattle-CUDA](Projets/05%20-%20Exploration%20Rattle-CUDA/00%20-%20Dashboard%20Projet.md) (`RTX 3070` WSL2, **`100 % proved-o3`** avec `axioms = ["rcuda_sys"]`) : `J1` bit-exact (`TTFK 200,0 ms`, `Max RSS 1,89 → 114,1 Mo`, **`-32,2 Mo`** vs Rust), `J2` mêmes `.ptx` (`EX02 cuGraph 1 014,7 ns/node` & `P99 10,18 ms`, `EX10 2 087,1 tok/s`, `EX11 Q4_0+cuGraph 736,4 tok/s` pour `105,0 Mo` RAM), et `J3` (`DeviceBuf<T>` prouvé + **`3/3` tests négatifs rejetés à la compilation**) → [Synthèse LAB-05](Projets/05%20-%20Exploration%20Rattle-CUDA/Synthese%20-%20LAB-05%20-%20i5-10600KF%20+%20RTX%203070%20+%2032%20Go%20DDR4.md) |

@@ -1,0 +1,61 @@
+---
+type: projet-lab
+id: LAB-05
+titre: Exploration Rattle-CUDA — FFI Driver API, Overhead Hôte & Contrats Formels Host-GPU
+statut: termine
+priorite: haute
+categorie: gpu-preuve-formelle
+avancement: 100
+date_creation: 2026-12-29
+date_maj: 2026-12-29
+resume: "Portage expérimental de Rattle (proved-o3, AnTT) sur GPU NVIDIA RTX 3070 via la CUDA Driver API (libcuda.so.1, Voie A directe), duel hôte pur face à Rust/CUDA sur les mêmes kernels .ptx sm_86 (EX02, EX10, EX11) et preuve formelle statique Host <-> GPU (DeviceBuf<T>, bornes de grille, H2D/D2H exact, anti-aliasing) avec 3 tests négatifs rejetés à la compilation."
+tags:
+  - cat/dashboard
+  - lab
+  - lab05
+  - projet
+  - rattle
+  - cuda
+  - gpu
+  - ffi
+  - antt
+  - preuve-formelle
+---
+
+# 🧪 LAB-05 — Exploration `Rattle-CUDA` : FFI Driver API, Overhead Hôte & Contrats Formels Host $\leftrightarrow$ GPU
+
+← Retour au [[00 - Dashboard Lab|Dashboard Général du Lab]] | [[Synthese - LAB-05 - i5-10600KF + RTX 3070 + 32 Go DDR4|Fiche de Synthèse LAB-05 (i5 + RTX 3070)]] | [[02 - Protocole & Verification Phase 0 - LAB-05|Protocole & Phase 0]]
+
+> [!summary] 🏆 Verdict `LAB-05` — **4/4 Phase 0 (`Voie A Directe`) · 100 % `proved-o3` sur RTX 3070 · 3/3 tests négatifs rejetés à la compilation**
+> - **Phase 0 (`Go / No-Go`)** : **OUI sur les 4 critères** — Rattle supporte nativement `unsafe extern "C"`, `cc_deps` (`cc_library` + `-ldl` + `dlopen("/usr/lib/wsl/lib/libcuda.so.1")`) et les **verdicts formels conditionnels `AnTT` en `proved-o3`** (`axioms = ["rcuda_sys"]`).
+> - **`J1` (`vector_add.ptx`, $1\,048\,576$ `f32`)** : validation **100 % bit-à-bit (`fnv:923326817ae22325`)**, **`TTFK = 199,96 ms`** vs Rust `207,75 ms` (`-3,7 %`), **`Max RSS = 1,89 Mo`** avant `cuCtxCreate` → **`110,34 Mo`** après contexte (`114,06 Mo` pic OS vs **`146,28 Mo`** Rust, soit **`-32,2 Mo` / `-22 %`**).
+> - **`J2` (Duel Hôte Pur sur les mêmes `.ptx` `sm_86`, `proved-o3`)** :
+>   - `EX02` Direct (`10k` lancements) : `134,08 ms` Rattle (`102,4 Mo`) vs `127,11 ms` Rust (`134,5 Mo`) → taxe FFI mesurée **`+697 ns/launch` (`+5,5 %`)**.
+>   - `EX02` `cuGraph` (`10k` nœuds) : **`10,147 ms` (`1 014,7 ns/node`)** vs Rust `10,116 ms` (`1 011,6 ns/node`, **`1,003×`**, `P99` **Rattle `10,18 ms`** < Rust `10,54 ms`, `-32,1 Mo` RAM).
+>   - `EX10` *PagedAttention* (`24L`, GQA 4:1) : **Rattle `2 087,1 tok/s`** (`sched 1,60 µs`, `129,9 Mo`) devant Rust `2 071,7 tok/s` (`sched 1,10 µs`, `162,1 Mo`).
+>   - `EX11` Décodeur `Q4_0 + cuGraph` (`12L ~352M`) : **Rattle `736,4 tok/s`** (`1,358 ms/tok`, **`105,0 Mo` RAM**) devant Rust `733,5 tok/s` (`137,1 Mo`) — checksum `tok_hash = 2333683852` **100 % identique**.
+> - **`J3` (Contrats Formels `AnTT` `proved-o3`)** : façade `DeviceBuf<T>` en Rattle natif prouvée en **`8,5 s`**, exécutée sur la RTX 3070 (`mismatches = 0`), et **rejet à la compilation des 3 bugs volontaires** (`grid_x * block_x > out.len`, `src.len != dev.len` H2D, et aliasing `&d_a` / `&mut d_a`).
+
+---
+
+## ✅ Avancement des Jalons
+
+| Jalon | Scope | Mode Rattle | Validation | Statut |
+|---|---|---|:---:|:---:|
+| **Phase 0** | Audit `V0.1`→`V0.4` (`libcuda.so.1`, `extern "C"`, `cc_deps`/`-ldl`, `AnTT` `axioms`) | `unproved-o3` & `proved-o3` | ✅ `4 / 4` (`Voie A`) | 🟢 Terminé |
+| **Jalon 1 (`J1`)** | `rcuda_sys` + `vector_add.ptx` ($N = 1\,048\,576$), `TTFK` & `Max RSS` avant/après `cuCtxCreate` | **`proved-o3`** | ✅ Bit-exact (`0` écart) | 🟢 Terminé |
+| **Jalon 2 (`J2`)** | Duel Hôte Pur sur mêmes `.ptx` (`EX02` direct & `cuGraph`, `EX10` *PagedAttention*, `EX11` `Q4_0`) | **`proved-o3`** | ✅ `5 / 5` conformes | 🟢 Terminé |
+| **Jalon 3 (`J3`)** | Façade `DeviceBuf<T>` + contrats `requires` (`AnTT`) + 3 tests négatifs de rejet à la compilation | **`proved-o3`** (natif) | ✅ Positif + `3 / 3` rejets | 🟢 Terminé |
+
+---
+
+## 📁 Livrables & Reproductibilité
+
+- **Fiche de Synthèse complète** : [[Synthese - LAB-05 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthese - LAB-05 - i5-10600KF + RTX 3070 + 32 Go DDR4]]
+- **Protocole & Checklist Phase 0** : [[02 - Protocole & Verification Phase 0 - LAB-05|02 - Protocole & Vérification Phase 0 - LAB-05]]
+- **Résultats JSON bruts** : `Resultats/results_lab05_i5_10600kf_rtx_3070.json` (et `Resultats/latest_results.json`)
+- **Code source & Runner** :
+  - `Scripts/ptx/` — `vector_add`, `ex02_micro_step`, `ex10_paged_attention`, `ex11_q4_llm` (`.cu` + `.ptx` `sm_86` précompilés une seule fois)
+  - `Scripts/rattle/` — `rcuda_sys` (`rcuda_shim.c` + bindings FFI), `j1_vector_add`, `j2_ex02`, `j2_ex10`, `j2_ex11`, `j3_safe_gpu`, `j3_contracts` (positif + 3 négatifs)
+  - `Scripts/rust_cuda/` — Référence `Rust 1.100.1` (`cudarc 0.19.10`) chargeant exactement les mêmes `.ptx`
+  - `Scripts/run_lab05_benchmarks.py` — Orchestrateur automatisé (`1` warmup + `5` runs, `os.wait4` `ru_maxrss`, télémétrie NVML, vérification `J3`)

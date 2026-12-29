@@ -1,0 +1,24 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "j2_ex11_unproved",
+    cc_deps = ["//rcuda_sys:rcuda_shim_c"],
+    o3 = True,
+    proved = False,
+    deps = [
+        "//rcuda_sys",
+        "@rattle//library/std",
+    ],
+)
+
+rattle_binary(
+    name = "j2_ex11",
+    axioms = ["rcuda_sys"],
+    cc_deps = ["//rcuda_sys:rcuda_shim_c"],
+    o3 = True,
+    proved = True,
+    deps = [
+        "//rcuda_sys",
+        "@rattle//library/std",
+    ],
+)

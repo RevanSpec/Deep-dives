@@ -1,0 +1,9 @@
+"""Module Bazel pour les benchmarks Rattle du projet LAB-04 (Architectures NN & Constellation sLLM)."""
+
+module(name = "lab04_rattle_nn")
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "/home/odin/rattle/rattle",
+)

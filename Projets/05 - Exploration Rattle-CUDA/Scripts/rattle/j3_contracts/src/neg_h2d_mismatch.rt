@@ -1,0 +1,21 @@
+#![targets("x86_64-linux")]
+
+//! Jalon 3 — Test négatif #2 :
+//! Copie H2D avec discordance de taille (`host.len = 1024 != 2048 = dev.len`).
+//! Doit être REJETÉ À LA COMPILATION par AnTT (`requires exact_h2d_len`).
+
+use j3_safe_gpu::DeviceBuf;
+
+fn buggy_h2d_mismatch(src: &[f32]) -> i32
+    requires { length src.now ≡ 1024 }
+{
+    let Some(mut d_a) = DeviceBuf::alloc(2048) else { return -1; };
+    // BUG VOLONTAIRE : src.len == 1024 != d_a.len == 2048 !
+    d_a.copy_from_host(src, 0)
+}
+
+fn main() -> u8 {
+    let arr: [f32; 1024] = [0.0_f32; 1024];
+    let _ = buggy_h2d_mismatch(&arr);
+    0
+}

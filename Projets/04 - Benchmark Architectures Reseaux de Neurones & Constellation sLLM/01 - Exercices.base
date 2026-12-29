@@ -1,0 +1,180 @@
+filters:
+  and:
+    - 'file.ext == "md"'
+    - 'type == "exercice-lab04"'
+    - 'projet == "LAB-04"'
+
+formulas:
+  regime: 'if(inclut_training, "Inf. + Train", "Inférence")'
+  ratio_rust_vs_py_mt: 'if(pyplus_mt_ms && rust_mt_ms, (pyplus_mt_ms / rust_mt_ms).toFixed(2) + "×", "—")'
+  ratio_rattle_vs_py_mt: 'if(pyplus_mt_ms && rattle_mt_ms, (pyplus_mt_ms / rattle_mt_ms).toFixed(2) + "×", "—")'
+  ratio_rattle_vs_rust_mt: 'if(rust_mt_ms && rattle_mt_ms, (rust_mt_ms / rattle_mt_ms).toFixed(2) + "×", "—")'
+  scale_pyplus: 'if(pyplus_1t_ms && pyplus_mt_ms, (pyplus_1t_ms / pyplus_mt_ms).toFixed(2) + "×", "—")'
+  scale_rust: 'if(rust_1t_ms && rust_mt_ms, (rust_1t_ms / rust_mt_ms).toFixed(2) + "×", "—")'
+  scale_rattle: 'if(rattle_1t_ms && rattle_mt_ms, (rattle_1t_ms / rattle_mt_ms).toFixed(2) + "×", "—")'
+
+properties:
+  note.exercice_id:
+    displayName: "ID"
+  note.famille:
+    displayName: "Famille"
+  file.name:
+    displayName: "Architecture"
+  note.role_constellation:
+    displayName: "Rôle sLLM"
+  note.inclut_training:
+    displayName: "Train"
+  formula.regime:
+    displayName: "Régime"
+  note.pyplus_mt_ms:
+    displayName: "Py+ MT (ms)"
+  note.rust_mt_ms:
+    displayName: "Rust MT (ms)"
+  note.rattle_mt_ms:
+    displayName: "Rattle MT (ms)"
+  note.pyplus_1t_ms:
+    displayName: "Py+ 1T (ms)"
+  note.rust_1t_ms:
+    displayName: "Rust 1T (ms)"
+  note.rattle_1t_ms:
+    displayName: "Rattle 1T (ms)"
+  note.pyplus_b1_p99_us:
+    displayName: "Py+ B1 P99 (µs)"
+  note.rust_b1_p99_us:
+    displayName: "Rust B1 P99 (µs)"
+  note.rattle_b1_p99_us:
+    displayName: "Rattle B1 P99 (µs)"
+  note.pyplus_rss_mb:
+    displayName: "Py+ RSS (Mo)"
+  note.rust_rss_mb:
+    displayName: "Rust RSS (Mo)"
+  note.rattle_rss_mb:
+    displayName: "Rattle RSS (Mo)"
+  note.pyplus_startup_ms:
+    displayName: "Py+ Boot (ms)"
+  note.rust_startup_ms:
+    displayName: "Rust Boot (ms)"
+  note.rattle_startup_ms:
+    displayName: "Rattle Boot (ms)"
+  formula.ratio_rust_vs_py_mt:
+    displayName: "Rust vs Py+"
+  formula.ratio_rattle_vs_py_mt:
+    displayName: "Rattle vs Py+"
+  formula.ratio_rattle_vs_rust_mt:
+    displayName: "Rattle vs Rust"
+  formula.scale_pyplus:
+    displayName: "Scale Py+"
+  formula.scale_rust:
+    displayName: "Scale Rust"
+  formula.scale_rattle:
+    displayName: "Scale Rattle"
+  note.gagnant_mt:
+    displayName: "Gagnant MT"
+  note.gagnant_1t:
+    displayName: "Gagnant 1T"
+  note.langage_recommande_sllm:
+    displayName: "Reco. sLLM"
+  note.rattle_proved:
+    displayName: "AnTT Proved"
+  note.validation_ok:
+    displayName: "Validé"
+  note.statut:
+    displayName: "Statut"
+
+views:
+  - type: table
+    name: "Vue Globale — Conditions Réelles (MT)"
+    sort:
+      - property: note.exercice_id
+        direction: ASC
+    order:
+      - note.exercice_id
+      - note.famille
+      - file.name
+      - formula.regime
+      - note.pyplus_mt_ms
+      - note.rust_mt_ms
+      - note.rattle_mt_ms
+      - formula.ratio_rust_vs_py_mt
+      - formula.ratio_rattle_vs_rust_mt
+      - note.gagnant_mt
+      - note.langage_recommande_sllm
+      - note.rattle_proved
+      - note.validation_ok
+    summaries:
+      note.pyplus_mt_ms: Average
+      note.rust_mt_ms: Average
+      note.rattle_mt_ms: Average
+
+  - type: table
+    name: "Référence Mono-Thread (1T) & Scaling MT"
+    sort:
+      - property: note.exercice_id
+        direction: ASC
+    order:
+      - note.exercice_id
+      - file.name
+      - note.pyplus_1t_ms
+      - note.rust_1t_ms
+      - note.rattle_1t_ms
+      - note.gagnant_1t
+      - formula.scale_pyplus
+      - formula.scale_rust
+      - formula.scale_rattle
+    summaries:
+      note.pyplus_1t_ms: Average
+      note.rust_1t_ms: Average
+      note.rattle_1t_ms: Average
+
+  - type: table
+    name: "Latence Streaming B=1 (P99 µs) & Boot"
+    sort:
+      - property: note.exercice_id
+        direction: ASC
+    order:
+      - note.exercice_id
+      - file.name
+      - note.pyplus_b1_p99_us
+      - note.rust_b1_p99_us
+      - note.rattle_b1_p99_us
+      - note.pyplus_startup_ms
+      - note.rust_startup_ms
+      - note.rattle_startup_ms
+
+  - type: table
+    name: "Empreinte RAM (Max RSS Mo) & Constellation"
+    sort:
+      - property: note.exercice_id
+        direction: ASC
+    order:
+      - note.exercice_id
+      - note.famille
+      - file.name
+      - note.role_constellation
+      - note.pyplus_rss_mb
+      - note.rust_rss_mb
+      - note.rattle_rss_mb
+      - note.langage_recommande_sllm
+      - note.rattle_proved
+    summaries:
+      note.pyplus_rss_mb: Average
+      note.rust_rss_mb: Average
+      note.rattle_rss_mb: Average
+
+  - type: table
+    name: "Par Famille (Groupé)"
+    groupBy:
+      property: note.famille
+      direction: ASC
+    sort:
+      - property: note.exercice_id
+        direction: ASC
+    order:
+      - note.exercice_id
+      - file.name
+      - note.pyplus_mt_ms
+      - note.rust_mt_ms
+      - note.rattle_mt_ms
+      - note.gagnant_mt
+      - note.langage_recommande_sllm
+      - note.statut

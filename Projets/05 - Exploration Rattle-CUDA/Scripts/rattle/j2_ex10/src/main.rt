@@ -1,0 +1,751 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use std::env;
+use std::time::Instant;
+
+const N_LAYERS: usize = 24;
+const N_Q_HEADS: usize = 32;
+const N_KV_HEADS: usize = 8;
+const GQA_RATIO: usize = N_Q_HEADS / N_KV_HEADS;
+const HEAD_DIM: usize = 128;
+const BLOCK_SIZE: usize = 16;
+const MAX_SEQ_LEN: usize = 2048;
+const TABLE_SIZE: usize = 2048;
+const POOL_BLOCKS: usize = 800;
+
+const REQUESTS_SPEC: [(usize, usize, usize); 32] = [
+    (0, 128, 64), (0, 1024, 320), (0, 96, 48), (0, 512, 160),
+    (2, 64, 32), (2, 1536, 512), (4, 192, 80), (4, 384, 128),
+    (6, 144, 64), (8, 1280, 384), (8, 80, 40), (10, 640, 192),
+    (12, 224, 96), (12, 1152, 352), (14, 112, 48), (16, 448, 144),
+    (18, 160, 72), (20, 1408, 448), (20, 96, 36), (22, 704, 224),
+    (24, 208, 88), (26, 320, 112), (28, 128, 56), (30, 1344, 416),
+    (32, 72, 32), (34, 576, 176), (36, 176, 80), (38, 768, 256),
+    (40, 240, 96), (44, 480, 160), (48, 136, 64), (52, 608, 208),
+];
+
+#[inline(always)]
+fn f32_to_f16(val: f32) -> u16 {
+    let bits = val.to_bits();
+    let sign = ((bits >> 16) & 0x8000) as u16;
+    let exp = ((bits >> 23) & 0xFF) as i32;
+    let mant = bits & 0x007F_FFFF;
+    if exp == 255 {
+        if mant != 0 {
+            return sign | 0x7E00;
+        }
+        return sign | 0x7C00;
+    }
+    let unbiased = exp - 127;
+    if unbiased > 15 {
+        return sign | 0x7C00;
+    }
+    if unbiased < -24 {
+        return sign;
+    }
+    if unbiased < -14 {
+        let full_m = mant | 0x0080_0000;
+        let shift = ((-14 - unbiased) as u32) + 13;
+        let half_m = full_m >> shift;
+        let rem_mask = (1u32 << shift) - 1;
+        let rem = full_m & rem_mask;
+        let half_bit = 1u32 << (shift - 1);
+        let round = if rem > half_bit || (rem == half_bit && (half_m & 1) != 0) { 1u32 } else { 0u32 };
+        return sign | ((half_m + round) as u16);
+    }
+    let h_exp = (unbiased + 15) as u32;
+    let h_mant = mant >> 13;
+    let rem = mant & 0x1FFF;
+    let round = if rem > 0x1000 || (rem == 0x1000 && (h_mant & 1) != 0) { 1u32 } else { 0u32 };
+    let res = (h_exp << 10) + h_mant + round;
+    sign | (res as u16)
+}
+
+#[inline(always)]
+fn f16_to_f32(bits: u16) -> f32 {
+    let sign = ((bits as u32) & 0x8000) << 16;
+    let exp = ((bits >> 10) & 0x1F) as u32;
+    let mant = (bits & 0x03FF) as u32;
+    if exp == 0 {
+        if mant == 0 {
+            return f32::from_bits(sign);
+        }
+        let mut m = mant;
+        let mut e: u32 = 127 - 14;
+        while (m & 0x0400) == 0 {
+            m <<= 1;
+            e -= 1;
+        }
+        m &= 0x03FF;
+        return f32::from_bits(sign | (e << 23) | (m << 13));
+    }
+    if exp == 31 {
+        let m = if mant != 0 { (mant << 13) | 0x0040_0000 } else { 0 };
+        return f32::from_bits(sign | 0x7F80_0000 | m);
+    }
+    f32::from_bits(sign | ((exp + (127 - 15)) << 23) | (mant << 13))
+}
+
+fn sort_f64(a: &mut [f64]) {
+    let n = a.len();
+    let mut i = 1usize;
+    while i < n {
+        let key = a[i];
+        let mut j = i;
+        while j > 0 && a[j - 1] > key {
+            a[j] = a[j - 1];
+            j -= 1;
+        }
+        a[j] = key;
+        i += 1;
+    }
+}
+
+#[derive(Clone, Drop)]
+struct SeqState {
+    req_id: usize,
+    arrive_iter: usize,
+    prompt_len: usize,
+    target_gen: usize,
+    generated: usize,
+    blocks: Vec<i32>,
+}
+
+impl SeqState {
+    fn cur_len(&self) -> usize {
+        self.prompt_len + self.generated
+    }
+}
+
+fn build_tables_host() -> (Vec<u16>, Vec<u16>, Vec<u16>, Vec<f32>) {
+    let mut q_tab = vec![0u16; TABLE_SIZE * N_Q_HEADS * HEAD_DIM];
+    let mut k_tab = vec![0u16; TABLE_SIZE * N_KV_HEADS * HEAD_DIM];
+    let mut v_tab = vec![0u16; TABLE_SIZE * N_KV_HEADS * HEAD_DIM];
+
+    for p in 0..TABLE_SIZE {
+        let pf = p as f32;
+        for h in 0..N_Q_HEADS {
+            let hf = h as f32;
+            let base = (p * N_Q_HEADS + h) * HEAD_DIM;
+            for d in 0..HEAD_DIM {
+                let arg = pf * 0.0173 + hf * 0.131 + (d as f32) * 0.029;
+                q_tab[base + d] = f32_to_f16(0.35 * arg.sin() + 0.15 * (arg * 1.7).cos());
+            }
+        }
+        for h in 0..N_KV_HEADS {
+            let hf = h as f32;
+            let base = (p * N_KV_HEADS + h) * HEAD_DIM;
+            for d in 0..HEAD_DIM {
+                let df = d as f32;
+                let ka = pf * 0.0137 + hf * 0.193 + df * 0.037;
+                k_tab[base + d] = f32_to_f16(0.35 * ka.cos() + 0.15 * (ka * 1.3).sin());
+                let va = pf * 0.0191 + hf * 0.157 + df * 0.023;
+                v_tab[base + d] = f32_to_f16(0.40 * va.sin() - 0.10 * (va * 2.1).cos());
+            }
+        }
+    }
+    let mut layer_scales = Vec::with_capacity(N_LAYERS);
+    for l in 0..N_LAYERS {
+        layer_scales.push(f16_to_f32(f32_to_f16(0.85 + 0.012 * (l as f32))));
+    }
+    (q_tab, k_tab, v_tab, layer_scales)
+}
+
+fn verify_paged_vs_contiguous(
+    q_tab_h: &[u16],
+    k_tab_h: &[u16],
+    v_tab_h: &[u16],
+    scale0: f32,
+    q_tab_d: u64,
+    fn_attn: u64,
+    stream: u64,
+) -> f32 {
+    let test_lens: [usize; 4] = [17, 64, 131, 513];
+    let b_sz = 4usize;
+    let max_blks = (513 + BLOCK_SIZE - 1) / BLOCK_SIZE;
+    let pool_b = 128usize;
+    let mut k_pool_h = vec![0u16; pool_b * N_KV_HEADS * BLOCK_SIZE * HEAD_DIM];
+    let mut v_pool_h = vec![0u16; pool_b * N_KV_HEADS * BLOCK_SIZE * HEAD_DIM];
+    let mut bt_h = vec![0i32; b_sz * max_blks];
+    let mut tq_h = vec![0i32; b_sz];
+    let mut ctx_h = vec![0i32; b_sz];
+    let rids_h = vec![0i32; b_sz];
+    let inv_sqrt_d = 1.0_f32 / (HEAD_DIM as f32).sqrt();
+
+    let mut ptr = 0usize;
+    let mut ref_out = vec![0.0_f32; b_sz * N_Q_HEADS * HEAD_DIM];
+    for bi in 0..b_sz {
+        let len = test_lens[bi];
+        let req_id = bi * 5 + 3;
+        ctx_h[bi] = len as i32;
+        let q_idx = (req_id * 67 + (len - 1)) % TABLE_SIZE;
+        tq_h[bi] = q_idx as i32;
+
+        let n_b = (len + BLOCK_SIZE - 1) / BLOCK_SIZE;
+        for lb in 0..n_b {
+            let pb = (ptr * 37 + 11) % pool_b;
+            ptr += 1;
+            bt_h[bi * max_blks + lb] = pb as i32;
+            let s0 = lb * BLOCK_SIZE;
+            let s1 = if len < s0 + BLOCK_SIZE { len } else { s0 + BLOCK_SIZE };
+            for pos in s0..s1 {
+                let tidx = (req_id * 67 + pos) % TABLE_SIZE;
+                let boff = pos - s0;
+                for h in 0..N_KV_HEADS {
+                    let src = (tidx * N_KV_HEADS + h) * HEAD_DIM;
+                    let dst = ((pb * N_KV_HEADS + h) * BLOCK_SIZE + boff) * HEAD_DIM;
+                    for d in 0..HEAD_DIM {
+                        k_pool_h[dst + d] = f32_to_f16(f16_to_f32(k_tab_h[src + d]) * scale0);
+                        v_pool_h[dst + d] = f32_to_f16(f16_to_f32(v_tab_h[src + d]) * scale0);
+                    }
+                }
+            }
+        }
+        for qh in 0..N_Q_HEADS {
+            let kvh = qh / GQA_RATIO;
+            let q_base = (q_idx * N_Q_HEADS + qh) * HEAD_DIM;
+            let mut scores = vec![0.0_f32; len];
+            let mut m = -1.0e30_f32;
+            for pos in 0..len {
+                let tidx = (req_id * 67 + pos) % TABLE_SIZE;
+                let k_base = (tidx * N_KV_HEADS + kvh) * HEAD_DIM;
+                let mut dot = 0.0_f32;
+                for d in 0..HEAD_DIM {
+                    let qv = f16_to_f32(q_tab_h[q_base + d]) * scale0 * inv_sqrt_d;
+                    let kv = f16_to_f32(f32_to_f16(f16_to_f32(k_tab_h[k_base + d]) * scale0));
+                    dot += qv * kv;
+                }
+                scores[pos] = dot;
+                if dot > m {
+                    m = dot;
+                }
+            }
+            let mut lsum = 0.0_f32;
+            for pos in 0..len {
+                let e = (scores[pos] - m).exp();
+                scores[pos] = e;
+                lsum += e;
+            }
+            let o_base = (bi * N_Q_HEADS + qh) * HEAD_DIM;
+            for pos in 0..len {
+                let w = scores[pos] / lsum;
+                let tidx = (req_id * 67 + pos) % TABLE_SIZE;
+                let v_base = (tidx * N_KV_HEADS + kvh) * HEAD_DIM;
+                for d in 0..HEAD_DIM {
+                    let vv = f16_to_f32(f32_to_f16(f16_to_f32(v_tab_h[v_base + d]) * scale0));
+                    ref_out[o_base + d] += w * vv;
+                }
+            }
+        }
+    }
+
+    let k_pool_d = rcuda_mem_alloc(k_pool_h.len() * 2);
+    let v_pool_d = rcuda_mem_alloc(v_pool_h.len() * 2);
+    let tq_d = rcuda_mem_alloc(tq_h.len() * 4);
+    let bt_d = rcuda_mem_alloc(bt_h.len() * 4);
+    let ctx_d = rcuda_mem_alloc(ctx_h.len() * 4);
+    let rids_d = rcuda_mem_alloc(rids_h.len() * 4);
+    let out_d = rcuda_mem_alloc_zero(b_sz * N_Q_HEADS * HEAD_DIM * 2);
+    let dummy_s = rcuda_mem_alloc_zero(b_sz * 4);
+    let dummy_l2 = rcuda_mem_alloc_zero(b_sz * 4);
+
+    assert!(rcuda_htod_u16(k_pool_d, &k_pool_h, stream) == 0);
+    assert!(rcuda_htod_u16(v_pool_d, &v_pool_h, stream) == 0);
+    assert!(rcuda_htod_i32(tq_d, &tq_h, stream) == 0);
+    assert!(rcuda_htod_i32(bt_d, &bt_h, stream) == 0);
+    assert!(rcuda_htod_i32(ctx_d, &ctx_h, stream) == 0);
+    assert!(rcuda_htod_i32(rids_d, &rids_h, stream) == 0);
+
+    let aa = Ex10AttnArgs {
+        q_tab: q_tab_d,
+        k_pool: k_pool_d,
+        v_pool: v_pool_d,
+        tab_idx: tq_d,
+        block_table: bt_d,
+        ctx_lens: ctx_d,
+        req_ids: rids_d,
+        out: out_d,
+        req_sum: dummy_s,
+        req_l2: dummy_l2,
+        layer_scale: scale0,
+        inv_sqrt_d,
+        layer_idx: 0,
+        max_blks: max_blks as i32,
+        pool_blocks: pool_b as i32,
+        accum_stats: 0,
+    };
+    assert!(rcuda_launch_ex10_attn(fn_attn, b_sz as u32, N_KV_HEADS as u32, 128, stream, &aa) == 0);
+    let mut out_h = vec![0u16; b_sz * N_Q_HEADS * HEAD_DIM];
+    assert!(rcuda_dtoh_u16(&mut out_h, out_d, stream) == 0);
+    assert!(rcuda_stream_sync(stream) == 0);
+
+    let mut max_diff = 0.0_f32;
+    let mut max_ref = 1e-6_f32;
+    for i in 0..ref_out.len() {
+        let diff = f16_to_f32(out_h[i]) - ref_out[i];
+        let d = if diff < 0.0 { -diff } else { diff };
+        if d > max_diff {
+            max_diff = d;
+        }
+        let r = if ref_out[i] < 0.0 { -ref_out[i] } else { ref_out[i] };
+        if r > max_ref {
+            max_ref = r;
+        }
+    }
+
+    let _ = rcuda_mem_free(k_pool_d);
+    let _ = rcuda_mem_free(v_pool_d);
+    let _ = rcuda_mem_free(tq_d);
+    let _ = rcuda_mem_free(bt_d);
+    let _ = rcuda_mem_free(ctx_d);
+    let _ = rcuda_mem_free(rids_d);
+    let _ = rcuda_mem_free(out_d);
+    let _ = rcuda_mem_free(dummy_s);
+    let _ = rcuda_mem_free(dummy_l2);
+
+    max_diff / max_ref
+}
+
+#[derive(Drop)]
+struct SimResult {
+    total_ms: f64,
+    tok_s: f64,
+    p50_ms: f64,
+    p99_ms: f64,
+    useful_vram_pct: f64,
+    sched_us: f64,
+    preemptions: usize,
+    max_batch: usize,
+    iters: usize,
+    chk_sum: f64,
+    chk_l2: f64,
+    chk_first: f64,
+    chk_last: f64,
+}
+
+fn run_simulation(
+    q_tab_d: u64,
+    k_tab_d: u64,
+    v_tab_d: u64,
+    k_pool_d: u64,
+    v_pool_d: u64,
+    layer_scales: &[f32],
+    fn_write: u64,
+    fn_attn: u64,
+    stream: u64,
+) -> SimResult {
+    let inv_sqrt_d = 1.0_f32 / (HEAD_DIM as f32).sqrt();
+    let n_reqs = REQUESTS_SPEC.len();
+    let mut all_reqs: Vec<SeqState> = Vec::with_capacity(n_reqs);
+    for i in 0..n_reqs {
+        let (arr, pl, gl) = REQUESTS_SPEC[i];
+        all_reqs.push(SeqState {
+            req_id: i,
+            arrive_iter: arr,
+            prompt_len: pl,
+            target_gen: gl,
+            generated: 0,
+            blocks: Vec::with_capacity(128),
+        });
+    }
+
+    let mut waiting: Vec<SeqState> = Vec::with_capacity(n_reqs);
+    let mut running: Vec<SeqState> = Vec::with_capacity(n_reqs);
+    let mut free_blocks: Vec<i32> = Vec::with_capacity(POOL_BLOCKS);
+    let mut fb = POOL_BLOCKS;
+    while fb > 0 {
+        fb -= 1;
+        free_blocks.push(fb as i32);
+    }
+
+    let mut finished_cnt = 0usize;
+    let mut next_arrival = 0usize;
+    let mut preemptions = 0usize;
+    let mut total_gen_tokens = 0usize;
+    let mut total_useful_tok_iters = 0usize;
+    let mut total_alloc_cap_iters = 0usize;
+    let mut max_concurrent = 0usize;
+    let mut sched_times_us: Vec<f64> = Vec::with_capacity(1024);
+    let mut iter_times_ms: Vec<f64> = Vec::with_capacity(1024);
+
+    let out_d = rcuda_mem_alloc_zero(n_reqs * N_Q_HEADS * HEAD_DIM * 2);
+    let req_sum_d = rcuda_mem_alloc_zero(n_reqs * 4);
+    let req_l2_d = rcuda_mem_alloc_zero(n_reqs * 4);
+
+    let pf_tidx_d = rcuda_mem_alloc_zero(16384 * 4);
+    let pf_pblk_d = rcuda_mem_alloc_zero(16384 * 4);
+    let pf_boff_d = rcuda_mem_alloc_zero(16384 * 4);
+    let dec_tidx_d = rcuda_mem_alloc_zero(n_reqs * 4);
+    let dec_pblk_d = rcuda_mem_alloc_zero(n_reqs * 4);
+    let dec_boff_d = rcuda_mem_alloc_zero(n_reqs * 4);
+    let bt_d = rcuda_mem_alloc_zero(n_reqs * (MAX_SEQ_LEN / BLOCK_SIZE) * 4);
+    let ctx_d = rcuda_mem_alloc_zero(n_reqs * 4);
+    let rids_d = rcuda_mem_alloc_zero(n_reqs * 4);
+
+    let mut pf_tidx_h: Vec<i32> = Vec::with_capacity(4096);
+    let mut pf_pblk_h: Vec<i32> = Vec::with_capacity(4096);
+    let mut pf_boff_h: Vec<i32> = Vec::with_capacity(4096);
+    let mut dec_tidx_h: Vec<i32> = Vec::with_capacity(n_reqs);
+    let mut dec_pblk_h: Vec<i32> = Vec::with_capacity(n_reqs);
+    let mut dec_boff_h: Vec<i32> = Vec::with_capacity(n_reqs);
+    let mut bt_h: Vec<i32> = Vec::with_capacity(n_reqs * 128);
+    let mut ctx_h: Vec<i32> = Vec::with_capacity(n_reqs);
+    let mut rids_h: Vec<i32> = Vec::with_capacity(n_reqs);
+
+    assert!(rcuda_stream_sync(stream) == 0);
+    let t_total_0 = Instant::now();
+    let mut step = 0usize;
+
+    while finished_cnt < n_reqs {
+        let t_iter_0 = Instant::now();
+        let t_sched_0 = Instant::now();
+
+        while next_arrival < n_reqs && all_reqs[next_arrival].arrive_iter <= step {
+            waiting.push(all_reqs[next_arrival].clone());
+            next_arrival += 1;
+        }
+
+        // Decode block allocation + FCFS preemption
+        let mut i = 0usize;
+        while i < running.len() {
+            let needed = (running[i].cur_len() + 1 + BLOCK_SIZE - 1) / BLOCK_SIZE;
+            let mut self_preempted = false;
+            while running[i].blocks.len() < needed {
+                if let Some(blk) = free_blocks.pop() {
+                    running[i].blocks.push(blk);
+                } else {
+                    let is_self = i == running.len() - 1;
+                    let mut victim = running.pop().unwrap();
+                    for &b in &victim.blocks {
+                        free_blocks.push(b);
+                    }
+                    victim.blocks.clear();
+                    waiting.insert(0, victim);
+                    preemptions += 1;
+                    if is_self {
+                        self_preempted = true;
+                        break;
+                    }
+                }
+            }
+            if !self_preempted {
+                i += 1;
+            }
+        }
+
+        // Admission
+        pf_tidx_h.clear();
+        pf_pblk_h.clear();
+        pf_boff_h.clear();
+        while !waiting.is_empty() {
+            let need_toks = waiting[0].cur_len() + 1;
+            let need_blks = (need_toks + BLOCK_SIZE - 1) / BLOCK_SIZE;
+            let reserve = if running.is_empty() { 0 } else { 2 };
+            if free_blocks.len() >= need_blks + reserve {
+                let mut cand = waiting.remove(0);
+                for _ in 0..need_blks {
+                    cand.blocks.push(free_blocks.pop().unwrap());
+                }
+                let n_pf = cand.cur_len();
+                let rid = cand.req_id;
+                for pos in 0..n_pf {
+                    pf_tidx_h.push(((rid * 67 + pos) % TABLE_SIZE) as i32);
+                    pf_pblk_h.push(cand.blocks[pos / BLOCK_SIZE]);
+                    pf_boff_h.push((pos % BLOCK_SIZE) as i32);
+                }
+                running.push(cand);
+            } else {
+                break;
+            }
+        }
+
+        let b_sz = running.len();
+        if b_sz == 0 {
+            step += 1;
+            continue;
+        }
+        if b_sz > max_concurrent {
+            max_concurrent = b_sz;
+        }
+
+        let mut max_blks = 0usize;
+        for bi in 0..b_sz {
+            let bl = running[bi].blocks.len();
+            if bl > max_blks {
+                max_blks = bl;
+            }
+        }
+        dec_tidx_h.clear();
+        dec_pblk_h.clear();
+        dec_boff_h.clear();
+        ctx_h.clear();
+        rids_h.clear();
+        bt_h.clear();
+        let bt_len = b_sz * max_blks;
+        for _ in 0..bt_len {
+            bt_h.push(0);
+        }
+
+        for bi in 0..b_sz {
+            let new_pos = running[bi].cur_len();
+            let rid = running[bi].req_id;
+            dec_tidx_h.push(((rid * 67 + new_pos) % TABLE_SIZE) as i32);
+            dec_pblk_h.push(running[bi].blocks[new_pos / BLOCK_SIZE]);
+            dec_boff_h.push((new_pos % BLOCK_SIZE) as i32);
+            let c_len = new_pos + 1;
+            ctx_h.push(c_len as i32);
+            rids_h.push(rid as i32);
+            let row = bi * max_blks;
+            let nbl = running[bi].blocks.len();
+            for lb in 0..nbl {
+                bt_h[row + lb] = running[bi].blocks[lb];
+            }
+            total_useful_tok_iters += c_len;
+            total_alloc_cap_iters += nbl * BLOCK_SIZE;
+        }
+
+        sched_times_us.push(t_sched_0.elapsed().as_secs_f64() * 1e6);
+
+        let n_pf_tot = pf_tidx_h.len();
+        if n_pf_tot > 0 {
+            assert!(rcuda_htod_i32(pf_tidx_d, &pf_tidx_h, stream) == 0);
+            assert!(rcuda_htod_i32(pf_pblk_d, &pf_pblk_h, stream) == 0);
+            assert!(rcuda_htod_i32(pf_boff_d, &pf_boff_h, stream) == 0);
+        }
+        assert!(rcuda_htod_i32(dec_tidx_d, &dec_tidx_h, stream) == 0);
+        assert!(rcuda_htod_i32(dec_pblk_d, &dec_pblk_h, stream) == 0);
+        assert!(rcuda_htod_i32(dec_boff_d, &dec_boff_h, stream) == 0);
+        assert!(rcuda_htod_i32(bt_d, &bt_h, stream) == 0);
+        assert!(rcuda_htod_i32(ctx_d, &ctx_h, stream) == 0);
+        assert!(rcuda_htod_i32(rids_d, &rids_h, stream) == 0);
+
+        let mut wa_pf = Ex10WriteArgs {
+            k_tab: k_tab_d,
+            v_tab: v_tab_d,
+            k_pool: k_pool_d,
+            v_pool: v_pool_d,
+            tab_idx: pf_tidx_d,
+            phys_blk: pf_pblk_d,
+            blk_off: pf_boff_d,
+            layer_scale: 0.0,
+            layer_idx: 0,
+            n_tokens: n_pf_tot as i32,
+            _pad: 0,
+        };
+        let mut wa_dec = Ex10WriteArgs {
+            k_tab: k_tab_d,
+            v_tab: v_tab_d,
+            k_pool: k_pool_d,
+            v_pool: v_pool_d,
+            tab_idx: dec_tidx_d,
+            phys_blk: dec_pblk_d,
+            blk_off: dec_boff_d,
+            layer_scale: 0.0,
+            layer_idx: 0,
+            n_tokens: b_sz as i32,
+            _pad: 0,
+        };
+        let mut aa = Ex10AttnArgs {
+            q_tab: q_tab_d,
+            k_pool: k_pool_d,
+            v_pool: v_pool_d,
+            tab_idx: dec_tidx_d,
+            block_table: bt_d,
+            ctx_lens: ctx_d,
+            req_ids: rids_d,
+            out: out_d,
+            req_sum: req_sum_d,
+            req_l2: req_l2_d,
+            layer_scale: 0.0,
+            inv_sqrt_d,
+            layer_idx: 0,
+            max_blks: max_blks as i32,
+            pool_blocks: POOL_BLOCKS as i32,
+            accum_stats: 1,
+        };
+
+        for l_idx in 0..N_LAYERS {
+            let l_i = l_idx as i32;
+            let sc = layer_scales[l_idx];
+            if n_pf_tot > 0 {
+                wa_pf.layer_scale = sc;
+                wa_pf.layer_idx = l_i;
+                assert!(rcuda_launch_ex10_write(fn_write, n_pf_tot as u32, N_KV_HEADS as u32, HEAD_DIM as u32, stream, &wa_pf) == 0);
+            }
+            wa_dec.layer_scale = sc;
+            wa_dec.layer_idx = l_i;
+            assert!(rcuda_launch_ex10_write(fn_write, b_sz as u32, N_KV_HEADS as u32, HEAD_DIM as u32, stream, &wa_dec) == 0);
+            aa.layer_scale = sc;
+            aa.layer_idx = l_i;
+            assert!(rcuda_launch_ex10_attn(fn_attn, b_sz as u32, N_KV_HEADS as u32, 128, stream, &aa) == 0);
+        }
+
+        assert!(rcuda_stream_sync(stream) == 0);
+        iter_times_ms.push(t_iter_0.elapsed().as_secs_f64() * 1000.0);
+
+        let mut w = 0usize;
+        let mut r_idx = 0usize;
+        let r_len = running.len();
+        while r_idx < r_len {
+            running[r_idx].generated += 1;
+            total_gen_tokens += 1;
+            if running[r_idx].generated >= running[r_idx].target_gen {
+                for &b in &running[r_idx].blocks {
+                    free_blocks.push(b);
+                }
+                running[r_idx].blocks.clear();
+                finished_cnt += 1;
+            } else {
+                if w != r_idx {
+                    running.swap(w, r_idx);
+                }
+                w += 1;
+            }
+            r_idx += 1;
+        }
+        running.truncate(w);
+        step += 1;
+    }
+
+    let total_ms = t_total_0.elapsed().as_secs_f64() * 1000.0;
+    assert!(free_blocks.len() == POOL_BLOCKS, "KV block leak");
+
+    sort_f64(&mut iter_times_ms);
+    sort_f64(&mut sched_times_us);
+    let ilen = iter_times_ms.len();
+    let slen = sched_times_us.len();
+    let p50_ms = iter_times_ms[ilen / 2];
+    let p99_idx_raw = ((ilen as f64) * 0.99) as usize;
+    let p99_idx = if p99_idx_raw >= ilen { ilen - 1 } else { p99_idx_raw };
+    let p99_ms = iter_times_ms[p99_idx];
+    let sched_us = sched_times_us[slen / 2];
+
+    let mut sum_h = vec![0.0_f32; n_reqs];
+    let mut l2_h = vec![0.0_f32; n_reqs];
+    assert!(rcuda_dtoh_f32(&mut sum_h, req_sum_d, stream) == 0);
+    assert!(rcuda_dtoh_f32(&mut l2_h, req_l2_d, stream) == 0);
+    assert!(rcuda_stream_sync(stream) == 0);
+
+    let mut chk_sum = 0.0_f64;
+    let mut chk_l2_sq = 0.0_f64;
+    for i in 0..n_reqs {
+        chk_sum += sum_h[i] as f64;
+        chk_l2_sq += l2_h[i] as f64;
+    }
+    let chk_l2 = chk_l2_sq.sqrt();
+    let chk_first = sum_h[0] as f64;
+    let chk_last = sum_h[n_reqs - 1] as f64;
+
+    let _ = rcuda_mem_free(out_d);
+    let _ = rcuda_mem_free(req_sum_d);
+    let _ = rcuda_mem_free(req_l2_d);
+    let _ = rcuda_mem_free(pf_tidx_d);
+    let _ = rcuda_mem_free(pf_pblk_d);
+    let _ = rcuda_mem_free(pf_boff_d);
+    let _ = rcuda_mem_free(dec_tidx_d);
+    let _ = rcuda_mem_free(dec_pblk_d);
+    let _ = rcuda_mem_free(dec_boff_d);
+    let _ = rcuda_mem_free(bt_d);
+    let _ = rcuda_mem_free(ctx_d);
+    let _ = rcuda_mem_free(rids_d);
+
+    let cap_denom = if total_alloc_cap_iters > 0 { total_alloc_cap_iters } else { 1 };
+    SimResult {
+        total_ms,
+        tok_s: (total_gen_tokens as f64) / (total_ms / 1000.0),
+        p50_ms,
+        p99_ms,
+        useful_vram_pct: 100.0 * (total_useful_tok_iters as f64) / (cap_denom as f64),
+        sched_us,
+        preemptions,
+        max_batch: max_concurrent,
+        iters: ilen,
+        chk_sum,
+        chk_l2,
+        chk_first,
+        chk_last,
+    }
+}
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx_path = String::from("ex10_paged_attention.ptx");
+    let mut warmup: usize = 1;
+    let mut runs: usize = 1;
+    let mut i = 1usize;
+    while i < args.len() {
+        if args[i] == "--ptx" && i + 1 < args.len() {
+            ptx_path = args[i + 1].clone();
+            i += 2;
+        } else if args[i] == "--warmup" && i + 1 < args.len() {
+            if let Ok(v) = args[i + 1].parse::<usize>() {
+                warmup = v;
+            }
+            i += 2;
+        } else if args[i] == "--runs" && i + 1 < args.len() {
+            if let Ok(v) = args[i + 1].parse::<usize>() {
+                runs = v;
+            }
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let stream = rcuda_stream_create(0);
+    assert!(stream != 0);
+
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    assert!(module != 0);
+    let fn_write = rcuda_module_get_func(module, b"write_kv_paged_f16");
+    let fn_attn = rcuda_module_get_func(module, b"paged_attention_f16");
+    assert!(fn_write != 0 && fn_attn != 0);
+
+    let (q_h, k_h, v_h, layer_scales) = build_tables_host();
+    let q_tab_d = rcuda_mem_alloc(q_h.len() * 2);
+    let k_tab_d = rcuda_mem_alloc(k_h.len() * 2);
+    let v_tab_d = rcuda_mem_alloc(v_h.len() * 2);
+    assert!(rcuda_htod_u16(q_tab_d, &q_h, stream) == 0);
+    assert!(rcuda_htod_u16(k_tab_d, &k_h, stream) == 0);
+    assert!(rcuda_htod_u16(v_tab_d, &v_h, stream) == 0);
+    assert!(rcuda_stream_sync(stream) == 0);
+
+    let paged_err = verify_paged_vs_contiguous(&q_h, &k_h, &v_h, layer_scales[0], q_tab_d, fn_attn, stream);
+    assert!(paged_err < 1e-3, "Echec validation PagedAttention Rattle-CUDA");
+
+    let pool_elems = N_LAYERS * POOL_BLOCKS * N_KV_HEADS * BLOCK_SIZE * HEAD_DIM;
+    let k_pool_d = rcuda_mem_alloc_zero(pool_elems * 2);
+    let v_pool_d = rcuda_mem_alloc_zero(pool_elems * 2);
+    assert!(k_pool_d != 0 && v_pool_d != 0);
+
+    for _ in 0..warmup {
+        let _ = run_simulation(q_tab_d, k_tab_d, v_tab_d, k_pool_d, v_pool_d, &layer_scales, fn_write, fn_attn, stream);
+    }
+    let mut r = run_simulation(q_tab_d, k_tab_d, v_tab_d, k_pool_d, v_pool_d, &layer_scales, fn_write, fn_attn, stream);
+    for _ in 1..runs {
+        r = run_simulation(q_tab_d, k_tab_d, v_tab_d, k_pool_d, v_pool_d, &layer_scales, fn_write, fn_attn, stream);
+    }
+
+    let vram_mb = (2 * pool_elems * 2 + (q_h.len() + k_h.len() + v_h.len()) * 2) as f64 / (1024.0 * 1024.0);
+    println!(
+        "RESULT|exercise=ex10_paged_attention|lang=rattle_cuda_ptx_paged|kernel_ms={:.4}|e2e_ms={:.4}|vram_mb={:.2}|metric_name=tok_s|metric_val={:.2}|checksum=fp:{:.4}:{:.4}:{:.4}:{:.4}",
+        r.total_ms, r.total_ms, vram_mb, r.tok_s, r.chk_sum, r.chk_l2, r.chk_first, r.chk_last
+    );
+    println!(
+        "EXTRA|tok_s={:.2}|p50_ms={:.3}|p99_ms={:.3}|useful_vram_pct={:.2}|sched_us={:.2}|preemptions={}|oom_capped=0|max_batch={}|iters={}|paged_err={:.2e}",
+        r.tok_s, r.p50_ms, r.p99_ms, r.useful_vram_pct, r.sched_us, r.preemptions, r.max_batch, r.iters, paged_err
+    );
+
+    let _ = rcuda_mem_free(k_pool_d);
+    let _ = rcuda_mem_free(v_pool_d);
+    let _ = rcuda_mem_free(q_tab_d);
+    let _ = rcuda_mem_free(k_tab_d);
+    let _ = rcuda_mem_free(v_tab_d);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_stream_destroy(stream);
+    let _ = rcuda_ctx_destroy(ctx);
+}

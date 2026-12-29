@@ -1,0 +1,110 @@
+#![targets("x86_64-linux")]
+
+//! Jalon 3 (Positif) : Exécution GPU `vector_add.ptx` protégée par des contrats formels
+//! Host <-> GPU (`DeviceBuf<f32>`, H2D/D2H exact, `grid_x * block_x <= out.len`, anti-aliasing)
+//! prouvés statiquement à la compilation par AnTT (`proved-o3`).
+
+use j3_safe_gpu::{DeviceBuf, launch_vector_add};
+use rcuda_sys::*;
+use std::env;
+
+/// Exécute un cycle complet H2D -> Kernel -> D2H vérifié formellement par AnTT.
+/// Tous les invariants (tailles de buffers, bornes de grille, anti-aliasing) sont prouvés statiquement.
+fn run_verified_vector_add(
+    func: u64,
+    a_h: &[f32],
+    b_h: &[f32],
+    c_h: &mut [f32],
+) -> i32
+    requires dims_match {
+        (length a_h.now ≡ 1048576)
+            × (length b_h.now ≡ 1048576)
+            × (length c_h.old ≡ 1048576)
+    }
+{
+    let n: usize = 1_048_576;
+    let Some(mut d_a) = DeviceBuf::alloc(n) else { return -1; };
+    let Some(mut d_b) = DeviceBuf::alloc(n) else { return -2; };
+    let Some(mut d_c) = DeviceBuf::alloc(n) else { return -3; };
+
+    let r1 = d_a.copy_from_host(a_h, 0);
+    if r1 != 0 { return r1; }
+    let r2 = d_b.copy_from_host(b_h, 0);
+    if r2 != 0 { return r2; }
+
+    // 4096 * 256 == 1_048_576 <= d_c.len (prouvé statiquement par AnTT !)
+    // d_a, d_b empruntés en &DeviceBuf<f32>, d_c en &mut DeviceBuf<f32> (anti-aliasing statique !)
+    let r3 = launch_vector_add(func, 4096, 256, 0, &d_a, &d_b, &mut d_c, 1_048_576);
+    if r3 != 0 { return r3; }
+    let r4 = rcuda_ctx_sync();
+    if r4 != 0 { return r4; }
+
+    d_c.copy_to_host(c_h, 0)
+}
+
+#[unconfined]
+fn main() -> u8 {
+    let args: Vec<String> = env::args().collect();
+    let mut ptx_path = String::from("vector_add.ptx");
+    let mut idx: usize = 1;
+    while idx < args.len() {
+        if args[idx] == "--ptx" && idx + 1 < args.len() {
+            ptx_path = args[idx + 1].clone();
+            idx += 2;
+        } else {
+            idx += 1;
+        }
+    }
+
+    if rcuda_init(0) != 0 { return 1; }
+    let ctx = rcuda_ctx_create(0, 0);
+    if ctx == 0 { return 2; }
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    if module == 0 { return 3; }
+    let func = rcuda_module_get_func(module, b"vector_add");
+    if func == 0 { return 4; }
+
+    let n: usize = 1_048_576;
+    let mut a_h: Vec<f32> = Vec::with_capacity(n);
+    let mut b_h: Vec<f32> = Vec::with_capacity(n);
+    let mut c_h: Vec<f32> = Vec::with_capacity(n);
+    let mut i: usize = 0;
+    while i < n {
+        a_h.push(((i & 1023) as f32) * 0.25 + 1.0);
+        b_h.push(((i & 511) as f32) * 0.5 - 3.0);
+        c_h.push(0.0_f32);
+        i += 1;
+    }
+
+    if a_h.len() == 1_048_576 && b_h.len() == 1_048_576 && c_h.len() == 1_048_576 {
+        let rc = run_verified_vector_add(func, &a_h, &b_h, &mut c_h);
+        if rc != 0 {
+            println!("J3_RUN_ERR={}", rc);
+            return 5;
+        }
+    } else {
+        return 6;
+    }
+
+    let mut mismatches: usize = 0;
+    let mut hash: u64 = 0xCBF29CE484222325;
+    let mut j: usize = 0;
+    while j < n {
+        if j < c_h.len() {
+            let num_q: i32 = ((j & 1023) as i32) + 2 * ((j & 511) as i32) - 8;
+            let expected = (num_q as f32) * 0.25;
+            let bits = c_h[j].to_bits();
+            if bits != expected.to_bits() {
+                mismatches = mismatches.saturating_add(1);
+            }
+            hash = (hash ^ (bits as u64)).wrapping_mul(0x100000001B3);
+        }
+        j += 1;
+    }
+
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_ctx_destroy(ctx);
+
+    println!("J3_PROVED_OK|mismatches={}|checksum=fnv:{:016x}", mismatches, hash);
+    if mismatches == 0 { 0 } else { 7 }
+}

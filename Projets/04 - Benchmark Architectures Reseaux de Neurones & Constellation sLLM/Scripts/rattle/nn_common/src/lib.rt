@@ -1,0 +1,556 @@
+#![dialect(Rust)]
+
+//! Bibliothèque commune LAB-04 (Rattle proved-o3 : Simd<f32, 8> tuilé 4×4 AVX2 + std::thread::scope).
+//! Zéro `unsafe`, zéro `glibc`, allocateur Mimalloc formellement vérifié.
+
+use std::simd::prelude::*;
+use std::thread;
+
+const SCALE_U53: f64 = 1.0 / 9007199254740992.0;
+
+pub fn get_threads() -> usize {
+    match std::env::var("LAB04_THREADS") {
+        Ok(s) => match s.parse::<usize>() {
+            Ok(v) if v >= 1 => v,
+            _ => 8,
+        },
+        Err(_) => 8,
+    }
+}
+
+pub fn get_mode(n_threads: usize) -> &'static str {
+    if n_threads <= 1 { "1t" } else { "mt" }
+}
+
+#[inline(always)]
+pub fn splitmix64(state: &mut u64) -> u64 {
+    *state = state.wrapping_add(0x9E3779B97F4A7C15);
+    let mut z = *state;
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
+    z ^ (z >> 31)
+}
+
+pub fn init_uniform(n: usize, scale: f32, seed: u64) -> Vec<f32> {
+    let mut state = seed;
+    let sc = scale as f64;
+    let mut out = vec![0.0_f32; n];
+    for v in &mut out {
+        let u = splitmix64(&mut state);
+        *v = (((u >> 11) as f64 * SCALE_U53) * 2.0 - 1.0) as f32 * (sc as f32);
+    }
+    out
+}
+
+pub fn init_normal(n: usize, std: f32, seed: u64) -> Vec<f32> {
+    let mut state = seed;
+    let mult = 1.4142135623730951_f64 * (std as f64);
+    let mut out = vec![0.0_f32; n];
+    for v in &mut out {
+        let mut s = 0.0_f64;
+        for _ in 0..6 {
+            let u = splitmix64(&mut state);
+            s += (u >> 11) as f64 * SCALE_U53;
+        }
+        *v = ((s - 3.0) * mult) as f32;
+    }
+    out
+}
+
+pub fn init_u64(n: usize, seed: u64) -> Vec<u64> {
+    let mut state = seed;
+    let mut out = vec![0_u64; n];
+    for v in &mut out {
+        *v = splitmix64(&mut state);
+    }
+    out
+}
+
+/// Produit scalaire vectorisé AVX2 explicite via `Simd<f32, 8>` (2 accumulateurs indépendants).
+#[inline(always)]
+pub fn dot_f32(a: &[f32], b: &[f32]) -> f32 {
+    let n = if a.len() < b.len() { a.len() } else { b.len() };
+    let mut acc0 = Simd::<f32, 8>::splat(0.0);
+    let mut acc1 = Simd::<f32, 8>::splat(0.0);
+    let mut i = 0;
+    while i + 16 <= n {
+        let a0 = Simd::<f32, 8>::from_slice(&a[i..i + 8]);
+        let b0 = Simd::<f32, 8>::from_slice(&b[i..i + 8]);
+        acc0 = acc0 + a0 * b0;
+        let a1 = Simd::<f32, 8>::from_slice(&a[i + 8..i + 16]);
+        let b1 = Simd::<f32, 8>::from_slice(&b[i + 8..i + 16]);
+        acc1 = acc1 + a1 * b1;
+        i += 16;
+    }
+    while i + 8 <= n {
+        let a0 = Simd::<f32, 8>::from_slice(&a[i..i + 8]);
+        let b0 = Simd::<f32, 8>::from_slice(&b[i..i + 8]);
+        acc0 = acc0 + a0 * b0;
+        i += 8;
+    }
+    let mut sum = (acc0 + acc1).reduce_sum();
+    while i < n {
+        sum += a[i] * b[i];
+        i += 1;
+    }
+    sum
+}
+
+/// AXPY vectorisé AVX2 : y[j] += alpha * x[j]
+#[inline(always)]
+pub fn axpy_f32(alpha: f32, x: &[f32], y: &mut [f32]) {
+    let n = if x.len() < y.len() { x.len() } else { y.len() };
+    let va = Simd::<f32, 8>::splat(alpha);
+    let mut i = 0;
+    while i + 8 <= n {
+        let vx = Simd::<f32, 8>::from_slice(&x[i..i + 8]);
+        let vy = Simd::<f32, 8>::from_slice(&y[i..i + 8]);
+        let res = (vy + va * vx).to_array();
+        y[i..i + 8].copy_from_slice(&res);
+        i += 8;
+    }
+    while i < n {
+        y[i] += alpha * x[i];
+        i += 1;
+    }
+}
+
+/// Micro-kernel GEMV 4 lignes : lit `x` 1 seule fois pour 4 lignes de W (100 % sûr, 0 unsafe)
+#[inline]
+fn gemv_4rows(w: &[f32], x: &[f32], r0: usize, in_dim: usize) -> [f32; 4] {
+    let w0 = &w[r0 * in_dim..(r0 + 1) * in_dim];
+    let w1 = &w[(r0 + 1) * in_dim..(r0 + 2) * in_dim];
+    let w2 = &w[(r0 + 2) * in_dim..(r0 + 3) * in_dim];
+    let w3 = &w[(r0 + 3) * in_dim..(r0 + 4) * in_dim];
+    let mut a0 = Simd::<f32, 8>::splat(0.0);
+    let mut a1 = Simd::<f32, 8>::splat(0.0);
+    let mut a2 = Simd::<f32, 8>::splat(0.0);
+    let mut a3 = Simd::<f32, 8>::splat(0.0);
+    let mut i = 0usize;
+    while i + 8 <= in_dim {
+        let xv = Simd::<f32, 8>::from_slice(&x[i..i + 8]);
+        a0 = a0 + Simd::<f32, 8>::from_slice(&w0[i..i + 8]) * xv;
+        a1 = a1 + Simd::<f32, 8>::from_slice(&w1[i..i + 8]) * xv;
+        a2 = a2 + Simd::<f32, 8>::from_slice(&w2[i..i + 8]) * xv;
+        a3 = a3 + Simd::<f32, 8>::from_slice(&w3[i..i + 8]) * xv;
+        i += 8;
+    }
+    let mut s = [a0.reduce_sum(), a1.reduce_sum(), a2.reduce_sum(), a3.reduce_sum()];
+    while i < in_dim {
+        let xv = x[i];
+        s[0] += w0[i] * xv;
+        s[1] += w1[i] * xv;
+        s[2] += w2[i] * xv;
+        s[3] += w3[i] * xv;
+        i += 1;
+    }
+    s
+}
+
+/// Micro-kernel GEMM NT 4×4 en registres Simd<f32, 8> (100 % sûr, 0 unsafe)
+#[inline]
+fn gemm_nt_4x4(a: &[f32], b: &[f32], i0: usize, j0: usize, k: usize) -> [[f32; 4]; 4] {
+    let a0 = &a[i0 * k..(i0 + 1) * k];
+    let a1 = &a[(i0 + 1) * k..(i0 + 2) * k];
+    let a2 = &a[(i0 + 2) * k..(i0 + 3) * k];
+    let a3 = &a[(i0 + 3) * k..(i0 + 4) * k];
+    let b0 = &b[j0 * k..(j0 + 1) * k];
+    let b1 = &b[(j0 + 1) * k..(j0 + 2) * k];
+    let b2 = &b[(j0 + 2) * k..(j0 + 3) * k];
+    let b3 = &b[(j0 + 3) * k..(j0 + 4) * k];
+    let mut c00 = Simd::<f32, 8>::splat(0.0); let mut c01 = Simd::<f32, 8>::splat(0.0);
+    let mut c02 = Simd::<f32, 8>::splat(0.0); let mut c03 = Simd::<f32, 8>::splat(0.0);
+    let mut c10 = Simd::<f32, 8>::splat(0.0); let mut c11 = Simd::<f32, 8>::splat(0.0);
+    let mut c12 = Simd::<f32, 8>::splat(0.0); let mut c13 = Simd::<f32, 8>::splat(0.0);
+    let mut c20 = Simd::<f32, 8>::splat(0.0); let mut c21 = Simd::<f32, 8>::splat(0.0);
+    let mut c22 = Simd::<f32, 8>::splat(0.0); let mut c23 = Simd::<f32, 8>::splat(0.0);
+    let mut c30 = Simd::<f32, 8>::splat(0.0); let mut c31 = Simd::<f32, 8>::splat(0.0);
+    let mut c32 = Simd::<f32, 8>::splat(0.0); let mut c33 = Simd::<f32, 8>::splat(0.0);
+    let mut kk = 0usize;
+    while kk + 8 <= k {
+        let bv0 = Simd::<f32, 8>::from_slice(&b0[kk..kk + 8]);
+        let bv1 = Simd::<f32, 8>::from_slice(&b1[kk..kk + 8]);
+        let bv2 = Simd::<f32, 8>::from_slice(&b2[kk..kk + 8]);
+        let bv3 = Simd::<f32, 8>::from_slice(&b3[kk..kk + 8]);
+
+        let av0 = Simd::<f32, 8>::from_slice(&a0[kk..kk + 8]);
+        c00 = c00 + av0 * bv0; c01 = c01 + av0 * bv1; c02 = c02 + av0 * bv2; c03 = c03 + av0 * bv3;
+        let av1 = Simd::<f32, 8>::from_slice(&a1[kk..kk + 8]);
+        c10 = c10 + av1 * bv0; c11 = c11 + av1 * bv1; c12 = c12 + av1 * bv2; c13 = c13 + av1 * bv3;
+        let av2 = Simd::<f32, 8>::from_slice(&a2[kk..kk + 8]);
+        c20 = c20 + av2 * bv0; c21 = c21 + av2 * bv1; c22 = c22 + av2 * bv2; c23 = c23 + av2 * bv3;
+        let av3 = Simd::<f32, 8>::from_slice(&a3[kk..kk + 8]);
+        c30 = c30 + av3 * bv0; c31 = c31 + av3 * bv1; c32 = c32 + av3 * bv2; c33 = c33 + av3 * bv3;
+        kk += 8;
+    }
+    let mut out = [
+        [c00.reduce_sum(), c01.reduce_sum(), c02.reduce_sum(), c03.reduce_sum()],
+        [c10.reduce_sum(), c11.reduce_sum(), c12.reduce_sum(), c13.reduce_sum()],
+        [c20.reduce_sum(), c21.reduce_sum(), c22.reduce_sum(), c23.reduce_sum()],
+        [c30.reduce_sum(), c31.reduce_sum(), c32.reduce_sum(), c33.reduce_sum()],
+    ];
+    while kk < k {
+        let bv = [b0[kk], b1[kk], b2[kk], b3[kk]];
+        let av = [a0[kk], a1[kk], a2[kk], a3[kk]];
+        for r in 0..4 {
+            for c in 0..4 { out[r][c] += av[r] * bv[c]; }
+        }
+        kk += 1;
+    }
+    out
+}
+
+/// GEMV : y[out_dim] = W[out_dim, in_dim] * x[in_dim] (+ bias optionnel)
+pub fn gemv_nt(
+    w: &[f32],
+    x: &[f32],
+    bias: Option<&[f32]>,
+    y: &mut [f32],
+    out_dim: usize,
+    in_dim: usize,
+    n_threads: usize,
+) {
+    let work = out_dim * in_dim;
+    if n_threads > 1 && work >= 1_048_576 && out_dim >= 64 {
+        let chunk = (((out_dim + n_threads - 1) / n_threads) + 3) & !3;
+        thread::scope(|s| {
+            let mut rem = &mut y[..out_dim];
+            let mut r0 = 0usize;
+            while !rem.is_empty() {
+                let take = if chunk < rem.len() { chunk } else { rem.len() };
+                let (part, rest) = rem.split_at_mut(take);
+                let start = r0;
+                s.spawn(move || {
+                    let mut dr = 0;
+                    while dr + 4 <= part.len() {
+                        let res = gemv_4rows(w, x, start + dr, in_dim);
+                        if let Some(b) = bias {
+                            for u in 0..4 { part[dr + u] = res[u] + b[start + dr + u]; }
+                        } else {
+                            for u in 0..4 { part[dr + u] = res[u]; }
+                        }
+                        dr += 4;
+                    }
+                    while dr < part.len() {
+                        let r = start + dr;
+                        let mut acc = dot_f32(&w[r * in_dim..(r + 1) * in_dim], x);
+                        if let Some(b) = bias { acc += b[r]; }
+                        part[dr] = acc;
+                        dr += 1;
+                    }
+                });
+                r0 += take;
+                rem = rest;
+            }
+        });
+    } else {
+        let mut r = 0;
+        while r + 4 <= out_dim {
+            let res = gemv_4rows(w, x, r, in_dim);
+            if let Some(b) = bias {
+                for u in 0..4 { y[r + u] = res[u] + b[r + u]; }
+            } else {
+                for u in 0..4 { y[r + u] = res[u]; }
+            }
+            r += 4;
+        }
+        while r < out_dim {
+            let mut acc = dot_f32(&w[r * in_dim..(r + 1) * in_dim], x);
+            if let Some(b) = bias { acc += b[r]; }
+            y[r] = acc;
+            r += 1;
+        }
+    }
+}
+
+fn gemm_nt_rows(a: &[f32], b: &[f32], bias: Option<&[f32]>, c_chunk: &mut [f32], i0: usize, rows: usize, k: usize, n: usize) {
+    let mut r = 0;
+    while r + 4 <= rows {
+        let mut j = 0;
+        while j + 4 <= n {
+            let tile = gemm_nt_4x4(a, b, i0 + r, j, k);
+            if let Some(bi) = bias {
+                for dr in 0..4 {
+                    let row = &mut c_chunk[(r + dr) * n..(r + dr + 1) * n];
+                    for dj in 0..4 { row[j + dj] = tile[dr][dj] + bi[j + dj]; }
+                }
+            } else {
+                for dr in 0..4 {
+                    let row = &mut c_chunk[(r + dr) * n..(r + dr + 1) * n];
+                    for dj in 0..4 { row[j + dj] = tile[dr][dj]; }
+                }
+            }
+            j += 4;
+        }
+        while j < n {
+            let bj = &b[j * k..(j + 1) * k];
+            let bv = match bias { Some(bi) => bi[j], None => 0.0 };
+            for dr in 0..4 {
+                c_chunk[(r + dr) * n + j] = dot_f32(&a[(i0 + r + dr) * k..(i0 + r + dr + 1) * k], bj) + bv;
+            }
+            j += 1;
+        }
+        r += 4;
+    }
+    while r < rows {
+        let ar = &a[(i0 + r) * k..(i0 + r + 1) * k];
+        let cr = &mut c_chunk[r * n..(r + 1) * n];
+        let mut j = 0;
+        while j + 4 <= n {
+            let s = gemv_4rows(b, ar, j, k);
+            if let Some(bi) = bias {
+                for dj in 0..4 { cr[j + dj] = s[dj] + bi[j + dj]; }
+            } else {
+                for dj in 0..4 { cr[j + dj] = s[dj]; }
+            }
+            j += 4;
+        }
+        while j < n {
+            let mut acc = dot_f32(ar, &b[j * k..(j + 1) * k]);
+            if let Some(bi) = bias { acc += bi[j]; }
+            cr[j] = acc;
+            j += 1;
+        }
+        r += 1;
+    }
+}
+
+/// GEMM NT : C[m, n] = A[m, k] * B[n, k]^T (+ bias[n] optionnel)
+pub fn gemm_nt(
+    a: &[f32],
+    b: &[f32],
+    bias: Option<&[f32]>,
+    c: &mut [f32],
+    m: usize,
+    k: usize,
+    n: usize,
+    n_threads: usize,
+) {
+    if m == 1 {
+        gemv_nt(b, &a[..k], bias, &mut c[..n], n, k, n_threads);
+        return;
+    }
+    let work = m * k * n;
+    if n_threads > 1 && work >= 2_097_152 && m >= 16 {
+        let rows_per_t = (((m + n_threads - 1) / n_threads) + 3) & !3;
+        thread::scope(|s| {
+            let mut rem = &mut c[..m * n];
+            let mut i0 = 0usize;
+            while i0 < m {
+                let rows = if rows_per_t < (m - i0) { rows_per_t } else { m - i0 };
+                let (part, rest) = rem.split_at_mut(rows * n);
+                let start = i0;
+                s.spawn(move || {
+                    gemm_nt_rows(a, b, bias, part, start, rows, k, n);
+                });
+                i0 += rows;
+                rem = rest;
+            }
+        });
+    } else {
+        gemm_nt_rows(a, b, bias, &mut c[..m * n], 0, m, k, n);
+    }
+}
+
+/// GEMM : C[m, n] = A[m, k] * B[k, n] (+ bias[n] optionnel)
+pub fn gemm(
+    a: &[f32],
+    b: &[f32],
+    bias: Option<&[f32]>,
+    c: &mut [f32],
+    m: usize,
+    k: usize,
+    n: usize,
+    n_threads: usize,
+) {
+    let work = m * k * n;
+    if n_threads > 1 && work >= 2_097_152 && m >= 16 {
+        let rows_per_t = (m + n_threads - 1) / n_threads;
+        thread::scope(|s| {
+            let mut rem = &mut c[..m * n];
+            let mut i0 = 0usize;
+            while i0 < m {
+                let rows = if rows_per_t < (m - i0) { rows_per_t } else { m - i0 };
+                let (part, rest) = rem.split_at_mut(rows * n);
+                let start = i0;
+                s.spawn(move || {
+                    gemm_block_rows(a, b, bias, part, start, rows, k, n);
+                });
+                i0 += rows;
+                rem = rest;
+            }
+        });
+    } else {
+        gemm_block_rows(a, b, bias, &mut c[..m * n], 0, m, k, n);
+    }
+}
+
+#[inline]
+fn gemm_block_rows(a: &[f32], b: &[f32], bias: Option<&[f32]>, c_chunk: &mut [f32], i0: usize, rows: usize, k: usize, n: usize) {
+    for r in 0..rows {
+        let c_row = &mut c_chunk[r * n..(r + 1) * n];
+        if let Some(bi) = bias {
+            c_row.copy_from_slice(bi);
+        } else {
+            for v in c_row.iter_mut() { *v = 0.0; }
+        }
+        let a_row = &a[(i0 + r) * k..(i0 + r + 1) * k];
+        for kk in 0..k {
+            axpy_f32(a_row[kk], &b[kk * n..(kk + 1) * n], c_row);
+        }
+    }
+}
+
+/// GEMM TN : C[m, n] = A[k, m]^T * B[k, n]
+pub fn gemm_tn(
+    a: &[f32],
+    b: &[f32],
+    c: &mut [f32],
+    m: usize,
+    k: usize,
+    n: usize,
+    n_threads: usize,
+) {
+    let work = m * k * n;
+    if n_threads > 1 && work >= 2_097_152 && m >= 16 {
+        let rows_per_t = (m + n_threads - 1) / n_threads;
+        thread::scope(|s| {
+            let mut rem = &mut c[..m * n];
+            let mut i0 = 0usize;
+            while i0 < m {
+                let rows = if rows_per_t < (m - i0) { rows_per_t } else { m - i0 };
+                let (part, rest) = rem.split_at_mut(rows * n);
+                let start = i0;
+                s.spawn(move || {
+                    for v in part.iter_mut() { *v = 0.0; }
+                    for kk in 0..k {
+                        let b_row = &b[kk * n..(kk + 1) * n];
+                        for r in 0..rows {
+                            let av = a[kk * m + (start + r)];
+                            axpy_f32(av, b_row, &mut part[r * n..(r + 1) * n]);
+                        }
+                    }
+                });
+                i0 += rows;
+                rem = rest;
+            }
+        });
+    } else {
+        for v in c[..m * n].iter_mut() { *v = 0.0; }
+        for kk in 0..k {
+            let b_row = &b[kk * n..(kk + 1) * n];
+            for i in 0..m {
+                let av = a[kk * m + i];
+                axpy_f32(av, b_row, &mut c[i * n..(i + 1) * n]);
+            }
+        }
+    }
+}
+
+#[inline(always)]
+pub fn silu(x: f32) -> f32 { x / (1.0 + (-x).exp()) }
+
+#[inline(always)]
+pub fn sigmoid(x: f32) -> f32 { 1.0 / (1.0 + (-x).exp()) }
+
+#[inline(always)]
+pub fn gelu_tanh(x: f32) -> f32 {
+    let c = 0.7978845608_f32 * (x + 0.044715_f32 * x * x * x);
+    0.5_f32 * x * (1.0_f32 + c.tanh())
+}
+
+pub fn rms_norm_row(x: &[f32], gamma: &[f32], out: &mut [f32], eps: f32) -> f32 {
+    let n = x.len();
+    let ss = dot_f32(x, x);
+    let inv = 1.0_f32 / (ss / (n as f32) + eps).sqrt();
+    for i in 0..n { out[i] = x[i] * inv * gamma[i]; }
+    inv
+}
+
+pub fn layer_norm_row(x: &[f32], gamma: &[f32], beta: &[f32], out: &mut [f32], eps: f32) {
+    let n = x.len();
+    let inv_n = 1.0_f32 / (n as f32);
+    let mut mean = 0.0_f32;
+    for &v in x { mean += v; }
+    mean *= inv_n;
+    let mut var = 0.0_f32;
+    for &v in x { let d = v - mean; var += d * d; }
+    let inv_std = 1.0_f32 / (var * inv_n + eps).sqrt();
+    for i in 0..n { out[i] = (x[i] - mean) * inv_std * gamma[i] + beta[i]; }
+}
+
+pub fn softmax_inplace(x: &mut [f32]) {
+    let mut mx = f32::NEG_INFINITY;
+    for &v in x.iter() { if v > mx { mx = v; } }
+    let mut sum = 0.0_f32;
+    for v in x.iter_mut() { let e = (*v - mx).exp(); *v = e; sum += e; }
+    let inv = 1.0_f32 / sum;
+    for v in x.iter_mut() { *v *= inv; }
+}
+
+pub fn adamw_step(w: &mut [f32], g: &[f32], m: &mut [f32], v: &mut [f32], lr: f32, wd: f32, step: usize) {
+    let b1 = 0.9_f32;
+    let b2 = 0.999_f32;
+    let eps = 1e-8_f32;
+    let mut p1 = 1.0_f32;
+    let mut p2 = 1.0_f32;
+    for _ in 0..step { p1 *= b1; p2 *= b2; }
+    let bc1 = 1.0_f32 - p1;
+    let bc2 = 1.0_f32 - p2;
+    let step_lr = lr / bc1;
+    let inv_sqrt_bc2 = 1.0_f32 / bc2.sqrt();
+    let decay = 1.0_f32 - lr * wd;
+    for i in 0..w.len() {
+        let gi = g[i];
+        let mi = b1 * m[i] + (1.0_f32 - b1) * gi;
+        let vi = b2 * v[i] + (1.0_f32 - b2) * gi * gi;
+        m[i] = mi;
+        v[i] = vi;
+        w[i] = w[i] * decay - step_lr * mi / (vi.sqrt() * inv_sqrt_bc2 + eps);
+    }
+}
+
+pub fn percentile_us(samples: &mut [f64], p: f64) -> f64 {
+    if samples.is_empty() { return 0.0; }
+    let n = samples.len();
+    for i in 1..n {
+        let key = samples[i];
+        let mut j = i;
+        while j > 0 && samples[j - 1] > key { samples[j] = samples[j - 1]; j -= 1; }
+        samples[j] = key;
+    }
+    let idx = ((p / 100.0) * ((n - 1) as f64)) as usize;
+    let idx = if idx >= n { n - 1 } else { idx };
+    samples[idx]
+}
+
+pub fn l2_norm_f64(v: &[f32]) -> f64 {
+    let mut s = 0.0_f64;
+    for &x in v { let xd = x as f64; s += xd * xd; }
+    s.sqrt()
+}
+
+pub fn fnv1a_u64_step(h: u64, val: u64) -> u64 {
+    (h ^ val).wrapping_mul(0x100000001B3)
+}
+
+pub fn format_validation(exact: &str, v0: f64, v1: f64, v2: f64) -> String {
+    format!("exact={exact},v0={v0:.5},v1={v1:.5},v2={v2:.5}")
+}
+
+pub fn print_result(
+    exercise: &str,
+    n_threads: usize,
+    elapsed_ms: f64,
+    checksum: &str,
+    b1_p50_us: f64,
+    b1_p99_us: f64,
+    batch_ms: f64,
+    train_ms: f64,
+    throughput: f64,
+    unit: &str,
+) {
+    let mode = get_mode(n_threads);
+    println!("RESULT|exercise={exercise}|lang=rattle|mode={mode}|elapsed_ms={elapsed_ms:.3}|checksum={checksum}");
+    println!("EXTRA|b1_p50_us={b1_p50_us:.2}|b1_p99_us={b1_p99_us:.2}|batch_ms={batch_ms:.3}|train_ms={train_ms:.3}|throughput={throughput:.2}|unit={unit}");
+}

@@ -1,0 +1,129 @@
+#![dialect(Rust)]
+
+use rcuda_sys::*;
+use std::env;
+use std::time::Instant;
+
+const N: usize = 1_048_576;
+const BLOCK_X: u32 = 256;
+const GRID_X: u32 = 4096; // 4096 * 256 == 1_048_576
+
+fn main() {
+    let t_start = Instant::now();
+    let rss_before_kb = rcuda_vm_rss_kb();
+    let hwm_before_kb = rcuda_vm_hwm_kb();
+
+    let args: Vec<String> = env::args().collect();
+    let mut ptx_path = String::from("vector_add.ptx");
+    let mut iters: usize = 20;
+    let mut i = 1usize;
+    while i < args.len() {
+        if args[i] == "--ptx" && i + 1 < args.len() {
+            ptx_path = args[i + 1].clone();
+            i += 2;
+        } else if args[i] == "--iters" && i + 1 < args.len() {
+            if let Ok(v) = args[i + 1].parse::<usize>() {
+                iters = v;
+            }
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+
+    let mut a_h = vec![0.0_f32; N];
+    let mut b_h = vec![0.0_f32; N];
+    let mut idx = 0usize;
+    while idx < N {
+        a_h[idx] = ((idx & 1023) as f32) * 0.25 + 1.0;
+        b_h[idx] = ((idx & 511) as f32) * 0.5 - 3.0;
+        idx += 1;
+    }
+
+    let t_gpu_start = Instant::now();
+    let rc_init = rcuda_init(0);
+    assert!(rc_init == 0, "cuInit failed");
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0, "cuCtxCreate failed");
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    assert!(module != 0, "cuModuleLoadData failed");
+    let func = rcuda_module_get_func(module, b"vector_add");
+    assert!(func != 0, "cuModuleGetFunction failed");
+
+    let n_bytes = N * 4;
+    let d_a = rcuda_mem_alloc(n_bytes);
+    let d_b = rcuda_mem_alloc(n_bytes);
+    let d_c = rcuda_mem_alloc(n_bytes);
+    assert!(d_a != 0 && d_b != 0 && d_c != 0, "cuMemAlloc failed");
+
+    assert!(rcuda_htod_f32(d_a, &a_h, 0) == 0, "htod a failed");
+    assert!(rcuda_htod_f32(d_b, &b_h, 0) == 0, "htod b failed");
+
+    let n_u32 = N as u32;
+    assert!(rcuda_launch_3ptr_u32(func, GRID_X, BLOCK_X, 0, d_a, d_b, d_c, n_u32) == 0, "launch 1 failed");
+    assert!(rcuda_ctx_sync() == 0, "sync 1 failed");
+    let ttfk_ms = t_gpu_start.elapsed().as_secs_f64() * 1000.0;
+    let rss_after_kb = rcuda_vm_rss_kb();
+    let hwm_after_kb = rcuda_vm_hwm_kb();
+
+    // Timed compute loop (kernel only)
+    let t_comp = Instant::now();
+    let mut k = 0usize;
+    while k < iters {
+        assert!(rcuda_launch_3ptr_u32(func, GRID_X, BLOCK_X, 0, d_a, d_b, d_c, n_u32) == 0, "launch failed");
+        k += 1;
+    }
+    assert!(rcuda_ctx_sync() == 0, "sync compute failed");
+    let compute_ms = t_comp.elapsed().as_secs_f64() * 1000.0 / (iters as f64);
+
+    // Timed E2E (H2D + kernel + D2H)
+    let mut c_h = vec![0.0_f32; N];
+    let t_e2e = Instant::now();
+    assert!(rcuda_htod_f32(d_a, &a_h, 0) == 0, "htod a e2e");
+    assert!(rcuda_htod_f32(d_b, &b_h, 0) == 0, "htod b e2e");
+    assert!(rcuda_launch_3ptr_u32(func, GRID_X, BLOCK_X, 0, d_a, d_b, d_c, n_u32) == 0, "launch e2e");
+    assert!(rcuda_dtoh_f32(&mut c_h, d_c, 0) == 0, "dtoh c e2e");
+    assert!(rcuda_ctx_sync() == 0, "sync e2e");
+    let e2e_ms = t_e2e.elapsed().as_secs_f64() * 1000.0;
+
+    // Bit-exact CPU validation
+    let mut mismatches = 0usize;
+    let mut hash: u64 = 0xCBF29CE484222325;
+    let mut j = 0usize;
+    while j < N {
+        let expected = a_h[j] + b_h[j];
+        let bits = c_h[j].to_bits();
+        if bits != expected.to_bits() {
+            mismatches += 1;
+        }
+        hash = (hash ^ (bits as u64)).wrapping_mul(0x100000001B3);
+        j += 1;
+    }
+
+    let _ = rcuda_mem_free(d_a);
+    let _ = rcuda_mem_free(d_b);
+    let _ = rcuda_mem_free(d_c);
+    let _ = rcuda_module_unload(module);
+    let _ = rcuda_ctx_destroy(ctx);
+
+    let wall_ms = t_start.elapsed().as_secs_f64() * 1000.0;
+    let hwm_final_kb = rcuda_vm_hwm_kb();
+    let vram_mb = (3 * N * 4) as f64 / (1024.0 * 1024.0);
+
+    println!(
+        "EXTRA|ttfk_ms={:.4}|rss_before_mb={:.2}|hwm_before_mb={:.2}|rss_after_mb={:.2}|hwm_after_mb={:.2}|hwm_final_mb={:.2}|mismatches={}|wall_internal_ms={:.4}",
+        ttfk_ms,
+        rss_before_kb as f64 / 1024.0,
+        hwm_before_kb as f64 / 1024.0,
+        rss_after_kb as f64 / 1024.0,
+        hwm_after_kb as f64 / 1024.0,
+        hwm_final_kb as f64 / 1024.0,
+        mismatches,
+        wall_ms
+    );
+    println!(
+        "RESULT|exercise=j1_vector_add|lang=rattle_cuda_ptx|kernel_ms={:.6}|e2e_ms={:.6}|vram_mb={:.2}|metric_name=ttfk_ms|metric_val={:.4}|checksum=fnv:{:016x}",
+        compute_ms, e2e_ms, vram_mb, ttfk_ms, hash
+    );
+    assert!(mismatches == 0, "Bit-exact mismatch!");
+}

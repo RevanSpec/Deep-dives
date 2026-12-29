@@ -1,0 +1,21 @@
+#![targets("x86_64-linux")]
+
+//! Jalon 3 — Test négatif #1 (obligatoire) :
+//! Grille volontairement trop grande (`grid_x * block_x = 4097 * 256 = 1_048_832 > 1_048_576 = out.len`).
+//! Doit être REJETÉ À LA COMPILATION par AnTT avant même de générer un binaire ou toucher le GPU.
+
+use j3_safe_gpu::{DeviceBuf, launch_vector_add};
+
+fn buggy_grid_overflow(func: u64) -> i32 {
+    let n: usize = 1_048_576;
+    let Some(d_a) = DeviceBuf::alloc(n) else { return -1; };
+    let Some(d_b) = DeviceBuf::alloc(n) else { return -2; };
+    let Some(mut d_c) = DeviceBuf::alloc(n) else { return -3; };
+    // BUG VOLONTAIRE : 4097 * 256 = 1_048_832 > 1_048_576 (d_c.len) !
+    launch_vector_add(func, 4097, 256, 0, &d_a, &d_b, &mut d_c, 1_048_576)
+}
+
+fn main() -> u8 {
+    let _ = buggy_grid_overflow(0);
+    0
+}

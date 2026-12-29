@@ -1,0 +1,20 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "ex06_cnn2d_convnext_unproved",
+    o3 = True,
+    proved = False,
+    deps = [
+        "//nn_common",
+        "@rattle//library/std",
+    ],
+)
+
+rattle_binary(
+    name = "ex06_cnn2d_convnext",
+    o3 = True,
+    deps = [
+        "//nn_common",
+        "@rattle//library/std",
+    ],
+)

@@ -1,0 +1,20 @@
+#![targets("x86_64-linux")]
+
+//! Jalon 3 — Test négatif #3 :
+//! Aliasing sur le buffer de sortie (`&d_a` passé en entrée ET `&mut d_a` en sortie).
+//! Doit être REJETÉ À LA COMPILATION par le vérificateur d'emprunts / propriété de Rattle.
+
+use j3_safe_gpu::{DeviceBuf, launch_vector_add};
+
+fn buggy_output_aliasing(func: u64) -> i32 {
+    let n: usize = 1_048_576;
+    let Some(mut d_a) = DeviceBuf::alloc(n) else { return -1; };
+    let Some(d_b) = DeviceBuf::alloc(n) else { return -2; };
+    // BUG VOLONTAIRE : aliasing entre entrée &d_a et sortie &mut d_a !
+    launch_vector_add(func, 4096, 256, 0, &d_a, &d_b, &mut d_a, 1_048_576)
+}
+
+fn main() -> u8 {
+    let _ = buggy_output_aliasing(0);
+    0
+}

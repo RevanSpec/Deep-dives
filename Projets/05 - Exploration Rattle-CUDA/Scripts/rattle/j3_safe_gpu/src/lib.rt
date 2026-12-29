@@ -1,0 +1,95 @@
+#![targets("x86_64-linux")]
+
+//! Façade GPU sûre (`DeviceBuf<T>`) avec contrats formels Host <-> GPU vérifiés par AnTT.
+
+use rcuda_sys::*;
+use std::marker::PhantomData;
+
+/// Buffer VRAM typé dont la longueur (en éléments) est suivie statiquement par AnTT.
+/// RAII : libération automatique de la VRAM dans `Drop`.
+pub struct DeviceBuf<T> {
+    ptr: u64,
+    pub len: usize,
+    _marker: PhantomData<T>,
+}
+
+impl<T> Drop for DeviceBuf<T> {
+    #[total]
+    fn drop(&mut self) {
+        let _ = rcuda_mem_free(self.ptr);
+    }
+}
+
+impl DeviceBuf<f32> {
+    /// Alloue `n` éléments `f32` en VRAM.
+    /// Précondition AnTT : `n < 268435456` (garantit l'absence d'overflow sur `n * 4`).
+    #[total]
+    pub fn alloc(n: usize) -> Option<DeviceBuf<f32>>
+        requires no_byte_overflow { n < 268435456 }
+        ensures tracked_len { elim result [ Some b ↦ b.len ≡ n | None ↦ ⊤ ] }
+    {
+        let p = rcuda_mem_alloc(n * 4);
+        if p == 0 {
+            None
+        } else {
+            Some(DeviceBuf {
+                ptr: p,
+                len: n,
+                _marker: PhantomData,
+            })
+        }
+    }
+
+    /// Copie H2D : AnTT prouve statiquement `src.len == self.len` avant `cuMemcpyHtoD`.
+    #[total]
+    pub fn copy_from_host(&mut self, src: &[f32], stream: u64) -> i32
+        requires exact_h2d_len { length src.now ≡ self.old.len }
+        ensures keep_len { self.new.len ≡ self.old.len }
+    {
+        rcuda_htod_f32(self.ptr, src, stream)
+    }
+
+    /// Copie D2H : AnTT prouve statiquement `dst.len == self.len` avant `cuMemcpyDtoH`.
+    #[total]
+    pub fn copy_to_host(&self, dst: &mut [f32], stream: u64) -> i32
+        requires exact_d2h_len { length dst.old ≡ self.now.len }
+    {
+        rcuda_dtoh_f32(dst, self.ptr, stream)
+    }
+}
+
+/// Lancement formellement vérifié de `vector_add(a, b, out, n)` :
+/// 1. `block_x > 0`
+/// 2. `grid_x * block_x <= out.len` (aucun débordement de grille en VRAM)
+/// 3. `grid_x * block_x <= n` et `n <= a.len`, `n <= b.len`, `n <= out.len`
+/// 4. Interdiction statique d'aliasing : `out: &mut DeviceBuf<f32>` exclusif face à `a`, `b: &DeviceBuf<f32>`.
+#[total]
+pub fn launch_vector_add(
+    func: u64,
+    grid_x: u32,
+    block_x: u32,
+    stream: u64,
+    a: &DeviceBuf<f32>,
+    b: &DeviceBuf<f32>,
+    out: &mut DeviceBuf<f32>,
+    n: u32,
+) -> i32
+    requires block_pos { 0 < block_x }
+    requires grid_fits_out { grid_x * block_x ≤ out.old.len }
+    requires grid_fits_n { grid_x * block_x ≤ n }
+    requires n_fits_a { n ≤ a.now.len }
+    requires n_fits_b { n ≤ b.now.len }
+    requires n_fits_out { n ≤ out.old.len }
+    ensures keep_out_len { out.new.len ≡ out.old.len }
+{
+    rcuda_launch_3ptr_u32(
+        func,
+        grid_x,
+        block_x,
+        stream,
+        a.ptr,
+        b.ptr,
+        out.ptr,
+        n,
+    )
+}
