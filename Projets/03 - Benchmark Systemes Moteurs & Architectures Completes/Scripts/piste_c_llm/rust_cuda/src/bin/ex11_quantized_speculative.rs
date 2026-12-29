@@ -905,6 +905,12 @@ fn run_gpu_mode(mode: &str, warmup: usize) {
 
     let mut opts = CompileOptions::default();
     opts.arch = Some("sm_86");
+    if let Ok(extra) = std::env::var("CUDA_INCLUDE_DIR") {
+        if !extra.is_empty() {
+            opts.include_paths.push(extra);
+        }
+    }
+    opts.include_paths.push("/home/odin/.venvs/lab02_gpu/lib/python3.14/site-packages/nvidia/cu13/include".to_string());
     opts.include_paths.push("/home/odin/ComfyUI/venv/lib/python3.14/site-packages/nvidia/cu13/include".to_string());
     opts.include_paths.push("/usr/local/cuda/include".to_string());
     let ptx = compile_ptx_with_opts(CUDA_SRC, opts).unwrap();

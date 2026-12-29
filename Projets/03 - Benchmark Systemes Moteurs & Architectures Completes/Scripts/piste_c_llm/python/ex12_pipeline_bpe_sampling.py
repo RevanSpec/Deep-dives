@@ -459,6 +459,8 @@ def build_hf_tokenizer(vocab: list[bytes], merges: dict[tuple[int, int], int]):
         hf_vocab[sc] = nid
         hf_merges.append((sa, sb))
     tok = Tokenizer(BPE(vocab=hf_vocab, merges=hf_merges))
+    if not hasattr(tok, "encode") and hasattr(tok, "compile"):
+        tok = tok.compile()
     return tok, byte_to_char
 
 

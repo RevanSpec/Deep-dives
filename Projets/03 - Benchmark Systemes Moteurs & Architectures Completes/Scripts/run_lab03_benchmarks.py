@@ -420,6 +420,17 @@ def discover_cuda_lib_dirs(gpu_python: Path) -> list[str]:
     return sorted(set(dirs))
 
 
+def discover_python_include_dir(gpu_python: Path | None) -> str | None:
+    if gpu_python is None:
+        return None
+    venv_root = gpu_python.parent.parent
+    for pat in ("py*_headers/usr/include/python*", "include/python*"):
+        for cand in sorted(venv_root.glob(pat)):
+            if (cand / "Python.h").is_file():
+                return str(cand)
+    return None
+
+
 def build_rust_crate(crate_dir: Path, target_dir: Path) -> tuple[bool, float, str]:
     env = dict(os.environ)
     env["CARGO_TARGET_DIR"] = str(target_dir)
@@ -968,6 +979,7 @@ def main() -> int:
     ap.add_argument("--warmup", type=int, default=1)
     ap.add_argument("--gpu-python", type=str, default=None)
     ap.add_argument("--sys-python", type=str, default=None)
+    ap.add_argument("--output-json", type=str, default=None, help="Chemin JSON alternatif (preserve latest_results.json)")
     ap.add_argument("--no-update-md", action="store_true")
     args = ap.parse_args()
 
@@ -999,6 +1011,18 @@ def main() -> int:
         gpu_py = detect_gpu_python(args.gpu_python)
         cuda_lib_dirs = discover_cuda_lib_dirs(gpu_py)
         base_env["LD_LIBRARY_PATH"] = ":".join(cuda_lib_dirs + [base_env.get("LD_LIBRARY_PATH", "")])
+        for pat in ("lib/python*/site-packages/nvidia/*/include", "lib64/python*/site-packages/nvidia/*/include"):
+            for d in sorted(gpu_py.parent.parent.glob(pat)):
+                if (d / "cuda_fp16.h").is_file():
+                    base_env["CUDA_INCLUDE_DIR"] = str(d)
+                    break
+            if "CUDA_INCLUDE_DIR" in base_env:
+                break
+        py_inc = discover_python_include_dir(gpu_py)
+        if py_inc:
+            for env_k in ("C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "CPATH"):
+                prev_inc = base_env.get(env_k, "")
+                base_env[env_k] = f"{py_inc}:{prev_inc}" if prev_inc else py_inc
         torch_ver = subprocess.check_output([str(gpu_py), "-c", "import torch; print(torch.__version__)"], text=True).strip()
         triton_ver = subprocess.check_output([str(gpu_py), "-c", "import triton; print(triton.__version__)"], text=True).strip()
 
@@ -1293,9 +1317,8 @@ def main() -> int:
         pyd_dir = piste_d_dir / "python"
         rsd_dir = piste_d_dir / "rust_cuda"
         rsd_target = Path.home() / ".cache" / "lab03_piste_d_cuda_target"
-        wgpu_bin = Path("/mnt/c/Users/desbr/.cache/lab03_piste_d_wgpu_target/release")
-        ref_wsl = "/mnt/c/Users/desbr/AppData/Local/Temp/lab03_ex13_cpu_ref.bin"
-        ref_win = r"C:\Users\desbr\AppData\Local\Temp\lab03_ex13_cpu_ref.bin"
+        is_wsl = "microsoft" in platform.release().lower()
+        gpu_short = gpu_info["name"].replace("NVIDIA ", "").replace(" Laptop GPU", "")
 
         print("\n[Build] Compilation Rust CUDA (Piste D, --release)...")
         ok, build_sd, msg = build_rust_crate(rsd_dir, rsd_target)
@@ -1304,7 +1327,25 @@ def main() -> int:
             return 1
         build_times["rust_cuda_piste_d"] = round(build_sd, 3)
         rsd_bin = rsd_target / "release"
-        has_wgpu = (wgpu_bin / "ex13_wgpu.exe").is_file()
+
+        if is_wsl:
+            wgpu_bin = Path("/mnt/c/Users/desbr/.cache/lab03_piste_d_wgpu_target/release")
+            wgpu_ext = ".exe"
+            ref_wsl = "/mnt/c/Users/desbr/AppData/Local/Temp/lab03_ex13_cpu_ref.bin"
+            ref_wgpu = r"C:\Users\desbr\AppData\Local\Temp\lab03_ex13_cpu_ref.bin"
+            has_wgpu = (wgpu_bin / "ex13_wgpu.exe").is_file()
+        else:
+            wgpu_dir = piste_d_dir / "rust_wgpu"
+            wgpu_target = Path.home() / ".cache" / "lab03_piste_d_wgpu_target"
+            print("[Build] Compilation Rust wgpu Vulkan natif (Piste D, --release)...")
+            ok_w, build_sw, msg_w = build_rust_crate(wgpu_dir, wgpu_target)
+            print(f"  -> Rust wgpu Piste D build: {'OK' if ok_w else 'ECHEC'} ({build_sw:.2f}s) {'' if ok_w else msg_w}")
+            build_times["rust_wgpu_piste_d"] = round(build_sw, 3)
+            wgpu_bin = wgpu_target / "release"
+            wgpu_ext = ""
+            ref_wsl = "/tmp/lab03_ex13_cpu_ref.bin"
+            ref_wgpu = ref_wsl
+            has_wgpu = ok_w and (wgpu_bin / "ex13_wgpu").is_file()
 
         ex13_stacks: list[Any] = [
             ("rust_cpu", "Rust CPU (rayon 12T)", [str(rsd_bin / "ex13_path_tracing_lbvh"), "--mode", "cpu", "--ref-path", ref_wsl], False, False, min(2, args.runs)),
@@ -1313,7 +1354,7 @@ def main() -> int:
         ]
         if has_wgpu:
             ex13_stacks.append(
-                ("rust_wgpu", "Rust / wgpu (Vulkan RTX 3070)", [str(wgpu_bin / "ex13_wgpu.exe"), "--ref-path", ref_win], False, False, args.runs)
+                ("rust_wgpu", f"Rust / wgpu (Vulkan {gpu_short})", [str(wgpu_bin / f"ex13_wgpu{wgpu_ext}"), "--ref-path", ref_wgpu], False, False, args.runs)
             )
         ex13_stacks.extend([
             ("python_triton", "Python / Triton (LBVH + WF)", [str(gpu_py), str(pyd_dir / "ex13_path_tracing_lbvh.py"), "--mode", "triton", "--ref-path", ref_wsl], False, False, min(3, args.runs)),
@@ -1323,8 +1364,8 @@ def main() -> int:
         ex14_stacks: list[Any] = []
         if has_wgpu:
             ex14_stacks.extend([
-                ("rust_wgpu_gpu_driven", "Rust / wgpu (GPU-Driven Indirect)", [str(wgpu_bin / "ex14_wgpu.exe"), "--mode", "gpu_driven"], False, False, args.runs),
-                ("rust_wgpu_cpu_draws", "Rust / wgpu (Draw Calls CPU naïf)", [str(wgpu_bin / "ex14_wgpu.exe"), "--mode", "cpu_draws"], False, False, min(3, args.runs)),
+                ("rust_wgpu_gpu_driven", "Rust / wgpu (GPU-Driven Indirect)", [str(wgpu_bin / f"ex14_wgpu{wgpu_ext}"), "--mode", "gpu_driven"], False, False, args.runs),
+                ("rust_wgpu_cpu_draws", "Rust / wgpu (Draw Calls CPU naïf)", [str(wgpu_bin / f"ex14_wgpu{wgpu_ext}"), "--mode", "cpu_draws"], False, False, min(3, args.runs)),
             ])
         ex14_stacks.extend([
             ("rust_cuda_compute", "Rust / CUDA (Compute Raster)", [str(rsd_bin / "ex14_gpu_driven"), "--mode", "cuda"], False, False, args.runs),
@@ -1338,7 +1379,7 @@ def main() -> int:
         ]
         if has_wgpu:
             ex15_stacks.append(
-                ("rust_wgpu", "Rust / wgpu (Vulkan RTX 3070)", [str(wgpu_bin / "ex15_wgpu.exe")], False, False, args.runs)
+                ("rust_wgpu", f"Rust / wgpu (Vulkan {gpu_short})", [str(wgpu_bin / f"ex15_wgpu{wgpu_ext}")], False, False, args.runs)
             )
         ex15_stacks.extend([
             ("python_triton", "Python / Triton (XPBD)", [str(gpu_py), str(pyd_dir / "ex15_rigid_bodies_xpbd.py"), "--mode", "triton"], False, False, min(3, args.runs)),
@@ -1349,7 +1390,7 @@ def main() -> int:
         ex16_stacks: list[Any] = []
         if has_wgpu:
             ex16_stacks.append(
-                ("rust_wgpu", "Rust / wgpu (Vulkan RTX 3070)", [str(wgpu_bin / "ex16_wgpu.exe")], False, False, args.runs)
+                ("rust_wgpu", f"Rust / wgpu (Vulkan {gpu_short})", [str(wgpu_bin / f"ex16_wgpu{wgpu_ext}")], False, False, args.runs)
             )
         ex16_stacks.extend([
             ("rust_cuda", "Rust / CUDA (Morton SoA)", [str(rsd_bin / "ex16_sph_fluid_cloth"), "--mode", "cuda"], False, False, args.runs),
@@ -1390,9 +1431,9 @@ def main() -> int:
         sp for sp in all_specs if (not args.exercises or sp["id"] in args.exercises or sp["key"] in args.exercises)
     ]
 
-    latest_path = results_dir / "latest_results.json"
-    if latest_path.is_file():
-        all_results = json.loads(latest_path.read_text(encoding="utf-8"))
+    target_json = Path(args.output_json).expanduser().resolve() if args.output_json else (results_dir / "latest_results.json")
+    if target_json.is_file():
+        all_results = json.loads(target_json.read_text(encoding="utf-8"))
     else:
         all_results = {"metadata": {}, "exercises": {}}
 
@@ -1405,7 +1446,7 @@ def main() -> int:
     if run_a or run_c or run_d:
         versions.update({"torch": torch_ver, "triton": triton_ver})
     if run_d:
-        versions["wgpu"] = "31.0.1 (Windows Vulkan)"
+        versions["wgpu"] = "31.0.1 (Windows Vulkan)" if "microsoft" in platform.release().lower() else "31.0.1 (Linux Vulkan)"
     if run_b:
         versions["rattle"] = "bootstrapped (proved-o3)"
 
@@ -1529,6 +1570,8 @@ def main() -> int:
         }
         all_results["exercises"][sp["key"]] = ex_entry
         print(f"  -> Validation: {'OK' if all_ok else 'ECHEC'} | Gagnant: {best_label} ({best_score_str})")
+        target_json.parent.mkdir(parents=True, exist_ok=True)
+        target_json.write_text(json.dumps(all_results, indent=2, ensure_ascii=False), encoding="utf-8")
 
         if not args.no_update_md:
             md_path = project_dir / "Exercices" / sp["md_file"]
@@ -1553,9 +1596,10 @@ def main() -> int:
 
     hist_path = history_dir / f"bench_{now.strftime('%Y%m%d_%H%M%S')}.json"
     out_json = json.dumps(all_results, indent=2, ensure_ascii=False)
-    latest_path.write_text(out_json, encoding="utf-8")
+    target_json.parent.mkdir(parents=True, exist_ok=True)
+    target_json.write_text(out_json, encoding="utf-8")
     hist_path.write_text(out_json, encoding="utf-8")
-    print(f"\n[JSON] Sauvegarde : {latest_path}")
+    print(f"\n[JSON] Sauvegarde : {target_json}")
     print(f"[JSON] Archive    : {hist_path}")
     return 1 if any_err else 0
 

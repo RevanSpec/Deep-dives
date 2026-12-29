@@ -6,9 +6,9 @@ cpu: 13th Gen Intel Core i7-13700H (14C/20T, AVX2/FMA)
 gpu: NVIDIA RTX A1000 6 Go + Intel UHD (non sollicités en LAB-01)
 ram: 32 Go DDR5
 os: Fedora 44 Linux natif (x86_64)
-statut: partiel
-date_mesure: 2026-12-24
-date_maj: 2026-12-27
+statut: termine
+date_mesure: 2026-12-28
+date_maj: 2026-12-28
 donnees_json: Resultats/results_lab01plus_i7_13700h_rtx_a1000.json
 tags:
   - cat/analyse
@@ -22,61 +22,61 @@ tags:
 
 ← [[00 - Dashboard Projet|Dashboard LAB-01]] | [[Synthese - LAB-01 - i5-10600KF + RTX 3070 + 32 Go DDR4|Comparer avec i5-10600KF + RTX 3070]] | [[05 - Synthese Globale LAB-01|Synthèse Globale LAB-01]] | [[00 - Dashboard Lab|Dashboard Lab]]
 
-> [!summary] Fiche Machine & Verdict — `LAB-01` (`Python pur` vs `Rust` · *Rattle en attente sur Fedora 44*)
+> [!summary] Fiche Machine & Verdict — `LAB-01` (`Python pur` vs `Rust` vs `Rattle proved-o3`, Fedora 44 natif)
 > - **Configuration matérielle** : `13th Gen Intel Core i7-13700H` (`14C/20T`, Raptor Lake, AVX2/FMA) · `NVIDIA RTX A1000 6 Go Laptop` + `Intel UHD` *(inactifs — banc 100 % CPU)* · `32 Go DDR5` · **Fedora 44 Linux natif**.
-> - **Piles mesurées (`28` exercices, `56/56` checksums identiques)** : `Python 3.14` · `Rust 1.99 (-O3 fat-LTO)`.
-> - **Source JSON** : `Resultats/results_lab01plus_i7_13700h_rtx_a1000.json` (`2026-12-24`).
-> - **Statut Rattle** : ⏳ *Rattle (`proved-o3`) n'est pas encore bootstrappé sur Fedora 44 (`~5h45` de build Stages 0→5).* La fiche conserve la baseline exacte `Python pur` vs `Rust` et sera complétée de la colonne Rattle dès compilation sur cette machine.
-> - **Verdict** : **Rust `-O3 fat-LTO` domine `28 – 0`** avec une accélération géométrique de **`54,63×`** (`561,9 ms` cumulés contre `30,94 s` Python), un démarrage natif Linux de **`1,93 ms`** et une RAM moyenne de **`3,88 Mo`**. Par rapport au `i5-10600KF DDR4` (WSL2), l'`i7-13700H DDR5` (Linux natif) est **`1,50×` plus rapide en Rust** (`561,9` vs `843,2 ms`) et **`1,56×` plus rapide en Python** (`30,9` vs `48,3 s`).
+> - **Piles comparées (`28` exercices, `84/84` checksums identiques)** : `Python 3.14.11` · `Rust 1.99.1 (-O3 fat-LTO)` · **`Rattle proved-o3`** (bootstrap Stages 0→5 en **`2h17`** sur Fedora 44 — SHA256 `f33002fb...` **identique octet par octet** à Ubuntu 26.04 WSL2 ; `28/28` binaires prouvés AnTT en `343,6 s`).
+> - **Source JSON** : `Resultats/results_lab01plus_i7_13700h_rtx_a1000.json` (`2026-12-28`, campagne 4 col. complète).
+> - **Verdict** : **Égalité parfaite `14 – 14` entre Rattle `proved-o3` et Rust `-O3 fat-LTO`** (`GM 54,05×` vs `54,31×`, ratio géométrique exact **`1,00×`** !). **Rust** devance légèrement en S1–S4 (`6 – 5` en ML, cumul `554,9` vs `576,3 ms`), mais **Rattle domine la Série 5 Angles Morts (`7 – 1`, `GM 1,26×`)** avec un démarrage record (**`1,79 ms`**) et une RAM moyenne **`Max RSS` de `2,43 Mo`** (plancher **`0,4 Mo`** sans `glibc`, **`1,60×`** moins que Rust). Par rapport au `i5-10600KF DDR4` (WSL2), l'`i7-13700H DDR5` accélère Python de **`1,65×`**, Rust de **`1,53×`** et Rattle de **`1,42×`** (GM).
 
 ---
 
 ## 1. KPIs consolidés (`28` exercices)
 
-| Pile | Victoires (`28` exos) | Cumul calcul (`28` méd.) | Cumul *wall* | GM vs Python | Démarrage méd. | `Max RSS` moy. | Gain vs `i5-10600KF DDR4` |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **Python pur (`3.14`)** | 0 | `30 937,9 ms` | `32 141,4 ms` | `1,00×` | `21,58 ms` | `15,65 Mo` | **`1,56×`** *(et boot `3,0×` plus vite en Linux natif)* |
-| **Rust (`-O3 fat-LTO`)** | **28** | **`561,9 ms`** | **`632,3 ms`** | **`54,63×`** | **`1,93 ms`** | **`3,88 Mo`** | **`1,50×`** *(DDR5 + IPC Raptor Lake)* |
-| **Rattle (`proved-o3`)** | — | *(en attente bootstrap Fedora 44)* | — | — | — | — | — |
+| Pile | Victoires (`28` exos) | Victoires ML (`11` exos) | Cumul calcul (`28` méd.) | Cumul *wall* | GM vs Python | Démarrage méd. | `Max RSS` moy. | Gain GM vs `i5 DDR4` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Python pur (`3.14.11`)** | 0 | 0 | `30 472,5 ms` | `31 690,2 ms` | `1,00×` | `21,27 ms` | `15,66 Mo` | **`1,65×`** *(boot `3,1×` plus vite)* |
+| **Rust (`-O3 fat-LTO`)** | **14** | **6** | **`554,9 ms`** | **`628,6 ms`** | **`54,31×`** | `1,99 ms` | `3,89 Mo` | **`1,53×`** *(DDR5 + Raptor Lake)* |
+| **Rattle (`proved-o3`)** | **14** | 5 | `576,3 ms` | `635,3 ms` | `54,05×` | **`1,79 ms`** | **`2,43 Mo`** | **`1,42×`** *(S5 `1,26×` vs Rust)* |
 
 ---
 
 ## 2. Tableau complet des `28` exercices (`i7-13700H DDR5`, Fedora 44 natif)
 
-| ID | Exercice | Python pur (ms) | Rust (ms) | Gain Rust vs Py | `Max RSS` Py / Rs (Mo) | Gain Rust vs `i5 DDR4` |
-|---|---|---:|---:|---:|---|---:|
-| **EX01** | Crible d'Ératosthène | 322,54 | **13,05** | `24,7×` | 13,9 / **6,5** | `1,23×` |
-| **EX02** | Multiplication de Matrices (`f64`) | 618,48 | **3,40** | `181,7×` | 16,8 / **3,3** | `1,47×` |
-| **EX03** | Tri Quicksort itératif | 235,37 | **14,22** | `16,5×` | 25,2 / **4,0** | `1,21×` |
-| **EX04** | Simulation Monte Carlo Pi | 2 349,82 | **15,00** | `156,7×` | 9,3 / **1,9** | `1,33×` |
-| **EX05** | Fréquence de Mots & HashMap | 119,17 | **11,12** | `10,7×` | 18,9 / **4,5** | `1,49×` |
-| **EX06** | Simulation N-Corps 3D & Singularités | 265,16 | **7,08** | `37,4×` | 10,1 / **1,9** | `1,06×` |
-| **EX07** | Arithmétique 128 bits & Pollard-Rho | 82,66 | **4,13** | `20,0×` | 9,9 / **2,0** | `4,23×` |
-| **EX08** | Mandelbrot Profond IEEE-754 | 2 929,58 | **85,18** | `34,4×` | 9,8 / **1,8** | `1,63×` |
-| **EX09** | Dijkstra sur Graphe Pathologique | 848,53 | **45,56** | `18,6×` | 23,9 / **5,6** | `1,46×` |
-| **EX10** | Backtracking N-Reines & Levenshtein | 4 848,67 | **167,78** | `28,9×` | 9,6 / **2,0** | `1,37×` |
-| **EX11** | ML — Régression Logistique (SGD L2) | 1 038,04 | **12,48** | `83,2×` | 14,7 / **3,5** | `2,29×` |
-| **EX12** | ML — Clustering K-Means++ | 462,79 | **2,90** | `159,5×` | 13,8 / **2,7** | `1,90×` |
-| **EX13** | ML — Gradient Boosted Trees (GBDT) | 310,03 | **7,91** | `39,2×` | 10,7 / **2,2** | `1,46×` |
-| **EX14** | ML — Réseau MLP + Backprop + Adam | 5 176,27 | **19,37** | `267,2×` | 12,3 / **2,9** | `1,78×` |
-| **EX15** | ML — Transformer Causal Self-Attention | 1 371,75 | **7,25** | `189,3×` | 15,9 / **3,6** | `1,63×` |
-| **EX16** | ML — SVM à Noyau RBF (SMO) | 143,63 | **2,92** | `49,2×` | 12,7 / **3,3** | `1,26×` |
-| **EX17** | ML — PCA / SVD Spectrale | 178,90 | **1,51** | `118,6×` | 17,4 / **3,4** | `1,20×` |
-| **EX18** | ML — KD-Tree Spatial + 5-NN Exact | 862,14 | **21,58** | `39,9×` | 13,9 / **2,9** | `1,41×` |
-| **EX19** | ML — Hidden Markov Model (Viterbi) | 715,74 | **28,09** | `25,5×` | 10,3 / **2,7** | `1,73×` |
-| **EX20** | ML — Vision CNN 2D + Dense `INT8` | 2 433,31 | **13,16** | `185,0×` | 13,2 / **2,4** | `1,75×` |
-| **EX21** | AM #1 — Multi-Thread, Atomiques & Mutex | 3 076,56 | **27,45** | `112,1×` | 13,8 / **2,1** | `0,82×` *(P/E-cores contention)* |
-| **EX22** | AM #2 — Async, Coroutines & Pinning | 234,93 | **2,12** | `110,6×` | 45,2 / **3,7** | `1,16×` |
-| **EX23** | AM #3 — Contrats AnTT & SIMD Explicite | 764,40 | **5,80** | `131,9×` | 12,0 / **3,1** | `1,45×` |
-| **EX24** | AM #4 — OS I/O Disque & LZ77 | 347,00 | **13,30** | `26,1×` | 15,9 / **4,6** | `1,53×` |
-| **EX25** | AM #5 — Mémoire `Max RSS` & Latence `P99` | 90,79 | **11,32** | `8,0×` | 23,0 / **14,8** | `2,69×` *(DDR5 + Linux natif)* |
-| **EX26** | AM #6 — Polymorphisme `dyn` & Génériques | 371,33 | **8,68** | `42,8×` | 10,3 / **2,0** | `1,19×` |
-| **EX27** | AM #7 — Erreurs `Result`/`?` & Parseur | 401,85 | **4,10** | `98,1×` | 19,7 / **11,9** | `1,69×` |
-| **EX28** | AM #8 — ML Niches : GNN, MCMC & `INT4` | 338,52 | **5,47** | `61,9×` | 16,2 / **3,8** | `1,28×` |
+| ID | Exercice | Python pur (ms) | Rust (ms) | Rattle `proved-o3` (ms) | Ratio Rattle / Rust | `Max RSS` Py / Rs / Rt (Mo) | Gagnant `LAB-01` |
+|---|---|---:|---:|---:|---:|---|---|
+| **EX01** | Crible d'Ératosthène | 323,56 | **13,70** | 17,23 | 0,80× | 14,0 / 6,7 / **4,7** | **Rust** |
+| **EX02** | Multiplication de Matrices (`f64`) | 603,37 | 3,42 | **3,40** | **1,00×** | 16,8 / 3,2 / **1,7** | **Rattle** |
+| **EX03** | Tri Quicksort itératif | 226,61 | **13,95** | 15,01 | 0,93× | 25,1 / 4,1 / **2,5** | **Rust** |
+| **EX04** | Simulation Monte Carlo Pi | 2 313,40 | **15,26** | 24,90 | 0,61× | 9,4 / 1,8 / **0,4** | **Rust** |
+| **EX05** | Fréquence de Mots & HashMap | 116,30 | 11,10 | **8,27** | **1,34×** | 19,0 / 4,3 / **2,8** | **Rattle** |
+| **EX06** | Simulation N-Corps 3D & Singularités | 259,50 | **3,82** | 3,84 | 0,99× | 10,2 / 1,8 / **0,4** | **Rust** |
+| **EX07** | Arithmétique 128 bits & Pollard-Rho | 81,50 | **5,10** | 5,24 | 0,97× | 9,9 / 1,9 / **0,4** | **Rust** |
+| **EX08** | Mandelbrot Profond IEEE-754 | 2 879,25 | **84,00** | 95,34 | 0,88× | 9,8 / 1,8 / **0,4** | **Rust** |
+| **EX09** | Dijkstra sur Graphe Pathologique | 816,36 | 46,30 | **45,21** | **1,02×** | 23,9 / 5,7 / **3,8** | **Rattle** |
+| **EX10** | Backtracking N-Reines & Levenshtein | 4 779,28 | **164,79** | 170,48 | 0,97× | 9,6 / 1,8 / **0,4** | **Rust** |
+| **EX11** | ML — Régression Logistique (SGD L2) | 1 019,56 | **11,70** | 13,06 | 0,90× | 14,7 / 3,5 / **1,1** | **Rust** |
+| **EX12** | ML — Clustering K-Means++ | 460,80 | **3,38** | 5,94 | 0,57× | 13,6 / 2,8 / **1,1** | **Rust** |
+| **EX13** | ML — Gradient Boosted Trees (GBDT) | 305,54 | **9,41** | 10,01 | 0,94× | 10,7 / **2,1** / 2,8 | **Rust** |
+| **EX14** | ML — Réseau MLP + Backprop + Adam | 5 081,15 | 17,96 | **16,66** | **1,08×** | 12,3 / 2,8 / **0,6** | **Rattle** |
+| **EX15** | ML — Transformer Causal Self-Attention | 1 356,00 | 6,47 | **6,03** | **1,07×** | 16,1 / 3,6 / **1,3** | **Rattle** |
+| **EX16** | ML — SVM à Noyau RBF (SMO) | 136,81 | **2,93** | 3,29 | 0,89× | 12,5 / 3,5 / **1,1** | **Rust** |
+| **EX17** | ML — PCA / SVD Spectrale | 168,94 | **1,33** | 1,42 | 0,93× | 17,4 / 3,4 / **1,6** | **Rust** |
+| **EX18** | ML — KD-Tree Spatial + 5-NN Exact | 841,07 | 20,04 | **18,35** | **1,09×** | 13,8 / 2,7 / **1,1** | **Rattle** |
+| **EX19** | ML — Hidden Markov Model (Viterbi) | 707,77 | 29,35 | **23,72** | **1,24×** | 10,4 / 2,6 / **0,5** | **Rattle** |
+| **EX20** | ML — Vision CNN 2D + Dense `INT8` | 2 383,58 | **12,24** | 29,37 | 0,42× | 13,1 / 2,6 / **0,8** | **Rust** |
+| **EX21** | AM #1 — Multi-Thread, Atomiques & Mutex | 3 086,04 | 26,14 | **13,18** | **1,98×** | 14,0 / 2,1 / **0,4** | **Rattle** |
+| **EX22** | AM #2 — Async, Coroutines & Pinning | 240,19 | 2,44 | **1,95** | **1,25×** | 45,2 / 3,7 / **3,3** | **Rattle** |
+| **EX23** | AM #3 — Contrats AnTT & SIMD Explicite | 746,33 | 6,77 | **4,24** | **1,60×** | 12,0 / 3,2 / **0,7** | **Rattle** |
+| **EX24** | AM #4 — OS I/O Disque sans `glibc` & LZ77 | 350,44 | 15,11 | **13,38** | **1,13×** | 15,7 / 4,5 / **2,9** | **Rattle** |
+| **EX25** | AM #5 — Mémoire `Max RSS` & Latence `P99` | 90,32 | 10,52 | **7,48** | **1,41×** | 22,9 / **14,8** / 18,2 | **Rattle** |
+| **EX26** | AM #6 — Polymorphisme `dyn` & Génériques | 365,37 | **8,34** | 11,35 | 0,73× | 10,3 / 2,0 / **0,4** | **Rust** |
+| **EX27** | AM #7 — Erreurs `Result`/`?` & Parseur | 399,43 | 4,14 | **3,40** | **1,22×** | 20,1 / 12,0 / **11,5** | **Rattle** |
+| **EX28** | AM #8 — ML Niches : GNN, MCMC & `INT4` | 333,98 | 5,24 | **4,51** | **1,16×** | 16,1 / 3,9 / **1,6** | **Rattle** |
 
 ---
 
 ## 3. Spécificités observées sur `i7-13700H + 32 Go DDR5` (Fedora 44)
 
-- **Gain générationnel Raptor Lake + DDR5 + Linux natif** : `+50 %` à `+169 %` sur presque tous les exercices (jusqu'à `2,69×` sur `EX25` allocateur/DDR5 et `4,23×` sur `EX07` division 128 bits Raptor Lake), et démarrage Python **`3,0×` plus rapide** qu'en WSL2 (`21,6` vs `65,7 ms`).
-- **Exception notable (`EX21` Mutex)** : seule régression de l'`i7-13700H` face à l'`i5-10600KF` (`27,45` vs `22,50 ms`), due à la contention inter-clusters P-cores / E-cores sous verrou intensif.
+- **Bootstrap Rattle bit-à-bit reproductible entre distributions** : compilé de zéro (`Stages 0 → 5`) en **`2h17`** sur Fedora 44 (`2,5×` plus vite que les `5h45` sur `i5-10600KF` WSL2), le binaire `/home/odin/rattle/rattle/build/rattle` produit exactement le même SHA256 (`f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`) que sous Ubuntu 26.04.
+- **Équilibre parfait `14 – 14` (vs `16 – 12` sur `i5`)** : le cœur Raptor Lake (décodeur large + réordonnancement profond) profite légèrement plus au codegen LLVM `-O3` de Rust (`+53 %` vs `i5`) qu'au backend Rattle (`+42 %`), notamment sur `EX20` CNN `INT8` (`0,42×`) et `EX12` K-Means++ (`0,57×`). En revanche, **Rattle écrase les 8 Angles Morts système (`7 – 1`, `GM 1,26×`)** : `EX21` Mutex (`1,98×`), `EX23` SIMD+AnTT (`1,60×`), `EX25` Mimalloc (`1,41×`, `3,10×` plus rapide que sur `i5 DDR4` !), `EX22` Coroutines (`1,25×`, `1,95 ms`), `EX27` Parseur (`1,22×`), `EX24` OS I/O (`1,13×`).
+- **Exception P/E-cores confirmée sur `EX21` Mutex** : seule régression générationnelle face à l'`i5-10600KF` homogène (`13,18` vs `10,94 ms` en Rattle ; `26,14` vs `22,50 ms` en Rust), liée à la contention inter-clusters P-cores / E-cores sous verrou intensif — Rattle conserve néanmoins une avance de **`1,98×`** sur Rust.

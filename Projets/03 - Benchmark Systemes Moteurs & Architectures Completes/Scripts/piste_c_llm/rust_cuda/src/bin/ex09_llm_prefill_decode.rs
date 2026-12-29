@@ -611,12 +611,20 @@ fn main() {
     let blas = CudaBlas::new(stream.clone()).expect("cuBLAS");
 
     let t_cold = Instant::now();
+    let mut inc_paths = vec![
+        "/usr/include".to_string(),
+        "/home/odin/.venvs/lab02_gpu/lib/python3.14/site-packages/nvidia/cu13/include".to_string(),
+        "/home/odin/ComfyUI/venv/lib/python3.14/site-packages/nvidia/cu13/include".to_string(),
+        "/usr/local/cuda/include".to_string(),
+    ];
+    if let Ok(extra) = std::env::var("CUDA_INCLUDE_DIR") {
+        if !extra.is_empty() {
+            inc_paths.insert(0, extra);
+        }
+    }
     let opts = CompileOptions {
         arch: Some("sm_86"),
-        include_paths: vec![
-            "/usr/include".to_string(),
-            "/home/odin/ComfyUI/venv/lib/python3.14/site-packages/nvidia/cu13/include".to_string(),
-        ],
+        include_paths: inc_paths,
         ..Default::default()
     };
     let ptx = compile_ptx_with_opts(KERNEL_SRC, opts).expect("NVRTC");
