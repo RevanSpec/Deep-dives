@@ -1,0 +1,1724 @@
+{
+  "meta": {
+    "project": "LAB-05",
+    "title": "Exploration Rattle-CUDA (FFI Driver API, Overhead Hote & Contrats Formels Host <-> GPU)",
+    "timestamp": "2026-12-31 08:00:32",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13700H",
+    "gpu": {
+      "name": "NVIDIA RTX A1000 6GB Laptop GPU",
+      "compute_cap": "8.6",
+      "vram_total": "6144 MiB",
+      "driver_version": "620.85.02"
+    },
+    "os": "Linux-7.3.11-200.fc44.x86_64-x86_64-with-glibc2.43",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "bazel": "bazel 9.4.0",
+    "rattle_mode": "proved-o3 (verdict conditionnel AnTT avec axioms = ['rcuda_sys'])",
+    "ptx_compiler": "NVRTC 13.0.88 (--gpu-architecture=compute_86 -> .target sm_86, .version 9.0)",
+    "ptx_files": {
+      "ex02_micro_step.ptx": {
+        "bytes": 2014,
+        "sha256": "5e91c675194ba867b422974f48bf6621f6cd3af590174066526a283c53a977a9"
+      },
+      "ex10_paged_attention.ptx": {
+        "bytes": 60638,
+        "sha256": "e5d31e679660435854cfee2b60b274b949308b9f68d50257b39df6e93978f066"
+      },
+      "ex11_q4_llm.ptx": {
+        "bytes": 112355,
+        "sha256": "8f9e3b32d8895e4355fef0eca68217b00807337ad467b035672cb6297f231e43"
+      },
+      "vector_add.ptx": {
+        "bytes": 1148,
+        "sha256": "cbbdbc2f34c406ec4f5422b7f67dee089a534feb346efdbacc1f735c4617c409"
+      }
+    },
+    "warmup": 1,
+    "runs": 5
+  },
+  "phase0": {
+    "V0.1_driver_wsl2_and_ptx": {
+      "verdict": "OUI",
+      "details": "libcuda.so.1 (libcuda.so.1 (/lib64/libcuda.so.1)) operationnel (NVIDIA RTX A1000 6GB Laptop GPU sm_86 6144 MiB, driver 620.85.02). Precompilation unique .cu -> .ptx sm_86 reutilisee bit-a-bit (SHA256 identiques) par Rust/CUDA et Rattle-CUDA."
+    },
+    "V0.2_rattle_ffi_grammar": {
+      "verdict": "OUI",
+      "details": "Support natif de `unsafe extern \"C\" { safe fn ...; }` dans la grammaire Rattle, y compris #[repr(C)], #[link_name], et passages directs de slices &[T]/&mut [T] deplies en (ptr, len) cote C."
+    },
+    "V0.3_dynamic_link_bazel": {
+      "verdict": "OUI",
+      "details": "rattle_binary et rattle_library acceptent nativement cc_deps = [':rcuda_shim_c'] avec linkopts = ['-ldl']. Binaire ELF dynamique lie a libc.so.6 + libgcc_s.so.1 + ld-linux-x86-64.so.2 chargeant libcuda.so.1 (/lib64/libcuda.so.1) via dlopen(RTLD_NOW).",
+      "probe_output": "GPU_DETECTED=NVIDIA RTX A1000 6GB Laptop GPU (sm_86, 6144 MiB, driver 620.85.02)",
+      "ldd": "linux-vdso.so.1 (0x00007fb9792c3000)\n\tlibgcc_s.so.1 => /lib64/libgcc_s.so.1 (0x00007fb97926c000)\n\tlibc.so.6 => /lib64/libc.so.6 (0x00007fb968c07000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007fb9792c5000)"
+    },
+    "V0.4_antt_proved_o3": {
+      "verdict": "OUI (verdict conditionnel)",
+      "details": "bazel build en proved=True, o3=True avec axioms=['rcuda_sys'] reussit et genere .verdict.axioms. AnTT prouve formellement tout le code Rattle (MIR) sous hypothese des contrats d'axiomes FFI.",
+      "probe_axioms_excerpt": "this verdict is conditional: the program's MIR keeps `main`'s contract if these axioms hold\n\naxiom rcuda_sys::rcuda_init, of the symbol `rcuda_init`\n    // Its type is `fn(u32) -> i32`.\n    // A clause can assume more than it reads. See \"With foreign code\" in docs/THREAT_MODEL.md.\n    #[total]\n    pub safe fn rcuda_init(flags: u32) -> i32\n        requires { flags ≡ 0 };\n\naxiom rcuda_sys::rcuda_ctx_create, of the symbol `rcuda_ctx_create`\n    // Its type is `fn(u32, i32) -> u64`.\n    #[total]\n    pub safe fn rcuda_ctx_create(flags: u32, ordinal: i32) -> u64;\n\naxiom rcuda_sys::rcuda_ctx_destroy, of the symbol `rcuda_ctx_destroy`\n    // Its type is `fn(u64) -> i32`.\n    #[total]\n    pub safe fn rcuda_ctx_destroy(ctx: u64) -> i32;\n\naxiom rcuda_sys::rcuda_ctx_sync, of the symbol `rcuda_ctx_sync`\n    // Its type is `fn() -> i32`.\n    #[total]\n    pub safe fn rcuda_ctx_sync() -> i32;\n\naxiom rcuda_sys::rcuda_module_load_ptx_file, of the symbol `rcuda_module_load_ptx_file`\n    // Its type is `fn(core::slice::RefSlice<'0, u8>) -> u64`.\n    #[total]\n    pub safe fn rcuda_module_load_ptx_file(path: &[u8]) -> u64;\n\naxiom rcuda_sys::rcuda_module_get_func, of the symbol `rcuda_module_get_func`\n    // Its type is `fn(u64, core::slice::RefSlice<'0, u8>) -> u64`.\n    #[total]\n    pub safe fn rcuda_module_get_func(module: u64, name: &[u8]) -> u64;\n\naxiom rcuda_sys::rcuda_module_unload, of the symbol `rcuda_module_unload`\n    // Its type is `fn(u64) -> i32`.\n    #[total]\n    pub safe fn rcuda_module_unload(module: u64) -> i32;\n\naxiom rcuda_sys::rcuda_mem_alloc, of the symbol `rcuda_mem_alloc`\n    // Its type is `fn(usize) -> u64`.\n    #[total]\n    pub safe fn rcuda_mem_alloc(bytes: usize) -> u64;\n\naxiom rcuda_sys::rcuda_mem_free, of the symbol `rcuda_mem_free`\n    // Its type is `fn(u64) -> i32`.\n    #[total]\n    pub safe fn rcuda_mem_free(dptr: u64) -> i32;\n\naxiom rcuda_sys::rcuda_htod_f32, of the symbol `rcuda_htod_f32`\n    // Its type is `fn(u64, core::slice::RefSlice<'0, f32>, u64) -> i32`.\n    #[total]\n    pub safe fn rcuda_htod_f32(dst: u64, src: &[f32], stream: u64) -> i32;\n\naxiom rcuda_sys::rcuda_dtoh_f32, of the symbol `rcuda_dtoh_f32`\n    // Its type is `fn(core::slice::MutSlice<'0, f32>, u64, u64) -> i32`.\n    #[total]\n    pub safe fn rcuda_dtoh_f32(dst: &mut [f32], src: u64, stream: u64) -> i32;\n\naxiom rcuda_sys::rcuda_launch_3ptr_u32, of the symbol `rcuda_launch_3ptr_u32`\n    // Its type is `fn(u64, u32, u32, u64, u64, u64, u64, u32) -> i32`.\n    // A clause can assume more than it reads. See \"With foreign code\" in docs/THREAT_MODEL.md.\n    #[total]\n    pub safe fn rcuda_launch_3ptr_u32(\n        func: u64,\n        gx: u32,\n        bx: u32,\n        stream: u64,\n        p0: u64,\n        p1: u64,\n        p2: u64,\n        n: u32,\n    ) -> i32\n        requires { (0 < bx) × (gx * bx ≤ n) };\n\naxiom rcuda_sys::rcuda_vm_rss_kb, of the symbol `rcuda_vm_rss_kb`\n    // Its type is `fn() -> u64`.\n    #[total]\n    pub safe fn rcuda_vm_rss_kb() -> u64;\n\naxiom rcuda_sys::rcuda_vm_hwm_kb, of the symbol `rcuda_vm_hwm_kb`\n    // Its type is `fn() -> u64`.\n    #[total]\n    pub safe fn rcuda_vm_hwm_kb() -> u64;\n\nEach also says that what it gives is valid at its type, and that it doesn't exit unless it is unconfined.\nNo theorem covers the executable. It also trusts the backend, the link, libc and all other code in the image."
+    },
+    "architecture_retenue": "Voie A (Directe) : micro-shim C (cc_library) + dlopen(libcuda.so.1 (/lib64/libcuda.so.1)) + appels FFI directs depuis Rattle proved-o3"
+  },
+  "j1_hello_gpu": {
+    "n_elements": 1048576,
+    "bit_exact": true,
+    "rust_cuda_ptx": {
+      "lang": "rust_cuda_ptx",
+      "kernel_ms": {
+        "median": 0.104898,
+        "min": 0.104547,
+        "max": 0.105122,
+        "p99": 0.105122,
+        "stdev": 0.000266,
+        "runs": [
+          0.105122,
+          0.105079,
+          0.104898,
+          0.104547,
+          0.104601
+        ]
+      },
+      "e2e_ms": {
+        "median": 2.483165,
+        "min": 2.373088,
+        "max": 2.679625,
+        "p99": 2.679625,
+        "stdev": 0.119329,
+        "runs": [
+          2.479017,
+          2.603206,
+          2.373088,
+          2.483165,
+          2.679625
+        ]
+      },
+      "wall_ms": {
+        "median": 271.001468,
+        "min": 247.903628,
+        "max": 346.835113,
+        "p99": 346.835113,
+        "stdev": 48.310141,
+        "runs": [
+          341.990094,
+          346.835113,
+          271.001468,
+          247.903628,
+          253.990219
+        ]
+      },
+      "max_rss_mb": {
+        "median": 225.699219,
+        "min": 225.386719,
+        "max": 225.851562,
+        "p99": 225.851562,
+        "stdev": 0.17529,
+        "runs": [
+          225.386719,
+          225.753906,
+          225.625,
+          225.851562,
+          225.699219
+        ]
+      },
+      "vram_mb": 12.0,
+      "metric_name": "ttfk_ms",
+      "metric_val": {
+        "median": 124.7541,
+        "min": 118.3633,
+        "max": 129.1222,
+        "p99": 129.1222,
+        "stdev": 4.555385,
+        "runs": [
+          129.1222,
+          124.7541,
+          128.0941,
+          121.1525,
+          118.3633
+        ]
+      },
+      "checksum": "fnv:923326817ae22325",
+      "extra": {
+        "ttfk_ms": 124.7541,
+        "rss_before_mb": 2.12,
+        "hwm_before_mb": 2.14,
+        "rss_after_mb": 222.22,
+        "hwm_after_mb": 222.22,
+        "hwm_final_mb": 226.23,
+        "mismatches": 0.0,
+        "wall_internal_ms": 132.7636
+      },
+      "extra_runs": {
+        "ttfk_ms": [
+          129.1222,
+          124.7541,
+          128.0941,
+          121.1525,
+          118.3633
+        ],
+        "rss_before_mb": [
+          2.12,
+          2.04,
+          2.15,
+          2.14,
+          2.08
+        ],
+        "hwm_before_mb": [
+          2.12,
+          2.11,
+          2.15,
+          2.15,
+          2.14
+        ],
+        "rss_after_mb": [
+          222.24,
+          222.2,
+          222.24,
+          222.22,
+          222.18
+        ],
+        "hwm_after_mb": [
+          222.24,
+          222.2,
+          222.24,
+          222.22,
+          222.18
+        ],
+        "hwm_final_mb": [
+          226.25,
+          226.2,
+          226.25,
+          226.23,
+          226.19
+        ],
+        "mismatches": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "wall_internal_ms": [
+          137.7288,
+          132.7636,
+          136.8934,
+          129.7079,
+          126.2675
+        ]
+      },
+      "telemetry": {
+        "temp_c": 40.16,
+        "sm_mhz": 1447.0,
+        "power_w": 12.83
+      }
+    },
+    "rattle_cuda_ptx": {
+      "lang": "rattle_cuda_ptx",
+      "kernel_ms": {
+        "median": 0.104659,
+        "min": 0.104516,
+        "max": 0.104707,
+        "p99": 0.104707,
+        "stdev": 7.3e-05,
+        "runs": [
+          0.104614,
+          0.104707,
+          0.104516,
+          0.104659,
+          0.104664
+        ]
+      },
+      "e2e_ms": {
+        "median": 2.399891,
+        "min": 2.330178,
+        "max": 2.833848,
+        "p99": 2.833848,
+        "stdev": 0.205881,
+        "runs": [
+          2.399891,
+          2.833848,
+          2.434738,
+          2.330178,
+          2.362852
+        ]
+      },
+      "wall_ms": {
+        "median": 232.075598,
+        "min": 222.567238,
+        "max": 247.060765,
+        "p99": 247.060765,
+        "stdev": 9.527871,
+        "runs": [
+          247.060765,
+          240.191985,
+          229.507829,
+          232.075598,
+          222.567238
+        ]
+      },
+      "max_rss_mb": {
+        "median": 191.738281,
+        "min": 191.53125,
+        "max": 191.949219,
+        "p99": 191.949219,
+        "stdev": 0.184162,
+        "runs": [
+          191.609375,
+          191.738281,
+          191.949219,
+          191.53125,
+          191.917969
+        ]
+      },
+      "vram_mb": 12.0,
+      "metric_name": "ttfk_ms",
+      "metric_val": {
+        "median": 105.5975,
+        "min": 102.7632,
+        "max": 108.9647,
+        "p99": 108.9647,
+        "stdev": 2.284869,
+        "runs": [
+          105.5975,
+          102.7632,
+          104.4103,
+          105.9448,
+          108.9647
+        ]
+      },
+      "checksum": "fnv:923326817ae22325",
+      "extra": {
+        "ttfk_ms": 105.5975,
+        "rss_before_mb": 1.86,
+        "hwm_before_mb": 1.93,
+        "rss_after_mb": 188.23,
+        "hwm_after_mb": 188.23,
+        "hwm_final_mb": 191.74,
+        "mismatches": 0.0,
+        "wall_internal_ms": 159.3757
+      },
+      "extra_runs": {
+        "ttfk_ms": [
+          105.5975,
+          102.7632,
+          104.4103,
+          105.9448,
+          108.9647
+        ],
+        "rss_before_mb": [
+          1.79,
+          1.87,
+          1.86,
+          1.78,
+          1.9
+        ],
+        "hwm_before_mb": [
+          1.85,
+          1.93,
+          1.99,
+          1.84,
+          1.96
+        ],
+        "rss_after_mb": [
+          188.14,
+          188.2,
+          188.38,
+          188.26,
+          188.23
+        ],
+        "hwm_after_mb": [
+          188.14,
+          188.2,
+          188.38,
+          188.26,
+          188.23
+        ],
+        "hwm_final_mb": [
+          191.61,
+          191.74,
+          191.95,
+          191.53,
+          191.92
+        ],
+        "mismatches": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "wall_internal_ms": [
+          159.3757,
+          160.7116,
+          156.716,
+          159.0854,
+          162.8638
+        ]
+      },
+      "telemetry": {
+        "temp_c": 40.53,
+        "sm_mhz": 1560.0,
+        "power_w": 14.26
+      }
+    },
+    "ratios": {
+      "ttfk_rattle_over_rust": 0.8464,
+      "compute_rattle_over_rust": 0.9977,
+      "wall_rattle_over_rust": 0.8564,
+      "max_rss_rattle_over_rust": 0.8495
+    }
+  },
+  "j2_duel_hote_pur": {
+    "ex02_direct": {
+      "valid": true,
+      "rust_cuda_ptx": {
+        "lang": "rust_cuda_ptx_direct",
+        "kernel_ms": {
+          "median": 15.299595,
+          "min": 15.047918,
+          "max": 15.336742,
+          "p99": 15.336742,
+          "stdev": 0.120182,
+          "runs": [
+            15.336742,
+            15.330308,
+            15.299595,
+            15.047918,
+            15.280036
+          ]
+        },
+        "e2e_ms": {
+          "median": 15.299595,
+          "min": 15.047918,
+          "max": 15.336742,
+          "p99": 15.336742,
+          "stdev": 0.120182,
+          "runs": [
+            15.336742,
+            15.330308,
+            15.299595,
+            15.047918,
+            15.280036
+          ]
+        },
+        "wall_ms": {
+          "median": 316.749651,
+          "min": 304.595383,
+          "max": 336.378554,
+          "p99": 336.378554,
+          "stdev": 12.189831,
+          "runs": [
+            316.749651,
+            327.475295,
+            336.378554,
+            304.595383,
+            315.26638
+          ]
+        },
+        "max_rss_mb": {
+          "median": 214.277344,
+          "min": 213.742188,
+          "max": 214.394531,
+          "p99": 214.394531,
+          "stdev": 0.311171,
+          "runs": [
+            213.8125,
+            213.742188,
+            214.394531,
+            214.34375,
+            214.277344
+          ]
+        },
+        "vram_mb": 0.18,
+        "metric_name": "ns/node",
+        "metric_val": {
+          "median": 1529.96,
+          "min": 1504.79,
+          "max": 1533.67,
+          "p99": 1533.67,
+          "stdev": 12.018059,
+          "runs": [
+            1533.67,
+            1533.03,
+            1529.96,
+            1504.79,
+            1528.0
+          ]
+        },
+        "checksum": "fp:45.3601:2874.6783:0.53605:0.53590:0.86762:48.8438",
+        "extra": {
+          "ns_per_node": 1529.96,
+          "capture_ms": 0.0,
+          "ptx_load_ms": 0.062,
+          "dyn_l2": 48.8438
+        },
+        "extra_runs": {
+          "ns_per_node": [
+            1533.67,
+            1533.03,
+            1529.96,
+            1504.79,
+            1528.0
+          ],
+          "capture_ms": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ptx_load_ms": [
+            0.076,
+            0.062,
+            0.058,
+            0.058,
+            0.068
+          ],
+          "dyn_l2": [
+            48.8438,
+            48.8438,
+            48.8438,
+            48.8438,
+            48.8438
+          ]
+        },
+        "telemetry": {
+          "temp_c": 42.0,
+          "sm_mhz": 1770.0,
+          "power_w": 18.28
+        }
+      },
+      "rattle_cuda_ptx": {
+        "lang": "rattle_cuda_ptx_direct",
+        "kernel_ms": {
+          "median": 15.307032,
+          "min": 15.041154,
+          "max": 15.336777,
+          "p99": 15.336777,
+          "stdev": 0.129103,
+          "runs": [
+            15.323423,
+            15.041154,
+            15.336777,
+            15.159245,
+            15.307032
+          ]
+        },
+        "e2e_ms": {
+          "median": 15.307032,
+          "min": 15.041154,
+          "max": 15.336777,
+          "p99": 15.336777,
+          "stdev": 0.129103,
+          "runs": [
+            15.323423,
+            15.041154,
+            15.336777,
+            15.159245,
+            15.307032
+          ]
+        },
+        "wall_ms": {
+          "median": 297.733303,
+          "min": 291.1116,
+          "max": 303.829984,
+          "p99": 303.829984,
+          "stdev": 5.083643,
+          "runs": [
+            303.829984,
+            291.1116,
+            301.775713,
+            297.733303,
+            295.238266
+          ]
+        },
+        "max_rss_mb": {
+          "median": 179.871094,
+          "min": 179.765625,
+          "max": 180.105469,
+          "p99": 180.105469,
+          "stdev": 0.125262,
+          "runs": [
+            179.859375,
+            179.871094,
+            179.765625,
+            179.898438,
+            180.105469
+          ]
+        },
+        "vram_mb": 0.18,
+        "metric_name": "ns/node",
+        "metric_val": {
+          "median": 1530.7,
+          "min": 1504.12,
+          "max": 1533.68,
+          "p99": 1533.68,
+          "stdev": 12.908808,
+          "runs": [
+            1532.34,
+            1504.12,
+            1533.68,
+            1515.92,
+            1530.7
+          ]
+        },
+        "checksum": "fp:45.3601:2874.6783:0.53605:0.53590:0.86762:48.8438",
+        "extra": {
+          "ns_per_node": 1530.7,
+          "capture_ms": 0.0,
+          "ptx_load_ms": 0.054,
+          "dyn_l2": 48.8438
+        },
+        "extra_runs": {
+          "ns_per_node": [
+            1532.34,
+            1504.12,
+            1533.68,
+            1515.92,
+            1530.7
+          ],
+          "capture_ms": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ptx_load_ms": [
+            0.055,
+            0.054,
+            0.056,
+            0.052,
+            0.052
+          ],
+          "dyn_l2": [
+            48.8438,
+            48.8438,
+            48.8438,
+            48.8438,
+            48.8438
+          ]
+        },
+        "telemetry": {
+          "temp_c": 41.97,
+          "sm_mhz": 1770.0,
+          "power_w": 18.62
+        }
+      },
+      "lab03_rust_ref": {
+        "kernel_ms": 15.3763,
+        "ns_per_node": 1537.63,
+        "max_rss_mb": 257.53,
+        "checksum": "fp:45.3601:2874.6783:0.53605:0.53590:0.86762:48.8438"
+      },
+      "speedup_rattle_vs_rust_ptx": 0.9995
+    },
+    "ex02_cugraph": {
+      "valid": true,
+      "rust_cuda_ptx": {
+        "lang": "rust_cuda_ptx_cugraph",
+        "kernel_ms": {
+          "median": 9.63927,
+          "min": 9.635635,
+          "max": 11.07927,
+          "p99": 11.07927,
+          "stdev": 0.644568,
+          "runs": [
+            9.637069,
+            9.639936,
+            9.63927,
+            9.635635,
+            11.07927
+          ]
+        },
+        "e2e_ms": {
+          "median": 47.494204,
+          "min": 46.401093,
+          "max": 53.772294,
+          "p99": 53.772294,
+          "stdev": 3.257167,
+          "runs": [
+            53.772294,
+            47.494204,
+            46.834948,
+            46.401093,
+            51.47896
+          ]
+        },
+        "wall_ms": {
+          "median": 337.960065,
+          "min": 334.715408,
+          "max": 380.028431,
+          "p99": 380.028431,
+          "stdev": 18.823262,
+          "runs": [
+            337.808075,
+            337.960065,
+            351.308681,
+            334.715408,
+            380.028431
+          ]
+        },
+        "max_rss_mb": {
+          "median": 298.203125,
+          "min": 297.554688,
+          "max": 298.460938,
+          "p99": 298.460938,
+          "stdev": 0.344397,
+          "runs": [
+            298.460938,
+            298.289062,
+            298.191406,
+            298.203125,
+            297.554688
+          ]
+        },
+        "vram_mb": 0.18,
+        "metric_name": "ns/node",
+        "metric_val": {
+          "median": 963.93,
+          "min": 963.56,
+          "max": 1107.93,
+          "p99": 1107.93,
+          "stdev": 64.458244,
+          "runs": [
+            963.71,
+            963.99,
+            963.93,
+            963.56,
+            1107.93
+          ]
+        },
+        "checksum": "fp:45.3601:2874.6783:0.53605:0.53590:0.86762:48.8438",
+        "extra": {
+          "ns_per_node": 963.93,
+          "capture_ms": 37.854,
+          "ptx_load_ms": 0.058,
+          "dyn_l2": 48.8438
+        },
+        "extra_runs": {
+          "ns_per_node": [
+            963.71,
+            963.99,
+            963.93,
+            963.56,
+            1107.93
+          ],
+          "capture_ms": [
+            44.135,
+            37.854,
+            37.196,
+            36.765,
+            40.4
+          ],
+          "ptx_load_ms": [
+            0.055,
+            0.058,
+            0.056,
+            0.06,
+            0.127
+          ],
+          "dyn_l2": [
+            48.8438,
+            48.8438,
+            48.8438,
+            48.8438,
+            48.8438
+          ]
+        },
+        "telemetry": {
+          "temp_c": 41.47,
+          "sm_mhz": 1597.0,
+          "power_w": 16.93
+        }
+      },
+      "rattle_cuda_ptx": {
+        "lang": "rattle_cuda_ptx_cugraph",
+        "kernel_ms": {
+          "median": 10.539622,
+          "min": 10.532634,
+          "max": 10.551699,
+          "p99": 10.551699,
+          "stdev": 0.00718,
+          "runs": [
+            10.551699,
+            10.53614,
+            10.532634,
+            10.539827,
+            10.539622
+          ]
+        },
+        "e2e_ms": {
+          "median": 51.074432,
+          "min": 50.275814,
+          "max": 53.41638,
+          "p99": 53.41638,
+          "stdev": 1.21892,
+          "runs": [
+            50.700608,
+            53.41638,
+            50.275814,
+            51.074432,
+            51.1982
+          ]
+        },
+        "wall_ms": {
+          "median": 352.996504,
+          "min": 346.977648,
+          "max": 355.813968,
+          "p99": 355.813968,
+          "stdev": 3.48948,
+          "runs": [
+            355.813968,
+            346.977648,
+            352.996504,
+            354.828512,
+            351.216404
+          ]
+        },
+        "max_rss_mb": {
+          "median": 263.996094,
+          "min": 263.8125,
+          "max": 264.023438,
+          "p99": 264.023438,
+          "stdev": 0.089187,
+          "runs": [
+            263.996094,
+            264.023438,
+            264.011719,
+            263.8125,
+            263.910156
+          ]
+        },
+        "vram_mb": 0.18,
+        "metric_name": "ns/node",
+        "metric_val": {
+          "median": 1053.96,
+          "min": 1053.26,
+          "max": 1055.17,
+          "p99": 1055.17,
+          "stdev": 0.719465,
+          "runs": [
+            1055.17,
+            1053.61,
+            1053.26,
+            1053.98,
+            1053.96
+          ]
+        },
+        "checksum": "fp:45.3601:2874.6783:0.53605:0.53590:0.86762:48.8438",
+        "extra": {
+          "ns_per_node": 1053.96,
+          "capture_ms": 40.535,
+          "ptx_load_ms": 0.057,
+          "dyn_l2": 48.8438
+        },
+        "extra_runs": {
+          "ns_per_node": [
+            1055.17,
+            1053.61,
+            1053.26,
+            1053.98,
+            1053.96
+          ],
+          "capture_ms": [
+            40.149,
+            42.88,
+            39.743,
+            40.535,
+            40.659
+          ],
+          "ptx_load_ms": [
+            0.056,
+            0.054,
+            0.057,
+            0.08,
+            0.057
+          ],
+          "dyn_l2": [
+            48.8438,
+            48.8438,
+            48.8438,
+            48.8438,
+            48.8438
+          ]
+        },
+        "telemetry": {
+          "temp_c": 41.66,
+          "sm_mhz": 1635.0,
+          "power_w": 15.62
+        }
+      },
+      "lab03_rust_ref": {
+        "kernel_ms": 9.5762,
+        "ns_per_node": 957.62,
+        "capture_ms": 38.697,
+        "max_rss_mb": 338.8,
+        "checksum": "fp:45.3601:2874.6783:0.53605:0.53590:0.86762:48.8438"
+      },
+      "speedup_rattle_vs_rust_ptx": 0.9146,
+      "capture_speedup_rattle_vs_rust_ptx": 0.9339
+    },
+    "ex10_paged_attention": {
+      "valid": true,
+      "rust_cuda_ptx": {
+        "lang": "rust_cuda_ptx_paged",
+        "kernel_ms": {
+          "median": 5085.0172,
+          "min": 5067.6041,
+          "max": 5090.4453,
+          "p99": 5090.4453,
+          "stdev": 9.593187,
+          "runs": [
+            5067.6041,
+            5075.5457,
+            5085.0172,
+            5088.3725,
+            5090.4453
+          ]
+        },
+        "e2e_ms": {
+          "median": 5085.0172,
+          "min": 5067.6041,
+          "max": 5090.4453,
+          "p99": 5090.4453,
+          "stdev": 9.593187,
+          "runs": [
+            5067.6041,
+            5075.5457,
+            5085.0172,
+            5088.3725,
+            5090.4453
+          ]
+        },
+        "wall_ms": {
+          "median": 10510.824895,
+          "min": 10476.803072,
+          "max": 10551.033329,
+          "p99": 10551.033329,
+          "stdev": 29.14929,
+          "runs": [
+            10476.803072,
+            10485.95211,
+            10510.824895,
+            10551.033329,
+            10516.944534
+          ]
+        },
+        "max_rss_mb": {
+          "median": 241.609375,
+          "min": 241.5625,
+          "max": 241.851562,
+          "p99": 241.851562,
+          "stdev": 0.129656,
+          "runs": [
+            241.5625,
+            241.777344,
+            241.851562,
+            241.582031,
+            241.609375
+          ]
+        },
+        "vram_mb": 1224.0,
+        "metric_name": "tok_s",
+        "metric_val": {
+          "median": 1020.25,
+          "min": 1019.16,
+          "max": 1023.76,
+          "p99": 1023.76,
+          "stdev": 1.931714,
+          "runs": [
+            1023.76,
+            1022.16,
+            1020.25,
+            1019.58,
+            1019.16
+          ]
+        },
+        "checksum": "fp:2890839.3750:2185.3125:-644185.5625:-72766.0703",
+        "extra": {
+          "tok_s": 1020.25,
+          "p50_ms": 10.958,
+          "p99_ms": 13.3,
+          "useful_vram_pct": 99.24,
+          "sched_us": 0.23,
+          "preemptions": 3.0,
+          "oom_capped": 0.0,
+          "max_batch": 23.0,
+          "iters": 514.0,
+          "paged_err": 0.0003
+        },
+        "extra_runs": {
+          "tok_s": [
+            1023.76,
+            1022.16,
+            1020.25,
+            1019.58,
+            1019.16
+          ],
+          "p50_ms": [
+            10.899,
+            10.964,
+            10.948,
+            10.958,
+            10.975
+          ],
+          "p99_ms": [
+            13.318,
+            13.232,
+            13.364,
+            13.202,
+            13.3
+          ],
+          "useful_vram_pct": [
+            99.24,
+            99.24,
+            99.24,
+            99.24,
+            99.24
+          ],
+          "sched_us": [
+            0.28,
+            0.23,
+            0.23,
+            0.26,
+            0.22
+          ],
+          "preemptions": [
+            3.0,
+            3.0,
+            3.0,
+            3.0,
+            3.0
+          ],
+          "oom_capped": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_batch": [
+            23.0,
+            23.0,
+            23.0,
+            23.0,
+            23.0
+          ],
+          "iters": [
+            514.0,
+            514.0,
+            514.0,
+            514.0,
+            514.0
+          ],
+          "paged_err": [
+            0.0003,
+            0.0003,
+            0.0003,
+            0.0003,
+            0.0003
+          ]
+        },
+        "telemetry": {
+          "temp_c": 51.69,
+          "sm_mhz": 1755.0,
+          "power_w": 33.55
+        }
+      },
+      "rattle_cuda_ptx": {
+        "lang": "rattle_cuda_ptx_paged",
+        "kernel_ms": {
+          "median": 5094.7342,
+          "min": 5064.2012,
+          "max": 5101.1375,
+          "p99": 5101.1375,
+          "stdev": 14.958784,
+          "runs": [
+            5094.7747,
+            5094.7342,
+            5101.1375,
+            5064.2012,
+            5079.5696
+          ]
+        },
+        "e2e_ms": {
+          "median": 5094.7342,
+          "min": 5064.2012,
+          "max": 5101.1375,
+          "p99": 5101.1375,
+          "stdev": 14.958784,
+          "runs": [
+            5094.7747,
+            5094.7342,
+            5101.1375,
+            5064.2012,
+            5079.5696
+          ]
+        },
+        "wall_ms": {
+          "median": 10559.279147,
+          "min": 10535.030494,
+          "max": 10577.955389,
+          "p99": 10577.955389,
+          "stdev": 15.305029,
+          "runs": [
+            10557.320216,
+            10559.279147,
+            10577.955389,
+            10561.022486,
+            10535.030494
+          ]
+        },
+        "max_rss_mb": {
+          "median": 207.742188,
+          "min": 207.195312,
+          "max": 208.0,
+          "p99": 208.0,
+          "stdev": 0.315518,
+          "runs": [
+            207.195312,
+            207.828125,
+            207.480469,
+            208.0,
+            207.742188
+          ]
+        },
+        "vram_mb": 1224.0,
+        "metric_name": "tok_s",
+        "metric_val": {
+          "median": 1018.31,
+          "min": 1017.03,
+          "max": 1024.45,
+          "p99": 1024.45,
+          "stdev": 3.005382,
+          "runs": [
+            1018.3,
+            1018.31,
+            1017.03,
+            1024.45,
+            1021.35
+          ]
+        },
+        "checksum": "fp:2890839.0273:2185.3125:-644185.6250:-72766.0391",
+        "extra": {
+          "tok_s": 1018.31,
+          "p50_ms": 10.996,
+          "p99_ms": 13.323,
+          "useful_vram_pct": 99.24,
+          "sched_us": 0.25,
+          "preemptions": 3.0,
+          "oom_capped": 0.0,
+          "max_batch": 23.0,
+          "iters": 514.0,
+          "paged_err": 0.0003
+        },
+        "extra_runs": {
+          "tok_s": [
+            1018.3,
+            1018.31,
+            1017.03,
+            1024.45,
+            1021.35
+          ],
+          "p50_ms": [
+            10.996,
+            11.003,
+            11.016,
+            10.942,
+            10.926
+          ],
+          "p99_ms": [
+            13.328,
+            13.323,
+            13.346,
+            13.263,
+            13.29
+          ],
+          "useful_vram_pct": [
+            99.24,
+            99.24,
+            99.24,
+            99.24,
+            99.24
+          ],
+          "sched_us": [
+            0.25,
+            0.28,
+            0.24,
+            0.27,
+            0.25
+          ],
+          "preemptions": [
+            3.0,
+            3.0,
+            3.0,
+            3.0,
+            3.0
+          ],
+          "oom_capped": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_batch": [
+            23.0,
+            23.0,
+            23.0,
+            23.0,
+            23.0
+          ],
+          "iters": [
+            514.0,
+            514.0,
+            514.0,
+            514.0,
+            514.0
+          ],
+          "paged_err": [
+            0.0003,
+            0.0003,
+            0.0003,
+            0.0003,
+            0.0003
+          ]
+        },
+        "telemetry": {
+          "temp_c": 53.0,
+          "sm_mhz": 1777.0,
+          "power_w": 33.38
+        }
+      },
+      "lab03_rust_ref": {
+        "tok_s": 1020.7,
+        "sched_us": 0.76,
+        "p50_ms": 10.982,
+        "p99_ms": 13.303,
+        "max_rss_mb": 282.71,
+        "vram_mb": 1224.0
+      },
+      "tok_s_ratio_rattle_over_rust_ptx": 0.9981,
+      "sched_ratio_rattle_over_rust_ptx": 1.087
+    },
+    "ex11_q4_direct": {
+      "valid": true,
+      "rust_cuda_ptx": {
+        "lang": "rust_cuda_ptx_q4",
+        "kernel_ms": {
+          "median": 2.6391,
+          "min": 2.6304,
+          "max": 2.6401,
+          "p99": 2.6401,
+          "stdev": 0.00417,
+          "runs": [
+            2.6348,
+            2.6391,
+            2.6401,
+            2.6397,
+            2.6304
+          ]
+        },
+        "e2e_ms": {
+          "median": 168.9026,
+          "min": 168.3427,
+          "max": 168.9675,
+          "p99": 168.9675,
+          "stdev": 0.268811,
+          "runs": [
+            168.6248,
+            168.9026,
+            168.9675,
+            168.9425,
+            168.3427
+          ]
+        },
+        "wall_ms": {
+          "median": 711.814094,
+          "min": 703.863732,
+          "max": 725.045419,
+          "p99": 725.045419,
+          "stdev": 9.986857,
+          "runs": [
+            725.045419,
+            725.015103,
+            703.863732,
+            711.814094,
+            706.960794
+          ]
+        },
+        "max_rss_mb": {
+          "median": 215.164062,
+          "min": 214.785156,
+          "max": 215.277344,
+          "p99": 215.277344,
+          "stdev": 0.24112,
+          "runs": [
+            215.277344,
+            214.832031,
+            214.785156,
+            215.277344,
+            215.164062
+          ]
+        },
+        "vram_mb": 232.94,
+        "metric_name": "tok/s",
+        "metric_val": {
+          "median": 378.92,
+          "min": 378.77,
+          "max": 380.18,
+          "p99": 380.18,
+          "stdev": 0.60512,
+          "runs": [
+            379.54,
+            378.92,
+            378.77,
+            378.83,
+            380.18
+          ]
+        },
+        "checksum": "fp:2333683852.0:444.6961:19.51562:3873.0:13281.0",
+        "extra": {
+          "tok_s": 378.92,
+          "tpot_ms": 2.6391,
+          "eff_gbs": 71.22,
+          "tok_hash": 2333683852.0
+        },
+        "extra_runs": {
+          "tok_s": [
+            379.54,
+            378.92,
+            378.77,
+            378.83,
+            380.18
+          ],
+          "tpot_ms": [
+            2.6348,
+            2.6391,
+            2.6401,
+            2.6397,
+            2.6304
+          ],
+          "eff_gbs": [
+            71.34,
+            71.22,
+            71.19,
+            71.2,
+            71.46
+          ],
+          "tok_hash": [
+            2333683852.0,
+            2333683852.0,
+            2333683852.0,
+            2333683852.0,
+            2333683852.0
+          ]
+        },
+        "telemetry": {
+          "temp_c": 52.53,
+          "sm_mhz": 1777.0,
+          "power_w": 31.32
+        }
+      },
+      "rattle_cuda_ptx": {
+        "lang": "rattle_cuda_ptx_q4",
+        "kernel_ms": {
+          "median": 2.6432,
+          "min": 2.6382,
+          "max": 2.6473,
+          "p99": 2.6473,
+          "stdev": 0.003897,
+          "runs": [
+            2.6409,
+            2.6432,
+            2.6382,
+            2.6469,
+            2.6473
+          ]
+        },
+        "e2e_ms": {
+          "median": 169.1678,
+          "min": 168.8436,
+          "max": 169.428,
+          "p99": 169.428,
+          "stdev": 0.250717,
+          "runs": [
+            169.0158,
+            169.1678,
+            168.8436,
+            169.4036,
+            169.428
+          ]
+        },
+        "wall_ms": {
+          "median": 745.094161,
+          "min": 720.192472,
+          "max": 746.852182,
+          "p99": 746.852182,
+          "stdev": 12.474855,
+          "runs": [
+            746.852182,
+            745.094161,
+            726.804328,
+            720.192472,
+            745.57374
+          ]
+        },
+        "max_rss_mb": {
+          "median": 180.628906,
+          "min": 180.027344,
+          "max": 180.847656,
+          "p99": 180.847656,
+          "stdev": 0.32027,
+          "runs": [
+            180.574219,
+            180.027344,
+            180.628906,
+            180.847656,
+            180.757812
+          ]
+        },
+        "vram_mb": 232.94,
+        "metric_name": "tok/s",
+        "metric_val": {
+          "median": 378.32,
+          "min": 377.74,
+          "max": 379.05,
+          "p99": 379.05,
+          "stdev": 0.560161,
+          "runs": [
+            378.66,
+            378.32,
+            379.05,
+            377.8,
+            377.74
+          ]
+        },
+        "checksum": "fp:2333683852.0:444.6961:19.51562:3873.0:13281.0",
+        "extra": {
+          "tok_s": 378.32,
+          "tpot_ms": 2.6432,
+          "eff_gbs": 71.11,
+          "tok_hash": 2333683852.0
+        },
+        "extra_runs": {
+          "tok_s": [
+            378.66,
+            378.32,
+            379.05,
+            377.8,
+            377.74
+          ],
+          "tpot_ms": [
+            2.6409,
+            2.6432,
+            2.6382,
+            2.6469,
+            2.6473
+          ],
+          "eff_gbs": [
+            71.17,
+            71.11,
+            71.25,
+            71.01,
+            71.0
+          ],
+          "tok_hash": [
+            2333683852.0,
+            2333683852.0,
+            2333683852.0,
+            2333683852.0,
+            2333683852.0
+          ]
+        },
+        "telemetry": {
+          "temp_c": 52.84,
+          "sm_mhz": 1777.0,
+          "power_w": 29.84
+        }
+      },
+      "lab03_rust_ref": {
+        "tok_s": 376.11,
+        "tpot_ms": 2.6588,
+        "max_rss_mb": 745.94,
+        "vram_mb": 232.94
+      },
+      "tok_s_ratio_rattle_over_rust_ptx": 0.9984
+    },
+    "ex11_q4_cugraph": {
+      "valid": true,
+      "rust_cuda_ptx": {
+        "lang": "rust_cuda_ptx_q4_cugraph",
+        "kernel_ms": {
+          "median": 2.5041,
+          "min": 2.501,
+          "max": 2.5067,
+          "p99": 2.5067,
+          "stdev": 0.002051,
+          "runs": [
+            2.5036,
+            2.501,
+            2.5067,
+            2.5046,
+            2.5041
+          ]
+        },
+        "e2e_ms": {
+          "median": 160.2646,
+          "min": 160.0662,
+          "max": 160.4291,
+          "p99": 160.4291,
+          "stdev": 0.130733,
+          "runs": [
+            160.228,
+            160.0662,
+            160.4291,
+            160.295,
+            160.2646
+          ]
+        },
+        "wall_ms": {
+          "median": 721.922809,
+          "min": 710.72541,
+          "max": 729.935128,
+          "p99": 729.935128,
+          "stdev": 6.846278,
+          "runs": [
+            721.9684,
+            729.935128,
+            721.922809,
+            720.45869,
+            710.72541
+          ]
+        },
+        "max_rss_mb": {
+          "median": 216.402344,
+          "min": 216.0625,
+          "max": 216.941406,
+          "p99": 216.941406,
+          "stdev": 0.352245,
+          "runs": [
+            216.800781,
+            216.390625,
+            216.402344,
+            216.0625,
+            216.941406
+          ]
+        },
+        "vram_mb": 232.94,
+        "metric_name": "tok/s",
+        "metric_val": {
+          "median": 399.34,
+          "min": 398.93,
+          "max": 399.83,
+          "p99": 399.83,
+          "stdev": 0.324453,
+          "runs": [
+            399.43,
+            399.83,
+            398.93,
+            399.26,
+            399.34
+          ]
+        },
+        "checksum": "fp:2333683852.0:444.6961:19.51562:3873.0:13281.0",
+        "extra": {
+          "tok_s": 399.34,
+          "tpot_ms": 2.5041,
+          "eff_gbs": 75.06,
+          "tok_hash": 2333683852.0
+        },
+        "extra_runs": {
+          "tok_s": [
+            399.43,
+            399.83,
+            398.93,
+            399.26,
+            399.34
+          ],
+          "tpot_ms": [
+            2.5036,
+            2.501,
+            2.5067,
+            2.5046,
+            2.5041
+          ],
+          "eff_gbs": [
+            75.08,
+            75.15,
+            74.98,
+            75.04,
+            75.06
+          ],
+          "tok_hash": [
+            2333683852.0,
+            2333683852.0,
+            2333683852.0,
+            2333683852.0,
+            2333683852.0
+          ]
+        },
+        "telemetry": {
+          "temp_c": 52.41,
+          "sm_mhz": 1777.0,
+          "power_w": 30.78
+        }
+      },
+      "rattle_cuda_ptx": {
+        "lang": "rattle_cuda_ptx_q4_cugraph",
+        "kernel_ms": {
+          "median": 2.5058,
+          "min": 2.5042,
+          "max": 2.5102,
+          "p99": 2.5102,
+          "stdev": 0.002656,
+          "runs": [
+            2.5042,
+            2.5049,
+            2.5102,
+            2.5091,
+            2.5058
+          ]
+        },
+        "e2e_ms": {
+          "median": 160.3702,
+          "min": 160.2717,
+          "max": 160.6504,
+          "p99": 160.6504,
+          "stdev": 0.168241,
+          "runs": [
+            160.2717,
+            160.3167,
+            160.6504,
+            160.5834,
+            160.3702
+          ]
+        },
+        "wall_ms": {
+          "median": 720.027376,
+          "min": 716.944205,
+          "max": 729.914187,
+          "p99": 729.914187,
+          "stdev": 5.593666,
+          "runs": [
+            718.85932,
+            726.967664,
+            716.944205,
+            729.914187,
+            720.027376
+          ]
+        },
+        "max_rss_mb": {
+          "median": 182.410156,
+          "min": 181.996094,
+          "max": 182.585938,
+          "p99": 182.585938,
+          "stdev": 0.242178,
+          "runs": [
+            182.585938,
+            182.410156,
+            182.203125,
+            182.519531,
+            181.996094
+          ]
+        },
+        "vram_mb": 232.94,
+        "metric_name": "tok/s",
+        "metric_val": {
+          "median": 399.08,
+          "min": 398.38,
+          "max": 399.32,
+          "p99": 399.32,
+          "stdev": 0.417576,
+          "runs": [
+            399.32,
+            399.21,
+            398.38,
+            398.55,
+            399.08
+          ]
+        },
+        "checksum": "fp:2333683852.0:444.6961:19.51562:3873.0:13281.0",
+        "extra": {
+          "tok_s": 399.08,
+          "tpot_ms": 2.5058,
+          "eff_gbs": 75.01,
+          "tok_hash": 2333683852.0
+        },
+        "extra_runs": {
+          "tok_s": [
+            399.32,
+            399.21,
+            398.38,
+            398.55,
+            399.08
+          ],
+          "tpot_ms": [
+            2.5042,
+            2.5049,
+            2.5102,
+            2.5091,
+            2.5058
+          ],
+          "eff_gbs": [
+            75.06,
+            75.03,
+            74.88,
+            74.91,
+            75.01
+          ],
+          "tok_hash": [
+            2333683852.0,
+            2333683852.0,
+            2333683852.0,
+            2333683852.0,
+            2333683852.0
+          ]
+        },
+        "telemetry": {
+          "temp_c": 53.28,
+          "sm_mhz": 1777.0,
+          "power_w": 30.06
+        }
+      },
+      "lab03_rust_ref": {
+        "tok_s": 397.17,
+        "tpot_ms": 2.5178,
+        "max_rss_mb": 747.32,
+        "vram_mb": 232.94
+      },
+      "tok_s_ratio_rattle_over_rust_ptx": 0.9993
+    }
+  },
+  "j3_contrats_formels": {
+    "proved_o3_status": "REUSSI (verdict conditionnel AnTT)",
+    "positive_test": {
+      "target": "//j3_contracts:j3_contracts",
+      "gpu_output": "J3_PROVED_OK|mismatches=0|checksum=fnv:923326817ae22325",
+      "bit_exact_vs_j1": true,
+      "verdict_axioms": "this verdict is conditional: the program's MIR keeps `main`'s contract if these axioms hold\n\naxiom rcuda_sys::rcuda_init, of the symbol `rcuda_init`\n    // Its type is `fn(u32) -> i32`.\n    // A clause can assume more than it reads. See \"With foreign code\" in docs/THREAT_MODEL.md.\n    #[total]\n    pub safe fn rcuda_init(flags: u32) -> i32\n        requires { flags ≡ 0 };\n\naxiom rcuda_sys::rcuda_ctx_create, of the symbol `rcuda_ctx_create`\n    // Its type is `fn(u32, i32) -> u64`.\n    #[total]\n    pub safe fn rcuda_ctx_create(flags: u32, ordinal: i32) -> u64;\n\naxiom rcuda_sys::rcuda_ctx_destroy, of the symbol `rcuda_ctx_destroy`\n    // Its type is `fn(u64) -> i32`.\n    #[total]\n    pub safe fn rcuda_ctx_destroy(ctx: u64) -> i32;\n\naxiom rcuda_sys::rcuda_ctx_sync, of the symbol `rcuda_ctx_sync`\n    // Its type is `fn() -> i32`.\n    #[total]\n    pub safe fn rcuda_ctx_sync() -> i32;\n\naxiom rcuda_sys::rcuda_module_load_ptx_file, of the symbol `rcuda_module_load_ptx_file`\n    // Its type is `fn(core::slice::RefSlice<'0, u8>) -> u64`.\n    #[total]\n    pub safe fn rcuda_module_load_ptx_file(path: &[u8]) -> u64;\n\naxiom rcuda_sys::rcuda_module_get_func, of the symbol `rcuda_module_get_func`\n    // Its type is `fn(u64, core::slice::RefSlice<'0, u8>) -> u64`.\n    #[total]\n    pub safe fn rcuda_module_get_func(module: u64, name: &[u8]) -> u64;\n\naxiom rcuda_sys::rcuda_module_unload, of the symbol `rcuda_module_unload`\n    // Its type is `fn(u64) -> i32`.\n    #[total]\n    pub safe fn rcuda_module_unload(module: u64) -> i32;\n\naxiom rcuda_sys::rcuda_mem_alloc, of the symbol `rcuda_mem_alloc`\n    // Its type is `fn(usize) -> u64`.\n    #[total]\n    pub safe fn rcuda_mem_alloc(bytes: usize) -> u64;\n\naxiom rcuda_sys::rcuda_mem_free, of the symbol `rcuda_mem_free`\n    // Its type is `fn(u64) -> i32`.\n    #[total]\n    pub safe fn rcuda_mem_free(dptr: u64) -> i32;\n\naxiom rcuda_sys::rcuda_htod_f32, of the symbol `rcuda_htod_f32`\n    // Its type is `fn(u64, core::slice::RefSlice<'0, f32>, u64) -> i32`.\n    #[total]\n    pub safe fn rcuda_htod_f32(dst: u64, src: &[f32], stream: u64) -> i32;\n\naxiom rcuda_sys::rcuda_dtoh_f32, of the symbol `rcuda_dtoh_f32`\n    // Its type is `fn(core::slice::MutSlice<'0, f32>, u64, u64) -> i32`.\n    #[total]\n    pub safe fn rcuda_dtoh_f32(dst: &mut [f32], src: u64, stream: u64) -> i32;\n\naxiom rcuda_sys::rcuda_launch_3ptr_u32, of the symbol `rcuda_launch_3ptr_u32`\n    // Its type is `fn(u64, u32, u32, u64, u64, u64, u64, u32) -> i32`.\n    // A clause can assume more than it reads. See \"With foreign code\" in docs/THREAT_MODEL.md.\n    #[total]\n    pub safe fn rcuda_launch_3ptr_u32(\n        func: u64,\n        gx: u32,\n        bx: u32,\n        stream: u64,\n        p0: u64,\n        p1: u64,\n        p2: u64,\n        n: u32,\n    ) -> i32\n        requires { (0 < bx) × (gx * bx ≤ n) };\n\nEach also says that what it gives is valid at its type, and that it doesn't exit unless it is unconfined.\nNo theorem covers the executable. It also trusts the backend, the link, libc and all other code in the image."
+    },
+    "negative_tests": {
+      "grid_overflow": {
+        "target": "//j3_contracts:j3_neg_grid_overflow",
+        "exit_code": 1,
+        "rejected_at_compile_time": true,
+        "key_diagnostics": "ERROR: /home/odin/.cache/lab05_phase0_ws/j3_contracts/BUILD.bazel:16:14: Checking the theorem of //j3_contracts:j3_neg_grid_overflow.crate failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //j3_contracts:j3_neg_grid_overflow.crate) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name j3_neg_grid_overflow --output bazel-out/k8-fastbuild/bin/j3_contracts/j3_neg_grid_overflow.crate.theorem --threads 12 ... (remaining 118 arguments skipped)\nerror: `buggy_grid_overflow` has goals that its tactic doesn't prove\n      borrow-launch_vector_add : { new : DeviceBuf-Value Float; }\n    goal launch_vector_add-requires-clause-grid_fits_out, line 15 : ⟦grid_x * block_x ≤ out.old.len⟧ where grid_x = 4097, block_x = 256, out = { old = in-Some-alloc-2.field-0; new = borrow-launch_vector_add.new; }\n    goal launch_vector_add-requires-clause-grid_fits_n, line 15 : ⟦grid_x * block_x ≤ n⟧ where grid_x = 4097, block_x = 256, n = 1048576\n    if a goal is false, fix the code, its contract or an invariant\n    otherwise answer each goal in proofs/, like this:\n      from Rattle.j3_neg_grid_overflow.crate.needs use buggy_grid_overflow-launch_vector_add-requires-clause-grid_fits_out-goal\n      pub buggy_grid_overflow-launch_vector_add-requires-clause-grid_fits_out {𝓁} : buggy_grid_overflow-launch_vector_add-requires-clause-grid_fits_out-goal {𝓁}\n      buggy_grid_overflow-launch_vector_add-requires-clause-grid_fits_out known = grind_qf\nfound 1 error\nERROR: Build did NOT complete successfully",
+        "full_log_tail": "e-alloc.field-0; }\n      ranges-value-field-0-2 : { d_b-len : in-Some-alloc.field-0.len < (address_space target); }\n      alloc-d_c : { result : option-Option-Value (DeviceBuf-Value Float); ensures : ⟦tracked_len : elim result [ Some b ↦ b.len ≡ n | None ↦ ⊤ ]⟧ where n = 1048576, result = alloc-d_c.result; range-variants; }\n      in-Some-alloc-2 : { field-0 : DeviceBuf-Value Float; is : alloc-d_c.result ≡ option-Option-make-Some (DeviceBuf-Value Float) in-Some-alloc-2.field-0; }\n      ranges-value-field-0-3 : { d_c-len : in-Some-alloc-2.field-0.len < (address_space target); }\n      borrow-launch_vector_add : { new : DeviceBuf-Value Float; }\n    goal launch_vector_add-requires-clause-grid_fits_out, line 15 : ⟦grid_x * block_x ≤ out.old.len⟧ where grid_x = 4097, block_x = 256, out = { old = in-Some-alloc-2.field-0; new = borrow-launch_vector_add.new; }\n    goal launch_vector_add-requires-clause-grid_fits_n, line 15 : ⟦grid_x * block_x ≤ n⟧ where grid_x = 4097, block_x = 256, n = 1048576\n    if a goal is false, fix the code, its contract or an invariant\n    otherwise answer each goal in proofs/, like this:\n      from RattleGenerated.Prelude use ThisTarget\n      mod proofs ⦃this_target : ThisTarget⦄ where\n      from Rattle.j3_neg_grid_overflow.crate.needs use buggy_grid_overflow-launch_vector_add-requires-clause-grid_fits_out-goal\n      pub buggy_grid_overflow-launch_vector_add-requires-clause-grid_fits_out {𝓁} : buggy_grid_overflow-launch_vector_add-requires-clause-grid_fits_out-goal {𝓁}\n      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.\n      buggy_grid_overflow-launch_vector_add-requires-clause-grid_fits_out known = grind_qf\n\nfound 1 error\nTarget //j3_contracts:j3_neg_grid_overflow failed to build\nUse --verbose_failures to see the command lines of failed build steps.\nINFO: Elapsed time: 1.962s, Critical Path: 1.36s\nINFO: 14 processes: 89 action cache hit, 6 internal, 8 linux-sandbox.\nERROR: Build did NOT complete successfully"
+      },
+      "h2d_length_mismatch": {
+        "target": "//j3_contracts:j3_neg_h2d_mismatch",
+        "exit_code": 1,
+        "rejected_at_compile_time": true,
+        "key_diagnostics": "ERROR: /home/odin/.cache/lab05_phase0_ws/j3_contracts/BUILD.bazel:31:14: Checking the theorem of //j3_contracts:j3_neg_h2d_mismatch.crate failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //j3_contracts:j3_neg_h2d_mismatch.crate) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name j3_neg_h2d_mismatch --output bazel-out/k8-fastbuild/bin/j3_contracts/j3_neg_h2d_mismatch.crate.theorem --threads 12 ... (remaining 118 arguments skipped)\nerror: `buggy_h2d_mismatch` has goals that its tactic doesn't prove\n      requires : ⟦length src.now ≡ 1024⟧ where src = args.src\n      borrow-copy_from_host : { new : DeviceBuf-Value Float; }\n    goal copy_from_host-requires-clause-exact_h2d_len, line 14 : ⟦length src.now ≡ self.old.len⟧ where self = { old = in-Some.field-0; new = borrow-copy_from_host.new; }, src = args.src\n    if a goal is false, fix the code, its contract or an invariant\n    otherwise answer each goal in proofs/, like this:\n      from Rattle.j3_neg_h2d_mismatch.crate.needs use buggy_h2d_mismatch-copy_from_host-requires-clause-exact_h2d_len-goal\n      pub buggy_h2d_mismatch-copy_from_host-requires-clause-exact_h2d_len {𝓁} : buggy_h2d_mismatch-copy_from_host-requires-clause-exact_h2d_len-goal {𝓁}\n      buggy_h2d_mismatch-copy_from_host-requires-clause-exact_h2d_len known = grind_qf\nfound 1 error\nERROR: Build did NOT complete successfully",
+        "full_log_tail": "s : { src-length : (2 * (length args.src.now)) < (address_space target); src-items : EachItem Float (λ item. InRange (floats (plain_float binary32)) item) args.src.now; }\n      alloc-d_a : { result : option-Option-Value (DeviceBuf-Value Float); ensures : ⟦tracked_len : elim result [ Some b ↦ b.len ≡ n | None ↦ ⊤ ]⟧ where n = 2048, result = alloc-d_a.result; range-variants : { Some : (this-field-0 : DeviceBuf-Value Float) → (alloc-d_a.result ≡ option-Option-make-Some (DeviceBuf-Value Float) this-field-0) → this-field-0.len < (address_space target); }; }\n      in-Some : { field-0 : DeviceBuf-Value Float; is : alloc-d_a.result ≡ option-Option-make-Some (DeviceBuf-Value Float) in-Some.field-0; }\n      ranges-value-field-0 : { d_a-len : in-Some.field-0.len < (address_space target); }\n      borrow-copy_from_host : { new : DeviceBuf-Value Float; }\n    goal copy_from_host-requires-clause-exact_h2d_len, line 14 : ⟦length src.now ≡ self.old.len⟧ where self = { old = in-Some.field-0; new = borrow-copy_from_host.new; }, src = args.src\n    if a goal is false, fix the code, its contract or an invariant\n    otherwise answer each goal in proofs/, like this:\n      from RattleGenerated.Prelude use ThisTarget\n      mod proofs ⦃this_target : ThisTarget⦄ where\n      from Rattle.j3_neg_h2d_mismatch.crate.needs use buggy_h2d_mismatch-copy_from_host-requires-clause-exact_h2d_len-goal\n      pub buggy_h2d_mismatch-copy_from_host-requires-clause-exact_h2d_len {𝓁} : buggy_h2d_mismatch-copy_from_host-requires-clause-exact_h2d_len-goal {𝓁}\n      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.\n      buggy_h2d_mismatch-copy_from_host-requires-clause-exact_h2d_len known = grind_qf\n\nfound 1 error\nTarget //j3_contracts:j3_neg_h2d_mismatch failed to build\nUse --verbose_failures to see the command lines of failed build steps.\nINFO: Elapsed time: 1.506s, Critical Path: 1.34s\nINFO: 14 processes: 6 internal, 8 linux-sandbox.\nERROR: Build did NOT complete successfully"
+      },
+      "output_aliasing": {
+        "target": "//j3_contracts:j3_neg_aliasing",
+        "exit_code": 1,
+        "rejected_at_compile_time": true,
+        "key_diagnostics": "Analyzing: target //j3_contracts:j3_neg_aliasing (0 packages loaded, 0 targets configured)\nAnalyzing: target //j3_contracts:j3_neg_aliasing (0 packages loaded, 0 targets configured)\nINFO: Analyzed target //j3_contracts:j3_neg_aliasing (0 packages loaded, 10 targets configured).\nERROR: /home/odin/.cache/lab05_phase0_ws/j3_contracts/BUILD.bazel:46:14: Running the bodies step of //j3_contracts:j3_neg_aliasing.crate failed: (Exit 1): rattle failed: error executing RattleBodies command (from _library rule target //j3_contracts:j3_neg_aliasing.crate) bazel-out/k8-fastbuild/bin/external/rattle+/rattle bodies --crate-name j3_neg_aliasing --threads 1 --output bazel-out/k8-fastbuild/bin/j3_contracts/j3_neg_aliasing.crate.rtb --interface ... (remaining 18 arguments skipped)\nerror: this is mutably borrowed while it is already borrowed\n  --> j3_contracts/src/neg_aliasing.rt:14:55\nnote: the borrow is at j3_contracts/src/neg_aliasing.rt:14:43\nfound 1 error\nTarget //j3_contracts:j3_neg_aliasing failed to build\nERROR: Build did NOT complete successfully",
+        "full_log_tail": "Computing main repo mapping: \nLoading: \nLoading: 0 packages loaded\nAnalyzing: target //j3_contracts:j3_neg_aliasing (0 packages loaded, 0 targets configured)\nAnalyzing: target //j3_contracts:j3_neg_aliasing (0 packages loaded, 0 targets configured)\n\nINFO: Analyzed target //j3_contracts:j3_neg_aliasing (0 packages loaded, 10 targets configured).\nERROR: /home/odin/.cache/lab05_phase0_ws/j3_contracts/BUILD.bazel:46:14: Running the bodies step of //j3_contracts:j3_neg_aliasing.crate failed: (Exit 1): rattle failed: error executing RattleBodies command (from _library rule target //j3_contracts:j3_neg_aliasing.crate) bazel-out/k8-fastbuild/bin/external/rattle+/rattle bodies --crate-name j3_neg_aliasing --threads 1 --output bazel-out/k8-fastbuild/bin/j3_contracts/j3_neg_aliasing.crate.rtb --interface ... (remaining 18 arguments skipped)\n\nUse --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging\nerror: this is mutably borrowed while it is already borrowed\n  --> j3_contracts/src/neg_aliasing.rt:14:55\n   |\n14 |     launch_vector_add(func, 4096, 256, 0, &d_a, &d_b, &mut d_a, 1_048_576)\n   |                                                       ^^^^^^^^\nnote: the borrow is at j3_contracts/src/neg_aliasing.rt:14:43\n   |\n14 |     launch_vector_add(func, 4096, 256, 0, &d_a, &d_b, &mut d_a, 1_048_576)\n   |                                           ^^^^\n\nfound 1 error\nTarget //j3_contracts:j3_neg_aliasing failed to build\nUse --verbose_failures to see the command lines of failed build steps.\nINFO: Elapsed time: 0.148s, Critical Path: 0.02s\nINFO: 9 processes: 9 internal.\nERROR: Build did NOT complete successfully"
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
 type: dashboard-lab
 titre: Dashboard Général — Deep-dives (Lab)
 date_creation: 2026-12-22
-date_maj: 2026-12-29
+date_maj: 2026-12-31
 tags:
   - cat/dashboard
   - lab
@@ -15,23 +15,23 @@ tags:
 > Ce vault Obsidian / dépôt GitHub (`Deep-dives`) centralise mes expérimentations techniques, benchmarks reproductibles, prototypes et études empiriques. Chaque projet vit dans son propre dossier sous `Projets/` avec son dashboard dédié, ses scripts reproductibles et ses synthèses.
 > *(Miroir GitHub public : [[README|README.md]].)*
 
-> [!summary] 🌐 État Global du Lab (`LAB-01` → `LAB-05` — `10 / 12` campagnes machine `100 %` terminées)
-> **Total consolidé** : **`5 060+` exécutions sur 2 machines**, **`84` exercices uniques + `3` jalons `Rattle-CUDA` (`Phase 0`, `J1`–`J3`)**, **`9` familles de piles** (avec **`Rattle` / `Rattle-CUDA` `proved-o3` désormais validé sur `84 / 84` exercices** sur `i5 + RTX 3070`, incluant la relance intégrale des `28` exercices GPU de `LAB-02` & `LAB-03`), **`100 %` validés**.
+> [!summary] 🌐 État Global du Lab (`LAB-01` → `LAB-05` — **`12 / 12` campagnes machine `100 %` terminées**)
+> **Total consolidé** : **`6 220+` exécutions sur 2 machines**, **`84` exercices uniques + `3` jalons `Rattle-CUDA` (`Phase 0`, `J1`–`J3`)**, **`9` familles de piles** (avec **`Rattle` / `Rattle-CUDA` `proved-o3` désormais validé sur `84 / 84` exercices sur les `2` machines**, incluant la relance intégrale des `28` exercices GPU de `LAB-02` & `LAB-03` sur `RTX 3070` **et** `RTX A1000`), **`100 %` validés**.
 > - **Synthèse transversale (`LAB-01` → `LAB-05`)** : [[01 - Synthese Globale - LAB-01, LAB-01+ & LAB-02|01 - Synthèse Globale — LAB-01 → LAB-05 (CPU · OS · GPU · Moteurs · Architectures NN & Rattle-CUDA)]] (`5 060+` runs, `84` exercices, graphe `9` axes `Assets/profil_forces_faiblesses_langages.png`, lois transversales et matrice de décision unifiée).
 > - **Portage GPU & Relance complète `Rattle-CUDA` (`LAB-05` → `LAB-02` & `LAB-03`)** : [[Projets/05 - Exploration Rattle-CUDA/Synthese - LAB-05 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthèse LAB-05]] + relance intégrale **`16/16` `LAB-02`** (**#1 GM Kernel `37,80×`**, **#1 GM E2E `5,78×`**, `EX13` **`2,84×`** > `Rust/CUDA`, `159 Mo` RSS) et **`12/12` GPU / `25` modes `LAB-03`** (**#1 `EX03` `73,6 ms`**, `EX02` direct **`1,80×`**, `EX04` `3/4` modes, `EX14` `+4,1 %`, `EX15` `P99 0,420 ms`, `-48` à `-326 Mo` RAM).
 
 ---
 
-## 🖥️ Fiches de Synthèse par Machine (`6` Labs × `2` Machines — `10 / 12` 🟢)
+## 🖥️ Fiches de Synthèse par Machine (`6` Labs × `2` Machines — `12 / 12` 🟢)
 
 | Lab | 🖥️ `i5-10600KF + RTX 3070 + 32 Go DDR4` *(WSL2 + Win Vulkan)* | 💻 `i7-13700H + RTX A1000 + 32 Go DDR5` *(Fedora 44 natif)* |
 |---|---|---|
 | **LAB-01** (`28` exos CPU & Preuve) | 🟢 [[Projets/01 - Benchmark Python Rust Rattle/Synthese - LAB-01 - i5-10600KF + RTX 3070 + 32 Go DDR4\|Fiche i5 + RTX 3070]] (`Rattle 16–12 Rust`, `2,45 Mo`) | 🟢 [[Projets/01 - Benchmark Python Rust Rattle/Synthese - LAB-01 - i7-13700H + RTX A1000 + 32 Go DDR5\|Fiche i7 + RTX A1000]] (`Rattle 14–14 Rust`, `2,43 Mo`, `28/28 proved-o3`) |
 | **LAB-01+** (`28` exos `Python+`) | 🟢 [[Projets/01 - Benchmark Python Rust Rattle/Synthese - LAB-01+ - i5-10600KF + RTX 3070 + 32 Go DDR4\|Fiche i5 + RTX 3070]] (`4` col. : `Rattle 12 · Py+ 10 · Rust 6`) | 🟢 [[Projets/01 - Benchmark Python Rust Rattle/Synthese - LAB-01+ - i7-13700H + RTX A1000 + 32 Go DDR5\|Fiche i7 + RTX A1000]] (`4` col. : `Py+ 16 · Rattle 7 · Rust 5`, `112/112` ✅) |
-| **LAB-02** (`16` exos GPU) | 🟢 [[Projets/02 - Benchmark GPU Python Rust/Synthese - LAB-02 - i5-10600KF + RTX 3070 + 32 Go DDR4\|Fiche i5 + RTX 3070]] (`16/16` ✅ · `6` piles · **`Rattle-CUDA` #1 GM `37,80×`** · `wgpu 5 / CUDA 4 / Rt 3 / Tr 2 / PT 2`) | 🟢 [[Projets/02 - Benchmark GPU Python Rust/Synthese - LAB-02 - i7-13700H + RTX A1000 + 32 Go DDR5\|Fiche i7 + RTX A1000]] (`16/16` ✅ · Dual-GPU UHD · `CUDA 8 / Tr 5 / wgpu 2 / PT 1`) |
-| **LAB-03** (`16` exos Systèmes & Moteurs) | 🟢 [[Projets/03 - Benchmark Systemes Moteurs & Architectures Completes/Synthese - LAB-03 - i5-10600KF + RTX 3070 + 32 Go DDR4\|Fiche i5 + RTX 3070]] (`16/16` ✅ · `129` configs · **`Rattle 16/16`** · `Rust 12 / Rattle 2 / Tr 1 / PT 1`) | 🟢 [[Projets/03 - Benchmark Systemes Moteurs & Architectures Completes/Synthese - LAB-03 - i7-13700H + RTX A1000 + 32 Go DDR5\|Fiche i7 + RTX A1000]] (`16/16` ✅ · `108` configs · `Rust 12/16` · Dual-GPU UHD `4/4`) |
-| **LAB-04** (`24` Archis NN & Constellation sLLM) | 🟢 [[Projets/04 - Benchmark Architectures Reseaux de Neurones & Constellation sLLM/Synthese - LAB-04 - i5-10600KF + RTX 3070 + 32 Go DDR4\|Fiche i5-10600KF]] (`24/24` ✅ & `proved-o3` · `Rust 10 · Py+ 8 · Rattle 6` · `EX24 7,4×`) | ⏳ *(Campagne Fedora 44 à exécuter ultérieurement)* |
-| **LAB-05** (`Rattle-CUDA` · FFI & Preuve Host-GPU) | 🟢 [[Projets/05 - Exploration Rattle-CUDA/Synthese - LAB-05 - i5-10600KF + RTX 3070 + 32 Go DDR4\|Fiche i5 + RTX 3070]] (`Phase 0 4/4` Voie A · `100 % proved-o3` · `EX10 2 087` & `EX11 736,4 tok/s` · `-32,2 Mo` RAM · `3/3` rejets `AnTT`) | ⏳ *(Campagne miroir Fedora 44 optionnelle)* |
+| **LAB-02** (`16` exos GPU) | 🟢 [[Projets/02 - Benchmark GPU Python Rust/Synthese - LAB-02 - i5-10600KF + RTX 3070 + 32 Go DDR4\|Fiche i5 + RTX 3070]] (`16/16` ✅ · `6` piles · **`Rattle-CUDA` #1 GM `37,80×`** · `wgpu 5 / CUDA 4 / Rt 3 / Tr 2 / PT 2`) | 🟢 [[Projets/02 - Benchmark GPU Python Rust/Synthese - LAB-02 - i7-13700H + RTX A1000 + 32 Go DDR5\|Fiche i7 + RTX A1000]] (`16/16` ✅ · `6` piles + UHD · **`Rattle-CUDA` #1 `7` K / `6` E2E · `GM 8,37×`** · `Rt 7 / Tr 4 / CUDA 3 / wgpu 1 / PT 1`) |
+| **LAB-03** (`16` exos Systèmes & Moteurs) | 🟢 [[Projets/03 - Benchmark Systemes Moteurs & Architectures Completes/Synthese - LAB-03 - i5-10600KF + RTX 3070 + 32 Go DDR4\|Fiche i5 + RTX 3070]] (`16/16` ✅ · `129` configs · **`Rattle 16/16`** · `Rust 12 / Rattle 2 / Tr 1 / PT 1`) | 🟢 [[Projets/03 - Benchmark Systemes Moteurs & Architectures Completes/Synthese - LAB-03 - i7-13700H + RTX A1000 + 32 Go DDR5\|Fiche i7 + RTX A1000]] (`16/16` ✅ · `133` configs · **`Rattle 16/16`** · `Rust 8 / Rattle 5 / Tr 2 / PT 1` + `UHD 4/4`) |
+| **LAB-04** (`24` Archis NN & Constellation sLLM) | 🟢 [[Projets/04 - Benchmark Architectures Reseaux de Neurones & Constellation sLLM/Synthese - LAB-04 - i5-10600KF + RTX 3070 + 32 Go DDR4\|Fiche i5-10600KF]] (`24/24` ✅ & `proved-o3` · `Rust 10 · Py+ 8 · Rattle 6` · `EX24 7,4×`) | 🟢 [[Projets/04 - Benchmark Architectures Reseaux de Neurones & Constellation sLLM/Synthese - LAB-04 - i7-13700H + RTX A1000 + 32 Go DDR5\|Fiche i7-13700H]] (`24/24` ✅ & `proved-o3` · `Rust 12 · Py+ 8 · Rattle 4` · `EX24 34,7 ms` / hybride `16,8 ms`) |
+| **LAB-05** (`Rattle-CUDA` · FFI & Preuve Host-GPU) | 🟢 [[Projets/05 - Exploration Rattle-CUDA/Synthese - LAB-05 - i5-10600KF + RTX 3070 + 32 Go DDR4\|Fiche i5 + RTX 3070]] (`Phase 0 4/4` Voie A · `100 % proved-o3` · `EX10 2 087` & `EX11 736,4 tok/s` · `-32,2 Mo` RAM · `3/3` rejets `AnTT`) | 🟢 [[Projets/05 - Exploration Rattle-CUDA/Synthese - LAB-05 - i7-13700H + RTX A1000 + 32 Go DDR5\|Fiche i7 + RTX A1000]] (`100 % proved-o3` · `TTFK 105,6 ms` `-15,4 %` · `EX02 +0,7 ns/call` · `-34,0 Mo` RAM · `3/3` rejets `AnTT`) |
 
 ---
 
@@ -64,10 +64,9 @@ tags:
 ## 🚦 Suivi rapide par statut
 
 > [!info] 🔵 En cours
-> *(Aucun projet en cours — les 6 campagnes `LAB-01`, `LAB-01+`, `LAB-02`, `LAB-03`, `LAB-04` et `LAB-05` sont terminées à `100 %` sur `i5-10600KF + RTX 3070`.)*
+> *(Aucun projet en cours — les **`12 / 12`** campagnes machine (`LAB-01`, `LAB-01+`, `LAB-02`, `LAB-03`, `LAB-04` et `LAB-05` sur les `2` machines) sont terminées à `100 %`.)*
 
 > [!todo] 🟡 À faire
-> - *(Optionnel)* Exécuter les campagnes miroirs `LAB-04` et `LAB-05` sur la machine 2 (`i7-13700H + RTX A1000`, Fedora 44 natif).
 > - Ajouter de nouvelles fiches projets dans `Projets/` à partir de [[90 - Templates/Template - Projet Lab|Template - Projet Lab]] avec `statut: a-faire`.
 
 > [!success] 🟢 Terminés / Traités

@@ -7,8 +7,8 @@ priorite: haute
 categorie: systemes-moteurs
 avancement: 100
 date_creation: 2026-12-24
-date_maj: 2026-12-29
-resume: Banc hybride CPU + GPU + OS en 4 pistes (16 exercices) — Piste A Compilation de graphes DL (torch.compile & CUDA Graphs, GPU), Piste B Systèmes/Réseau/Stockage asynchrone (io_uring, zéro-copie, HTTP/RPC, CPU/OS + Rattle), Piste C Inférence LLM bout-en-bout (KV-Cache, PagedAttention, INT4, BPE, GPU+CPU), Piste D Moteur de rendu 3D (Path Tracing BVH, GPU-Driven) & Moteur physique (Corps rigides XPBD, Fluide SPH, GPU+CPU). Rattle & Rattle-CUDA proved-o3 désormais présents sur 16/16 exercices (29 configs sur RTX 3070).
+date_maj: 2026-12-31
+resume: Banc hybride CPU + GPU + OS en 4 pistes (16 exercices) — Piste A Compilation de graphes DL (torch.compile & CUDA Graphs, GPU), Piste B Systèmes/Réseau/Stockage asynchrone (io_uring, zéro-copie, HTTP/RPC, CPU/OS + Rattle), Piste C Inférence LLM bout-en-bout (KV-Cache, PagedAttention, INT4, BPE, GPU+CPU), Piste D Moteur de rendu 3D (Path Tracing BVH, GPU-Driven) & Moteur physique (Corps rigides XPBD, Fluide SPH, GPU+CPU). Rattle & Rattle-CUDA proved-o3 désormais présents sur 16/16 exercices sur les 2 machines (29 configs chacun).
 tags:
   - cat/dashboard
   - lab
@@ -55,7 +55,7 @@ tags:
 
 > [!important] Fiches de Synthèse par Machine (`LAB-03`), Documentation & Couleurs Graphe Obsidian
 > - 🖥️ **Machine 1 (`i5-10600KF + RTX 3070 + 32 Go DDR4`)** : [[Synthese - LAB-03 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthèse LAB-03 — i5-10600KF + RTX 3070 (`16/16` ✅ · `129` configs dont **`29` `Rattle/Rattle-CUDA proved-o3` sur `16/16` exos** · `Rust 12 / Rattle 2 / Triton 1 / torch.compile 1`)]]
-> - 💻 **Machine 2 (`i7-13700H + RTX A1000 + 32 Go DDR5`)** : [[Synthese - LAB-03 - i7-13700H + RTX A1000 + 32 Go DDR5|Synthèse LAB-03 — i7-13700H + RTX A1000 (`16/16` ✅ · `108` configs · `Rust 12 / Triton 2 / torch.compile 1 / Rattle 1` + Dual-GPU `Intel UHD 4/4`)]]
+> - 💻 **Machine 2 (`i7-13700H + RTX A1000 + 32 Go DDR5`)** : [[Synthese - LAB-03 - i7-13700H + RTX A1000 + 32 Go DDR5|Synthèse LAB-03 — i7-13700H + RTX A1000 (`16/16` ✅ · `133` configs dont **`29` `Rattle/Rattle-CUDA proved-o3` sur `16/16` exos** · `Rust 8 / Rattle 5 / Triton 2 / torch.compile 1` + Dual-GPU `Intel UHD 4/4`)]]
 > - 🏆 **[[03 - Synthese Globale LAB-03|03 - Synthèse Globale LAB-03 (Consolidation des 4 Pistes · 16/16 Exercices Validés)]]**
 > - 🗺️ **[[02 - Cartographie & Protocole LAB-03|02 - Cartographie des 4 Pistes, Cas Limites & Protocole LAB-03]]**
 > - 🎨 **Couleurs Graphe dédiées** (`.obsidian/graph.json`) : <span style="color:#6366F1;">●</span> Indigo `#6366F1` (`#exo/lab03-piste-a`) · <span style="color:#14B8A6;">●</span> Turquoise `#14B8A6` (`#exo/lab03-piste-b`) · <span style="color:#84CC16;">●</span> Vert Lime `#84CC16` (`#exo/lab03-piste-c`) · <span style="color:#D946EF;">●</span> Fuchsia `#D946EF` (`#exo/lab03-piste-d`).

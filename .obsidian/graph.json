@@ -69,90 +69,6 @@
         "a": 1,
         "rgb": 15680580
       }
-    },
-    {
-      "query": "tag:#exo/lab03-piste-a",
-      "color": {
-        "a": 1,
-        "rgb": 6514417
-      }
-    },
-    {
-      "query": "tag:#exo/lab03-piste-b",
-      "color": {
-        "a": 1,
-        "rgb": 1357990
-      }
-    },
-    {
-      "query": "tag:#exo/lab03-piste-c",
-      "color": {
-        "a": 1,
-        "rgb": 8702998
-      }
-    },
-    {
-      "query": "tag:#exo/lab03-piste-d",
-      "color": {
-        "a": 1,
-        "rgb": 14239471
-      }
-    },
-    {
-      "query": "tag:#exo/lab04-f1-dense",
-      "color": {
-        "a": 1,
-        "rgb": 959977
-      }
-    },
-    {
-      "query": "tag:#exo/lab04-f2-conv",
-      "color": {
-        "a": 1,
-        "rgb": 16486972
-      }
-    },
-    {
-      "query": "tag:#exo/lab04-f3-recurrent",
-      "color": {
-        "a": 1,
-        "rgb": 1096065
-      }
-    },
-    {
-      "query": "tag:#exo/lab04-f4-ssm",
-      "color": {
-        "a": 1,
-        "rgb": 3003583
-      }
-    },
-    {
-      "query": "tag:#exo/lab04-f5-transformer",
-      "color": {
-        "a": 1,
-        "rgb": 9133302
-      }
-    },
-    {
-      "query": "tag:#exo/lab04-f6-graph",
-      "color": {
-        "a": 1,
-        "rgb": 16007006
-      }
-    },
-    {
-      "query": "tag:#exo/lab04-f7-edge",
-      "color": {
-        "a": 1,
-        "rgb": 16436245
-      }
-    },
-    {
-      "query": "tag:#exo/lab04-f8-constellation",
-      "color": {
-        "a": 1,
-        "rgb": 15235577
-      }
     }
   ],
   "collapse-display": true,
@@ -165,6 +81,6 @@
   "repelStrength": 10,
   "linkStrength": 1,
   "linkDistance": 250,
-  "scale": 0.36288736930121024,
+  "scale": 0.3391745903861712,
   "close": false
 }

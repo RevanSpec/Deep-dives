@@ -1,0 +1,3107 @@
+{
+  "environment": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13700H",
+    "os": "Linux 7.3.11-200.fc44.x86_64 (x86_64)",
+    "pyplus_ver": "NumPy 2.5.5 · SciPy 1.18.1 · Numba 0.68.1",
+    "rust_ver": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "rattle_mode": "proved-o3",
+    "mt_threads": 8,
+    "updated_at": "2026-12-31T08:03:48"
+  },
+  "builds": {
+    "rust_last_s": 9.98,
+    "rattle_proved-o3_last_s": 208.84
+  },
+  "exercises": {
+    "ex01_resmlp": {
+      "id": "EX01",
+      "title": "ResMLP / SwiGLU + RMSNorm",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 61.269,
+          "min_ms": 59.009,
+          "max_ms": 65.576,
+          "stdev_ms": 2.428,
+          "wall_ms": 397.839,
+          "startup_ms": 336.57,
+          "max_rss_mb": 184.61,
+          "checksum": "exact=cc7e6651aa91e6ef,v0=3.05099,v1=0.00103,v2=29.09377",
+          "extra": {
+            "b1_p50_us": 113.49,
+            "b1_p99_us": 264.4,
+            "batch_ms": 10.84,
+            "train_ms": 42.489,
+            "throughput": 47231.49,
+            "unit": "samples/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 84.846,
+          "min_ms": 82.522,
+          "max_ms": 108.947,
+          "stdev_ms": 11.978,
+          "wall_ms": 92.365,
+          "startup_ms": 7.519,
+          "max_rss_mb": 23.78,
+          "checksum": "exact=cc7e6651aa91e6ef,v0=3.05099,v1=0.00103,v2=29.09377",
+          "extra": {
+            "b1_p50_us": 115.19,
+            "b1_p99_us": 153.91,
+            "batch_ms": 15.383,
+            "train_ms": 63.35,
+            "throughput": 33284.54,
+            "unit": "samples/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 91.666,
+          "min_ms": 90.071,
+          "max_ms": 95.689,
+          "stdev_ms": 2.156,
+          "wall_ms": 97.451,
+          "startup_ms": 5.785,
+          "max_rss_mb": 23.6,
+          "checksum": "exact=cc7e6651aa91e6ef,v0=3.05099,v1=0.00103,v2=29.09377",
+          "extra": {
+            "b1_p50_us": 120.25,
+            "b1_p99_us": 198.58,
+            "batch_ms": 18.213,
+            "train_ms": 65.698,
+            "throughput": 28112.21,
+            "unit": "samples/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 76.028,
+          "min_ms": 74.927,
+          "max_ms": 78.447,
+          "stdev_ms": 1.367,
+          "wall_ms": 403.298,
+          "startup_ms": 327.27,
+          "max_rss_mb": 184.37,
+          "checksum": "exact=cc7e6651aa91e6ef,v0=3.05099,v1=0.00103,v2=29.09377",
+          "extra": {
+            "b1_p50_us": 112.54,
+            "b1_p99_us": 224.43,
+            "batch_ms": 17.384,
+            "train_ms": 50.438,
+            "throughput": 29452.4,
+            "unit": "samples/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 99.739,
+          "min_ms": 99.355,
+          "max_ms": 105.344,
+          "stdev_ms": 3.023,
+          "wall_ms": 109.015,
+          "startup_ms": 9.276,
+          "max_rss_mb": 24.29,
+          "checksum": "exact=cc7e6651aa91e6ef,v0=3.05099,v1=0.00103,v2=29.09377",
+          "extra": {
+            "b1_p50_us": 114.06,
+            "b1_p99_us": 200.47,
+            "batch_ms": 21.834,
+            "train_ms": 70.646,
+            "throughput": 23449.32,
+            "unit": "samples/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 99.143,
+          "min_ms": 97.269,
+          "max_ms": 111.696,
+          "stdev_ms": 5.925,
+          "wall_ms": 105.512,
+          "startup_ms": 6.369,
+          "max_rss_mb": 22.99,
+          "checksum": "exact=cc7e6651aa91e6ef,v0=3.05099,v1=0.00103,v2=29.09377",
+          "extra": {
+            "b1_p50_us": 116.74,
+            "b1_p99_us": 180.44,
+            "batch_ms": 26.364,
+            "train_ms": 64.889,
+            "throughput": 19420.55,
+            "unit": "samples/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F1 — Denses & Représentations",
+      "validation_ok": true,
+      "validation_msg": "exact=cc7e6651aa91e6ef"
+    },
+    "ex02_vae": {
+      "id": "EX02",
+      "title": "Autoencodeur Variationnel (VAE)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 12.827,
+          "min_ms": 11.753,
+          "max_ms": 20.885,
+          "stdev_ms": 3.757,
+          "wall_ms": 345.71,
+          "startup_ms": 332.883,
+          "max_rss_mb": 159.79,
+          "checksum": "exact=dd445bce6537a176,v0=0.51169,v1=0.26593,v2=55.48709",
+          "extra": {
+            "b1_p50_us": 15.06,
+            "b1_p99_us": 26.95,
+            "batch_ms": 3.378,
+            "train_ms": 8.426,
+            "throughput": 303123.5,
+            "unit": "samples/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 11.782,
+          "min_ms": 11.221,
+          "max_ms": 17.63,
+          "stdev_ms": 2.737,
+          "wall_ms": 14.093,
+          "startup_ms": 2.311,
+          "max_rss_mb": 4.52,
+          "checksum": "exact=dd445bce6537a176,v0=0.51169,v1=0.26593,v2=55.48709",
+          "extra": {
+            "b1_p50_us": 11.66,
+            "b1_p99_us": 14.26,
+            "batch_ms": 4.29,
+            "train_ms": 6.737,
+            "throughput": 238709.22,
+            "unit": "samples/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 15.049,
+          "min_ms": 14.548,
+          "max_ms": 15.565,
+          "stdev_ms": 0.386,
+          "wall_ms": 16.59,
+          "startup_ms": 1.541,
+          "max_rss_mb": 2.07,
+          "checksum": "exact=dd445bce6537a176,v0=0.51169,v1=0.26593,v2=55.48709",
+          "extra": {
+            "b1_p50_us": 5.5,
+            "b1_p99_us": 6.61,
+            "batch_ms": 5.773,
+            "train_ms": 8.743,
+            "throughput": 177385.47,
+            "unit": "samples/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 12.057,
+          "min_ms": 11.858,
+          "max_ms": 12.573,
+          "stdev_ms": 0.309,
+          "wall_ms": 346.329,
+          "startup_ms": 334.272,
+          "max_rss_mb": 159.92,
+          "checksum": "exact=dd445bce6537a176,v0=0.51169,v1=0.26593,v2=55.48709",
+          "extra": {
+            "b1_p50_us": 15.36,
+            "b1_p99_us": 25.34,
+            "batch_ms": 3.314,
+            "train_ms": 7.561,
+            "throughput": 308955.52,
+            "unit": "samples/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 13.972,
+          "min_ms": 12.709,
+          "max_ms": 15.671,
+          "stdev_ms": 1.123,
+          "wall_ms": 16.412,
+          "startup_ms": 2.44,
+          "max_rss_mb": 4.66,
+          "checksum": "exact=dd445bce6537a176,v0=0.51169,v1=0.26593,v2=55.48709",
+          "extra": {
+            "b1_p50_us": 11.64,
+            "b1_p99_us": 16.65,
+            "batch_ms": 4.587,
+            "train_ms": 8.237,
+            "throughput": 223249.47,
+            "unit": "samples/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 13.795,
+          "min_ms": 13.335,
+          "max_ms": 14.751,
+          "stdev_ms": 0.573,
+          "wall_ms": 15.795,
+          "startup_ms": 2.0,
+          "max_rss_mb": 2.22,
+          "checksum": "exact=dd445bce6537a176,v0=0.51169,v1=0.26593,v2=55.48709",
+          "extra": {
+            "b1_p50_us": 10.94,
+            "b1_p99_us": 13.86,
+            "batch_ms": 6.009,
+            "train_ms": 7.053,
+            "throughput": 170412.04,
+            "unit": "samples/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F1 — Denses & Représentations",
+      "validation_ok": true,
+      "validation_msg": "exact=dd445bce6537a176"
+    },
+    "ex03_kan": {
+      "id": "EX03",
+      "title": "KAN (Kolmogorov-Arnold B-Splines)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 5.674,
+          "min_ms": 5.584,
+          "max_ms": 5.695,
+          "stdev_ms": 0.044,
+          "wall_ms": 325.735,
+          "startup_ms": 320.061,
+          "max_rss_mb": 157.7,
+          "checksum": "exact=5b6283e3532721a5,v0=0.08353,v1=0.05385,v2=1.64058",
+          "extra": {
+            "b1_p50_us": 15.29,
+            "b1_p99_us": 24.99,
+            "batch_ms": 1.735,
+            "train_ms": 2.736,
+            "throughput": 295038.46,
+            "unit": "samples/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 3.748,
+          "min_ms": 2.664,
+          "max_ms": 4.896,
+          "stdev_ms": 0.995,
+          "wall_ms": 6.066,
+          "startup_ms": 2.318,
+          "max_rss_mb": 3.27,
+          "checksum": "exact=5b6283e3532721a5,v0=0.08353,v1=0.05385,v2=1.64058",
+          "extra": {
+            "b1_p50_us": 4.26,
+            "b1_p99_us": 5.89,
+            "batch_ms": 2.483,
+            "train_ms": 0.98,
+            "throughput": 206199.43,
+            "unit": "samples/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 5.165,
+          "min_ms": 3.683,
+          "max_ms": 6.061,
+          "stdev_ms": 0.883,
+          "wall_ms": 6.431,
+          "startup_ms": 1.266,
+          "max_rss_mb": 0.96,
+          "checksum": "exact=5b6283e3532721a5,v0=0.08353,v1=0.05385,v2=1.64058",
+          "extra": {
+            "b1_p50_us": 7.78,
+            "b1_p99_us": 14.97,
+            "batch_ms": 3.381,
+            "train_ms": 1.304,
+            "throughput": 151436.37,
+            "unit": "samples/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 5.514,
+          "min_ms": 5.377,
+          "max_ms": 5.808,
+          "stdev_ms": 0.168,
+          "wall_ms": 336.233,
+          "startup_ms": 330.719,
+          "max_rss_mb": 157.54,
+          "checksum": "exact=5b6283e3532721a5,v0=0.08353,v1=0.05385,v2=1.64058",
+          "extra": {
+            "b1_p50_us": 14.33,
+            "b1_p99_us": 22.39,
+            "batch_ms": 1.544,
+            "train_ms": 2.82,
+            "throughput": 331622.76,
+            "unit": "samples/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 3.386,
+          "min_ms": 2.25,
+          "max_ms": 4.045,
+          "stdev_ms": 0.867,
+          "wall_ms": 5.489,
+          "startup_ms": 2.103,
+          "max_rss_mb": 3.17,
+          "checksum": "exact=5b6283e3532721a5,v0=0.08353,v1=0.05385,v2=1.64058",
+          "extra": {
+            "b1_p50_us": 4.25,
+            "b1_p99_us": 4.9,
+            "batch_ms": 2.219,
+            "train_ms": 0.9,
+            "throughput": 230735.92,
+            "unit": "samples/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 5.729,
+          "min_ms": 4.148,
+          "max_ms": 6.88,
+          "stdev_ms": 1.153,
+          "wall_ms": 7.035,
+          "startup_ms": 1.306,
+          "max_rss_mb": 0.96,
+          "checksum": "exact=5b6283e3532721a5,v0=0.08353,v1=0.05385,v2=1.64058",
+          "extra": {
+            "b1_p50_us": 7.77,
+            "b1_p99_us": 8.5,
+            "batch_ms": 3.883,
+            "train_ms": 1.513,
+            "throughput": 131847.03,
+            "unit": "samples/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F1 — Denses & Représentations",
+      "validation_ok": true,
+      "validation_msg": "exact=5b6283e3532721a5"
+    },
+    "ex04_hopfield_rbf": {
+      "id": "EX04",
+      "title": "Modern Continuous Hopfield & RBF",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 21.72,
+          "min_ms": 21.223,
+          "max_ms": 27.702,
+          "stdev_ms": 2.779,
+          "wall_ms": 340.413,
+          "startup_ms": 318.693,
+          "max_rss_mb": 157.47,
+          "checksum": "exact=b891aa3e5abfc325,v0=0.35610,v1=0.00204,v2=27.11720",
+          "extra": {
+            "b1_p50_us": 39.61,
+            "b1_p99_us": 45.5,
+            "batch_ms": 18.55,
+            "train_ms": 0.0,
+            "throughput": 55201.27,
+            "unit": "queries/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 20.297,
+          "min_ms": 19.619,
+          "max_ms": 23.045,
+          "stdev_ms": 1.404,
+          "wall_ms": 22.271,
+          "startup_ms": 1.974,
+          "max_rss_mb": 3.32,
+          "checksum": "exact=b891aa3e5abfc325,v0=0.35610,v1=0.00204,v2=27.11720",
+          "extra": {
+            "b1_p50_us": 33.05,
+            "b1_p99_us": 72.48,
+            "batch_ms": 18.096,
+            "train_ms": 0.0,
+            "throughput": 56588.09,
+            "unit": "queries/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 24.017,
+          "min_ms": 23.474,
+          "max_ms": 25.054,
+          "stdev_ms": 0.588,
+          "wall_ms": 25.546,
+          "startup_ms": 1.529,
+          "max_rss_mb": 1.26,
+          "checksum": "exact=b891aa3e5abfc325,v0=0.35610,v1=0.00204,v2=27.11720",
+          "extra": {
+            "b1_p50_us": 27.39,
+            "b1_p99_us": 89.67,
+            "batch_ms": 21.514,
+            "train_ms": 0.0,
+            "throughput": 47596.88,
+            "unit": "queries/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 24.672,
+          "min_ms": 24.464,
+          "max_ms": 24.747,
+          "stdev_ms": 0.132,
+          "wall_ms": 338.197,
+          "startup_ms": 313.525,
+          "max_rss_mb": 157.43,
+          "checksum": "exact=b891aa3e5abfc325,v0=0.35610,v1=0.00204,v2=27.11720",
+          "extra": {
+            "b1_p50_us": 42.18,
+            "b1_p99_us": 50.95,
+            "batch_ms": 21.653,
+            "train_ms": 0.0,
+            "throughput": 47290.97,
+            "unit": "queries/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 33.039,
+          "min_ms": 32.779,
+          "max_ms": 33.807,
+          "stdev_ms": 0.404,
+          "wall_ms": 35.612,
+          "startup_ms": 2.573,
+          "max_rss_mb": 3.16,
+          "checksum": "exact=b891aa3e5abfc325,v0=0.35610,v1=0.00204,v2=27.11720",
+          "extra": {
+            "b1_p50_us": 33.28,
+            "b1_p99_us": 70.64,
+            "batch_ms": 30.519,
+            "train_ms": 0.0,
+            "throughput": 33553.41,
+            "unit": "queries/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 28.164,
+          "min_ms": 27.237,
+          "max_ms": 30.681,
+          "stdev_ms": 1.479,
+          "wall_ms": 29.884,
+          "startup_ms": 1.72,
+          "max_rss_mb": 0.79,
+          "checksum": "exact=b891aa3e5abfc325,v0=0.35610,v1=0.00204,v2=27.11720",
+          "extra": {
+            "b1_p50_us": 30.34,
+            "b1_p99_us": 68.78,
+            "batch_ms": 25.739,
+            "train_ms": 0.0,
+            "throughput": 39783.65,
+            "unit": "queries/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F1 — Denses & Représentations",
+      "validation_ok": true,
+      "validation_msg": "exact=b891aa3e5abfc325"
+    },
+    "ex05_tcn_conv1d": {
+      "id": "EX05",
+      "title": "TCN (Causal Dilated Conv1D)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 452.019,
+          "min_ms": 450.461,
+          "max_ms": 504.623,
+          "stdev_ms": 23.38,
+          "wall_ms": 786.715,
+          "startup_ms": 334.696,
+          "max_rss_mb": 168.57,
+          "checksum": "exact=48534d712287651b,v0=2.78365,v1=2.68924,v2=0.51803",
+          "extra": {
+            "b1_p50_us": 3280.81,
+            "b1_p99_us": 3337.38,
+            "batch_ms": 124.451,
+            "train_ms": 221.749,
+            "throughput": 514.26,
+            "unit": "signals/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 121.131,
+          "min_ms": 115.653,
+          "max_ms": 129.149,
+          "stdev_ms": 4.828,
+          "wall_ms": 124.983,
+          "startup_ms": 3.852,
+          "max_rss_mb": 9.44,
+          "checksum": "exact=48534d712287651b,v0=2.78365,v1=2.68924,v2=0.51803",
+          "extra": {
+            "b1_p50_us": 1202.35,
+            "b1_p99_us": 1999.74,
+            "batch_ms": 28.476,
+            "train_ms": 50.47,
+            "throughput": 2247.53,
+            "unit": "signals/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 148.413,
+          "min_ms": 146.061,
+          "max_ms": 148.804,
+          "stdev_ms": 1.099,
+          "wall_ms": 150.842,
+          "startup_ms": 2.429,
+          "max_rss_mb": 10.63,
+          "checksum": "exact=48534d712287651b,v0=2.78365,v1=2.68924,v2=0.51803",
+          "extra": {
+            "b1_p50_us": 1350.61,
+            "b1_p99_us": 1498.46,
+            "batch_ms": 41.582,
+            "train_ms": 62.488,
+            "throughput": 1539.14,
+            "unit": "signals/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 551.462,
+          "min_ms": 547.883,
+          "max_ms": 553.759,
+          "stdev_ms": 2.526,
+          "wall_ms": 879.567,
+          "startup_ms": 328.105,
+          "max_rss_mb": 168.5,
+          "checksum": "exact=48534d712287651b,v0=2.78365,v1=2.68924,v2=0.51803",
+          "extra": {
+            "b1_p50_us": 3283.72,
+            "b1_p99_us": 3418.11,
+            "batch_ms": 217.303,
+            "train_ms": 227.436,
+            "throughput": 294.52,
+            "unit": "signals/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 178.398,
+          "min_ms": 176.697,
+          "max_ms": 181.78,
+          "stdev_ms": 1.875,
+          "wall_ms": 182.139,
+          "startup_ms": 3.741,
+          "max_rss_mb": 10.19,
+          "checksum": "exact=48534d712287651b,v0=2.78365,v1=2.68924,v2=0.51803",
+          "extra": {
+            "b1_p50_us": 1184.72,
+            "b1_p99_us": 2255.91,
+            "batch_ms": 78.093,
+            "train_ms": 58.995,
+            "throughput": 819.53,
+            "unit": "signals/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 202.389,
+          "min_ms": 199.358,
+          "max_ms": 205.196,
+          "stdev_ms": 2.07,
+          "wall_ms": 205.054,
+          "startup_ms": 2.665,
+          "max_rss_mb": 11.1,
+          "checksum": "exact=48534d712287651b,v0=2.78365,v1=2.68924,v2=0.51803",
+          "extra": {
+            "b1_p50_us": 1299.7,
+            "b1_p99_us": 1535.6,
+            "batch_ms": 86.52,
+            "train_ms": 71.827,
+            "throughput": 739.72,
+            "unit": "signals/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F2 — Convolutions & Spatial",
+      "validation_ok": true,
+      "validation_msg": "exact=48534d712287651b"
+    },
+    "ex06_cnn2d_convnext": {
+      "id": "EX06",
+      "title": "CNN 2D Moderne (Depthwise-Separable / ConvNeXt)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 186.395,
+          "min_ms": 161.128,
+          "max_ms": 218.966,
+          "stdev_ms": 25.502,
+          "wall_ms": 532.588,
+          "startup_ms": 346.193,
+          "max_rss_mb": 173.84,
+          "checksum": "exact=9a6f3d462996d08f,v0=2.77539,v1=2.69926,v2=0.19106",
+          "extra": {
+            "b1_p50_us": 906.41,
+            "b1_p99_us": 944.17,
+            "batch_ms": 50.126,
+            "train_ms": 111.255,
+            "throughput": 1276.79,
+            "unit": "images/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 205.179,
+          "min_ms": 187.348,
+          "max_ms": 216.302,
+          "stdev_ms": 13.121,
+          "wall_ms": 208.757,
+          "startup_ms": 3.578,
+          "max_rss_mb": 11.32,
+          "checksum": "exact=9a6f3d462996d08f,v0=2.77539,v1=2.69926,v2=0.19106",
+          "extra": {
+            "b1_p50_us": 1224.82,
+            "b1_p99_us": 1376.52,
+            "batch_ms": 56.026,
+            "train_ms": 106.605,
+            "throughput": 1142.32,
+            "unit": "images/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 204.891,
+          "min_ms": 202.811,
+          "max_ms": 212.163,
+          "stdev_ms": 4.211,
+          "wall_ms": 207.406,
+          "startup_ms": 2.515,
+          "max_rss_mb": 12.52,
+          "checksum": "exact=9a6f3d462996d08f,v0=2.77539,v1=2.69926,v2=0.19106",
+          "extra": {
+            "b1_p50_us": 1746.66,
+            "b1_p99_us": 1867.38,
+            "batch_ms": 47.437,
+            "train_ms": 99.896,
+            "throughput": 1349.16,
+            "unit": "images/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 178.142,
+          "min_ms": 176.512,
+          "max_ms": 180.528,
+          "stdev_ms": 1.87,
+          "wall_ms": 507.868,
+          "startup_ms": 329.726,
+          "max_rss_mb": 173.02,
+          "checksum": "exact=9a6f3d462996d08f,v0=2.77539,v1=2.69926,v2=0.19106",
+          "extra": {
+            "b1_p50_us": 914.9,
+            "b1_p99_us": 957.51,
+            "batch_ms": 66.127,
+            "train_ms": 82.721,
+            "throughput": 967.84,
+            "unit": "images/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 235.325,
+          "min_ms": 233.395,
+          "max_ms": 238.719,
+          "stdev_ms": 2.109,
+          "wall_ms": 238.625,
+          "startup_ms": 3.3,
+          "max_rss_mb": 11.95,
+          "checksum": "exact=9a6f3d462996d08f,v0=2.77539,v1=2.69926,v2=0.19106",
+          "extra": {
+            "b1_p50_us": 1231.72,
+            "b1_p99_us": 1411.5,
+            "batch_ms": 82.995,
+            "train_ms": 110.929,
+            "throughput": 771.13,
+            "unit": "images/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 295.77,
+          "min_ms": 293.293,
+          "max_ms": 301.09,
+          "stdev_ms": 3.336,
+          "wall_ms": 298.445,
+          "startup_ms": 2.675,
+          "max_rss_mb": 12.68,
+          "checksum": "exact=9a6f3d462996d08f,v0=2.77539,v1=2.69926,v2=0.19106",
+          "extra": {
+            "b1_p50_us": 1719.18,
+            "b1_p99_us": 1875.08,
+            "batch_ms": 112.282,
+            "train_ms": 126.458,
+            "throughput": 569.99,
+            "unit": "images/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F2 — Convolutions & Spatial",
+      "validation_ok": true,
+      "validation_msg": "exact=9a6f3d462996d08f"
+    },
+    "ex07_unet2d": {
+      "id": "EX07",
+      "title": "U-Net 2D (Encodeur-Décodeur Skip Connections)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 262.825,
+          "min_ms": 260.76,
+          "max_ms": 269.159,
+          "stdev_ms": 3.408,
+          "wall_ms": 591.624,
+          "startup_ms": 328.799,
+          "max_rss_mb": 164.54,
+          "checksum": "exact=49e5ba510dab0c37,v0=1.08825,v1=-0.01075,v2=3.05311",
+          "extra": {
+            "b1_p50_us": 9760.32,
+            "b1_p99_us": 9939.13,
+            "batch_ms": 105.177,
+            "train_ms": 0.0,
+            "throughput": 304.25,
+            "unit": "images/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 196.963,
+          "min_ms": 182.049,
+          "max_ms": 208.559,
+          "stdev_ms": 9.552,
+          "wall_ms": 200.421,
+          "startup_ms": 3.458,
+          "max_rss_mb": 8.17,
+          "checksum": "exact=49e5ba510dab0c37,v0=1.08825,v1=-0.01075,v2=3.05311",
+          "extra": {
+            "b1_p50_us": 5242.13,
+            "b1_p99_us": 5700.75,
+            "batch_ms": 112.216,
+            "train_ms": 0.0,
+            "throughput": 285.16,
+            "unit": "images/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 641.364,
+          "min_ms": 636.884,
+          "max_ms": 642.027,
+          "stdev_ms": 2.176,
+          "wall_ms": 643.463,
+          "startup_ms": 2.099,
+          "max_rss_mb": 7.38,
+          "checksum": "exact=49e5ba510dab0c37,v0=1.08825,v1=-0.01075,v2=3.05311",
+          "extra": {
+            "b1_p50_us": 27474.47,
+            "b1_p99_us": 27705.3,
+            "batch_ms": 199.065,
+            "train_ms": 0.0,
+            "throughput": 160.75,
+            "unit": "images/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 471.874,
+          "min_ms": 468.249,
+          "max_ms": 472.491,
+          "stdev_ms": 1.797,
+          "wall_ms": 787.317,
+          "startup_ms": 315.443,
+          "max_rss_mb": 164.47,
+          "checksum": "exact=49e5ba510dab0c37,v0=1.08825,v1=-0.01075,v2=3.05311",
+          "extra": {
+            "b1_p50_us": 9754.33,
+            "b1_p99_us": 9863.08,
+            "batch_ms": 314.007,
+            "train_ms": 0.0,
+            "throughput": 101.91,
+            "unit": "images/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 569.77,
+          "min_ms": 565.308,
+          "max_ms": 583.264,
+          "stdev_ms": 7.356,
+          "wall_ms": 573.241,
+          "startup_ms": 3.471,
+          "max_rss_mb": 8.76,
+          "checksum": "exact=49e5ba510dab0c37,v0=1.08825,v1=-0.01075,v2=3.05311",
+          "extra": {
+            "b1_p50_us": 11754.88,
+            "b1_p99_us": 11900.94,
+            "batch_ms": 378.961,
+            "train_ms": 0.0,
+            "throughput": 84.44,
+            "unit": "images/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 1319.883,
+          "min_ms": 1315.803,
+          "max_ms": 1327.659,
+          "stdev_ms": 4.527,
+          "wall_ms": 1322.467,
+          "startup_ms": 2.584,
+          "max_rss_mb": 7.85,
+          "checksum": "exact=49e5ba510dab0c37,v0=1.08825,v1=-0.01075,v2=3.05311",
+          "extra": {
+            "b1_p50_us": 27390.72,
+            "b1_p99_us": 27660.3,
+            "batch_ms": 879.61,
+            "train_ms": 0.0,
+            "throughput": 36.38,
+            "unit": "images/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F2 — Convolutions & Spatial",
+      "validation_ok": true,
+      "validation_msg": "exact=49e5ba510dab0c37"
+    },
+    "ex08_gru": {
+      "id": "EX08",
+      "title": "GRU (2 couches + BPTT)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 136.551,
+          "min_ms": 127.456,
+          "max_ms": 144.113,
+          "stdev_ms": 7.444,
+          "wall_ms": 460.989,
+          "startup_ms": 324.438,
+          "max_rss_mb": 169.8,
+          "checksum": "exact=280282ea676e56ed,v0=2.79156,v1=0.90533,v2=1.16725",
+          "extra": {
+            "b1_p50_us": 1367.9,
+            "b1_p99_us": 1446.8,
+            "batch_ms": 43.12,
+            "train_ms": 48.673,
+            "throughput": 94991.3,
+            "unit": "steps/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 169.165,
+          "min_ms": 154.819,
+          "max_ms": 190.717,
+          "stdev_ms": 13.319,
+          "wall_ms": 174.463,
+          "startup_ms": 5.298,
+          "max_rss_mb": 12.13,
+          "checksum": "exact=280282ea676e56ed,v0=2.79156,v1=0.90534,v2=1.16725",
+          "extra": {
+            "b1_p50_us": 1218.57,
+            "b1_p99_us": 1975.24,
+            "batch_ms": 52.518,
+            "train_ms": 71.554,
+            "throughput": 77992.27,
+            "unit": "steps/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 167.85,
+          "min_ms": 163.485,
+          "max_ms": 171.998,
+          "stdev_ms": 3.342,
+          "wall_ms": 171.361,
+          "startup_ms": 3.511,
+          "max_rss_mb": 14.58,
+          "checksum": "exact=280282ea676e56ed,v0=2.79156,v1=0.90534,v2=1.16725",
+          "extra": {
+            "b1_p50_us": 1330.3,
+            "b1_p99_us": 1442.47,
+            "batch_ms": 54.996,
+            "train_ms": 66.971,
+            "throughput": 74477.72,
+            "unit": "steps/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 155.85,
+          "min_ms": 154.699,
+          "max_ms": 158.019,
+          "stdev_ms": 1.351,
+          "wall_ms": 472.104,
+          "startup_ms": 316.254,
+          "max_rss_mb": 168.43,
+          "checksum": "exact=280282ea676e56ed,v0=2.79156,v1=0.90533,v2=1.16725",
+          "extra": {
+            "b1_p50_us": 1389.75,
+            "b1_p99_us": 1475.05,
+            "batch_ms": 59.831,
+            "train_ms": 50.853,
+            "throughput": 68459.94,
+            "unit": "steps/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 165.139,
+          "min_ms": 161.468,
+          "max_ms": 292.233,
+          "stdev_ms": 57.12,
+          "wall_ms": 170.116,
+          "startup_ms": 4.977,
+          "max_rss_mb": 12.68,
+          "checksum": "exact=280282ea676e56ed,v0=2.79156,v1=0.90534,v2=1.16725",
+          "extra": {
+            "b1_p50_us": 1130.98,
+            "b1_p99_us": 2370.29,
+            "batch_ms": 57.555,
+            "train_ms": 68.985,
+            "throughput": 71166.11,
+            "unit": "steps/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 178.671,
+          "min_ms": 176.154,
+          "max_ms": 184.667,
+          "stdev_ms": 3.656,
+          "wall_ms": 182.651,
+          "startup_ms": 3.98,
+          "max_rss_mb": 14.89,
+          "checksum": "exact=280282ea676e56ed,v0=2.79156,v1=0.90534,v2=1.16725",
+          "extra": {
+            "b1_p50_us": 1249.1,
+            "b1_p99_us": 2578.31,
+            "batch_ms": 67.286,
+            "train_ms": 66.679,
+            "throughput": 60874.36,
+            "unit": "steps/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F3 — Récurrents & État O(1)",
+      "validation_ok": true,
+      "validation_msg": "exact=280282ea676e56ed"
+    },
+    "ex09_lstm": {
+      "id": "EX09",
+      "title": "LSTM (2 couches, 4 portes + BPTT)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 168.678,
+          "min_ms": 165.089,
+          "max_ms": 171.678,
+          "stdev_ms": 2.522,
+          "wall_ms": 501.074,
+          "startup_ms": 332.396,
+          "max_rss_mb": 172.54,
+          "checksum": "exact=4948d652e6908c02,v0=2.78643,v1=0.88378,v2=0.81491",
+          "extra": {
+            "b1_p50_us": 1763.2,
+            "b1_p99_us": 1896.73,
+            "batch_ms": 55.345,
+            "train_ms": 55.76,
+            "throughput": 74008.91,
+            "unit": "steps/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 231.302,
+          "min_ms": 216.829,
+          "max_ms": 244.593,
+          "stdev_ms": 11.479,
+          "wall_ms": 236.498,
+          "startup_ms": 5.196,
+          "max_rss_mb": 15.15,
+          "checksum": "exact=4948d652e6908c02,v0=2.78643,v1=0.88379,v2=0.81491",
+          "extra": {
+            "b1_p50_us": 1530.23,
+            "b1_p99_us": 2590.76,
+            "batch_ms": 71.16,
+            "train_ms": 101.152,
+            "throughput": 57560.59,
+            "unit": "steps/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 223.898,
+          "min_ms": 219.687,
+          "max_ms": 231.641,
+          "stdev_ms": 4.322,
+          "wall_ms": 227.802,
+          "startup_ms": 3.904,
+          "max_rss_mb": 16.92,
+          "checksum": "exact=4948d652e6908c02,v0=2.78643,v1=0.88379,v2=0.81491",
+          "extra": {
+            "b1_p50_us": 1546.38,
+            "b1_p99_us": 1676.66,
+            "batch_ms": 82.504,
+            "train_ms": 89.89,
+            "throughput": 49646.32,
+            "unit": "steps/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 204.083,
+          "min_ms": 201.794,
+          "max_ms": 205.807,
+          "stdev_ms": 1.572,
+          "wall_ms": 518.164,
+          "startup_ms": 314.081,
+          "max_rss_mb": 171.5,
+          "checksum": "exact=4948d652e6908c02,v0=2.78643,v1=0.88378,v2=0.81491",
+          "extra": {
+            "b1_p50_us": 1787.15,
+            "b1_p99_us": 1897.18,
+            "batch_ms": 80.115,
+            "train_ms": 66.211,
+            "throughput": 51126.24,
+            "unit": "steps/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 216.087,
+          "min_ms": 211.939,
+          "max_ms": 218.455,
+          "stdev_ms": 2.715,
+          "wall_ms": 221.26,
+          "startup_ms": 5.173,
+          "max_rss_mb": 15.67,
+          "checksum": "exact=4948d652e6908c02,v0=2.78643,v1=0.88379,v2=0.81491",
+          "extra": {
+            "b1_p50_us": 1413.61,
+            "b1_p99_us": 1638.75,
+            "batch_ms": 77.176,
+            "train_ms": 93.711,
+            "throughput": 53073.45,
+            "unit": "steps/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 240.0,
+          "min_ms": 233.156,
+          "max_ms": 380.128,
+          "stdev_ms": 63.201,
+          "wall_ms": 244.139,
+          "startup_ms": 4.139,
+          "max_rss_mb": 17.08,
+          "checksum": "exact=4948d652e6908c02,v0=2.78643,v1=0.88379,v2=0.81491",
+          "extra": {
+            "b1_p50_us": 1553.69,
+            "b1_p99_us": 1842.9,
+            "batch_ms": 96.436,
+            "train_ms": 93.577,
+            "throughput": 42473.82,
+            "unit": "steps/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F3 — Récurrents & État O(1)",
+      "validation_ok": true,
+      "validation_msg": "exact=4948d652e6908c02"
+    },
+    "ex10_rwkv": {
+      "id": "EX10",
+      "title": "RWKV (Linear Attention Time-Mix + Channel-Mix)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 144.343,
+          "min_ms": 142.885,
+          "max_ms": 152.357,
+          "stdev_ms": 3.801,
+          "wall_ms": 476.41,
+          "startup_ms": 332.067,
+          "max_rss_mb": 166.83,
+          "checksum": "exact=dbb55d5c55e8c700,v0=36.80669,v1=8.40176,v2=35.70873",
+          "extra": {
+            "b1_p50_us": 235.23,
+            "b1_p99_us": 406.5,
+            "batch_ms": 128.298,
+            "train_ms": 0.0,
+            "throughput": 15962.85,
+            "unit": "tok/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 186.368,
+          "min_ms": 181.827,
+          "max_ms": 244.679,
+          "stdev_ms": 26.504,
+          "wall_ms": 194.438,
+          "startup_ms": 8.07,
+          "max_rss_mb": 12.46,
+          "checksum": "exact=dbb55d5c55e8c700,v0=36.80669,v1=8.40176,v2=35.70873",
+          "extra": {
+            "b1_p50_us": 162.9,
+            "b1_p99_us": 246.91,
+            "batch_ms": 174.756,
+            "train_ms": 0.0,
+            "throughput": 11719.18,
+            "unit": "tok/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 239.119,
+          "min_ms": 232.41,
+          "max_ms": 240.515,
+          "stdev_ms": 3.327,
+          "wall_ms": 245.876,
+          "startup_ms": 6.757,
+          "max_rss_mb": 10.01,
+          "checksum": "exact=dbb55d5c55e8c700,v0=36.80669,v1=8.40176,v2=35.70873",
+          "extra": {
+            "b1_p50_us": 154.33,
+            "b1_p99_us": 245.65,
+            "batch_ms": 228.234,
+            "train_ms": 0.0,
+            "throughput": 8973.25,
+            "unit": "tok/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 197.66,
+          "min_ms": 192.694,
+          "max_ms": 202.536,
+          "stdev_ms": 3.528,
+          "wall_ms": 515.863,
+          "startup_ms": 318.203,
+          "max_rss_mb": 166.64,
+          "checksum": "exact=dbb55d5c55e8c700,v0=36.80669,v1=8.40176,v2=35.70873",
+          "extra": {
+            "b1_p50_us": 225.74,
+            "b1_p99_us": 399.33,
+            "batch_ms": 181.952,
+            "train_ms": 0.0,
+            "throughput": 11255.71,
+            "unit": "tok/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 165.467,
+          "min_ms": 157.416,
+          "max_ms": 169.251,
+          "stdev_ms": 4.854,
+          "wall_ms": 174.879,
+          "startup_ms": 9.412,
+          "max_rss_mb": 12.29,
+          "checksum": "exact=dbb55d5c55e8c700,v0=36.80669,v1=8.40176,v2=35.70873",
+          "extra": {
+            "b1_p50_us": 178.47,
+            "b1_p99_us": 269.57,
+            "batch_ms": 154.374,
+            "train_ms": 0.0,
+            "throughput": 13266.47,
+            "unit": "tok/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 207.517,
+          "min_ms": 205.761,
+          "max_ms": 212.37,
+          "stdev_ms": 3.046,
+          "wall_ms": 215.58,
+          "startup_ms": 8.063,
+          "max_rss_mb": 9.86,
+          "checksum": "exact=dbb55d5c55e8c700,v0=36.80669,v1=8.40176,v2=35.70873",
+          "extra": {
+            "b1_p50_us": 177.32,
+            "b1_p99_us": 268.31,
+            "batch_ms": 195.941,
+            "train_ms": 0.0,
+            "throughput": 10452.14,
+            "unit": "tok/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F3 — Récurrents & État O(1)",
+      "validation_ok": true,
+      "validation_msg": "exact=dbb55d5c55e8c700"
+    },
+    "ex11_mamba_ssm": {
+      "id": "EX11",
+      "title": "Mamba (Selective SSM S6)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 117.081,
+          "min_ms": 113.615,
+          "max_ms": 125.852,
+          "stdev_ms": 4.943,
+          "wall_ms": 444.548,
+          "startup_ms": 327.467,
+          "max_rss_mb": 166.67,
+          "checksum": "exact=f15206e45e70917c,v0=0.36856,v1=8.72431,v2=24.54075",
+          "extra": {
+            "b1_p50_us": 251.44,
+            "b1_p99_us": 337.64,
+            "batch_ms": 100.6,
+            "train_ms": 0.0,
+            "throughput": 10178.9,
+            "unit": "tok/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 122.223,
+          "min_ms": 105.895,
+          "max_ms": 145.718,
+          "stdev_ms": 18.71,
+          "wall_ms": 129.483,
+          "startup_ms": 7.26,
+          "max_rss_mb": 10.23,
+          "checksum": "exact=f15206e45e70917c,v0=0.36856,v1=8.72431,v2=24.54075",
+          "extra": {
+            "b1_p50_us": 215.01,
+            "b1_p99_us": 352.77,
+            "batch_ms": 107.928,
+            "train_ms": 0.0,
+            "throughput": 9487.79,
+            "unit": "tok/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 143.835,
+          "min_ms": 142.214,
+          "max_ms": 146.314,
+          "stdev_ms": 1.864,
+          "wall_ms": 150.147,
+          "startup_ms": 6.312,
+          "max_rss_mb": 9.24,
+          "checksum": "exact=f15206e45e70917c,v0=0.36856,v1=8.72431,v2=24.54075",
+          "extra": {
+            "b1_p50_us": 178.72,
+            "b1_p99_us": 266.41,
+            "batch_ms": 131.71,
+            "train_ms": 0.0,
+            "throughput": 7774.64,
+            "unit": "tok/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 205.702,
+          "min_ms": 202.04,
+          "max_ms": 207.893,
+          "stdev_ms": 2.134,
+          "wall_ms": 526.599,
+          "startup_ms": 320.897,
+          "max_rss_mb": 166.74,
+          "checksum": "exact=f15206e45e70917c,v0=0.36856,v1=8.72431,v2=24.54075",
+          "extra": {
+            "b1_p50_us": 231.51,
+            "b1_p99_us": 292.32,
+            "batch_ms": 189.755,
+            "train_ms": 0.0,
+            "throughput": 5396.42,
+            "unit": "tok/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 172.115,
+          "min_ms": 170.045,
+          "max_ms": 176.037,
+          "stdev_ms": 2.218,
+          "wall_ms": 178.861,
+          "startup_ms": 6.746,
+          "max_rss_mb": 10.94,
+          "checksum": "exact=f15206e45e70917c,v0=0.36856,v1=8.72431,v2=24.54075",
+          "extra": {
+            "b1_p50_us": 232.17,
+            "b1_p99_us": 373.87,
+            "batch_ms": 156.748,
+            "train_ms": 0.0,
+            "throughput": 6532.77,
+            "unit": "tok/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 128.214,
+          "min_ms": 127.566,
+          "max_ms": 129.3,
+          "stdev_ms": 0.736,
+          "wall_ms": 134.967,
+          "startup_ms": 6.753,
+          "max_rss_mb": 8.63,
+          "checksum": "exact=f15206e45e70917c,v0=0.36856,v1=8.72431,v2=24.54075",
+          "extra": {
+            "b1_p50_us": 193.0,
+            "b1_p99_us": 393.03,
+            "batch_ms": 115.358,
+            "train_ms": 0.0,
+            "throughput": 8876.71,
+            "unit": "tok/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F4 — State Space & Long Contexte",
+      "validation_ok": true,
+      "validation_msg": "exact=f15206e45e70917c"
+    },
+    "ex12_hyena_fft": {
+      "id": "EX12",
+      "title": "Hyena / Long-Conv FFT",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 361.192,
+          "min_ms": 350.109,
+          "max_ms": 376.563,
+          "stdev_ms": 11.357,
+          "wall_ms": 693.524,
+          "startup_ms": 332.332,
+          "max_rss_mb": 269.3,
+          "checksum": "exact=bc6928ba2a9286f2,v0=0.08339,v1=0.00330,v2=0.24331",
+          "extra": {
+            "b1_p50_us": 10064.13,
+            "b1_p99_us": 10549.88,
+            "batch_ms": 198.138,
+            "train_ms": 0.0,
+            "throughput": 82689.68,
+            "unit": "tok/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 662.014,
+          "min_ms": 656.126,
+          "max_ms": 665.262,
+          "stdev_ms": 3.708,
+          "wall_ms": 692.794,
+          "startup_ms": 30.78,
+          "max_rss_mb": 63.21,
+          "checksum": "exact=bc6928ba2a9286f2,v0=0.08339,v1=0.00330,v2=0.24331",
+          "extra": {
+            "b1_p50_us": 32996.23,
+            "b1_p99_us": 33815.12,
+            "batch_ms": 128.106,
+            "train_ms": 0.0,
+            "throughput": 127893.6,
+            "unit": "tok/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 601.614,
+          "min_ms": 589.749,
+          "max_ms": 608.307,
+          "stdev_ms": 6.812,
+          "wall_ms": 627.059,
+          "startup_ms": 25.445,
+          "max_rss_mb": 61.11,
+          "checksum": "exact=bc6928ba2a9286f2,v0=0.08339,v1=0.00330,v2=0.24331",
+          "extra": {
+            "b1_p50_us": 29400.87,
+            "b1_p99_us": 29672.81,
+            "batch_ms": 128.45,
+            "train_ms": 0.0,
+            "throughput": 127551.74,
+            "unit": "tok/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 417.567,
+          "min_ms": 405.671,
+          "max_ms": 433.879,
+          "stdev_ms": 10.311,
+          "wall_ms": 743.519,
+          "startup_ms": 325.952,
+          "max_rss_mb": 268.23,
+          "checksum": "exact=bc6928ba2a9286f2,v0=0.08339,v1=0.00330,v2=0.24331",
+          "extra": {
+            "b1_p50_us": 11912.15,
+            "b1_p99_us": 12023.08,
+            "batch_ms": 229.219,
+            "train_ms": 0.0,
+            "throughput": 71477.38,
+            "unit": "tok/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 1033.37,
+          "min_ms": 1032.135,
+          "max_ms": 1054.541,
+          "stdev_ms": 9.81,
+          "wall_ms": 1056.93,
+          "startup_ms": 23.56,
+          "max_rss_mb": 35.5,
+          "checksum": "exact=bc6928ba2a9286f2,v0=0.08339,v1=0.00330,v2=0.24331",
+          "extra": {
+            "b1_p50_us": 33112.0,
+            "b1_p99_us": 34023.35,
+            "batch_ms": 501.561,
+            "train_ms": 0.0,
+            "throughput": 32666.03,
+            "unit": "tok/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 948.311,
+          "min_ms": 947.14,
+          "max_ms": 957.268,
+          "stdev_ms": 4.25,
+          "wall_ms": 974.858,
+          "startup_ms": 26.547,
+          "max_rss_mb": 34.23,
+          "checksum": "exact=bc6928ba2a9286f2,v0=0.08339,v1=0.00330,v2=0.24331",
+          "extra": {
+            "b1_p50_us": 29506.66,
+            "b1_p99_us": 29871.91,
+            "batch_ms": 475.579,
+            "train_ms": 0.0,
+            "throughput": 34450.67,
+            "unit": "tok/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F4 — State Space & Long Contexte",
+      "validation_ok": true,
+      "validation_msg": "exact=bc6928ba2a9286f2"
+    },
+    "ex13_transformer_encoder": {
+      "id": "EX13",
+      "title": "Transformer Encodeur (BERT / MiniLM + LoRA)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 389.194,
+          "min_ms": 384.664,
+          "max_ms": 401.774,
+          "stdev_ms": 6.526,
+          "wall_ms": 723.957,
+          "startup_ms": 334.763,
+          "max_rss_mb": 190.11,
+          "checksum": "exact=ddf68014a23bcf5c,v0=2.77961,v1=2.30573,v2=1.04319",
+          "extra": {
+            "b1_p50_us": 4579.34,
+            "b1_p99_us": 5023.5,
+            "batch_ms": 151.194,
+            "train_ms": 90.083,
+            "throughput": 211.65,
+            "unit": "docs/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 317.841,
+          "min_ms": 298.86,
+          "max_ms": 339.3,
+          "stdev_ms": 14.388,
+          "wall_ms": 328.053,
+          "startup_ms": 10.212,
+          "max_rss_mb": 26.89,
+          "checksum": "exact=ddf68014a23bcf5c,v0=2.77961,v1=2.30574,v2=1.04319",
+          "extra": {
+            "b1_p50_us": 3660.34,
+            "b1_p99_us": 5774.22,
+            "batch_ms": 92.58,
+            "train_ms": 94.56,
+            "throughput": 345.65,
+            "unit": "docs/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 324.235,
+          "min_ms": 318.329,
+          "max_ms": 331.382,
+          "stdev_ms": 5.402,
+          "wall_ms": 332.127,
+          "startup_ms": 7.892,
+          "max_rss_mb": 30.31,
+          "checksum": "exact=ddf68014a23bcf5c,v0=2.77961,v1=2.30574,v2=1.04319",
+          "extra": {
+            "b1_p50_us": 4284.07,
+            "b1_p99_us": 6173.91,
+            "batch_ms": 84.735,
+            "train_ms": 96.369,
+            "throughput": 377.65,
+            "unit": "docs/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 484.2,
+          "min_ms": 478.711,
+          "max_ms": 491.322,
+          "stdev_ms": 5.369,
+          "wall_ms": 810.523,
+          "startup_ms": 326.323,
+          "max_rss_mb": 188.13,
+          "checksum": "exact=ddf68014a23bcf5c,v0=2.77961,v1=2.30573,v2=1.04319",
+          "extra": {
+            "b1_p50_us": 5660.14,
+            "b1_p99_us": 5830.52,
+            "batch_ms": 185.514,
+            "train_ms": 116.892,
+            "throughput": 172.49,
+            "unit": "docs/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 467.058,
+          "min_ms": 446.851,
+          "max_ms": 471.78,
+          "stdev_ms": 12.073,
+          "wall_ms": 475.891,
+          "startup_ms": 8.833,
+          "max_rss_mb": 27.32,
+          "checksum": "exact=ddf68014a23bcf5c,v0=2.77961,v1=2.30574,v2=1.04319",
+          "extra": {
+            "b1_p50_us": 4824.01,
+            "b1_p99_us": 5065.7,
+            "batch_ms": 161.466,
+            "train_ms": 149.91,
+            "throughput": 198.18,
+            "unit": "docs/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 511.049,
+          "min_ms": 508.436,
+          "max_ms": 527.506,
+          "stdev_ms": 7.728,
+          "wall_ms": 520.309,
+          "startup_ms": 9.26,
+          "max_rss_mb": 30.85,
+          "checksum": "exact=ddf68014a23bcf5c,v0=2.77961,v1=2.30574,v2=1.04319",
+          "extra": {
+            "b1_p50_us": 5263.85,
+            "b1_p99_us": 5567.74,
+            "batch_ms": 172.63,
+            "train_ms": 168.943,
+            "throughput": 185.37,
+            "unit": "docs/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F5 — Transformers & Routage",
+      "validation_ok": true,
+      "validation_msg": "exact=ddf68014a23bcf5c"
+    },
+    "ex14_transformer_decoder": {
+      "id": "EX14",
+      "title": "Transformer Décodeur sLLM (GQA + RoPE + KV-Cache + LoRA)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 89.692,
+          "min_ms": 86.323,
+          "max_ms": 93.394,
+          "stdev_ms": 2.618,
+          "wall_ms": 432.346,
+          "startup_ms": 342.654,
+          "max_rss_mb": 175.2,
+          "checksum": "exact=b264e1b4381ad43f,v0=4.83045,v1=3.14493,v2=24.45965",
+          "extra": {
+            "b1_p50_us": 251.16,
+            "b1_p99_us": 310.21,
+            "batch_ms": 47.86,
+            "train_ms": 23.354,
+            "throughput": 16046.74,
+            "unit": "tok/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 85.458,
+          "min_ms": 79.893,
+          "max_ms": 90.807,
+          "stdev_ms": 4.045,
+          "wall_ms": 94.582,
+          "startup_ms": 9.124,
+          "max_rss_mb": 14.89,
+          "checksum": "exact=b264e1b4381ad43f,v0=4.83045,v1=3.14494,v2=24.45964",
+          "extra": {
+            "b1_p50_us": 136.58,
+            "b1_p99_us": 159.81,
+            "batch_ms": 45.771,
+            "train_ms": 29.85,
+            "throughput": 16779.27,
+            "unit": "tok/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 90.883,
+          "min_ms": 88.055,
+          "max_ms": 93.671,
+          "stdev_ms": 2.263,
+          "wall_ms": 97.7,
+          "startup_ms": 6.817,
+          "max_rss_mb": 16.12,
+          "checksum": "exact=b264e1b4381ad43f,v0=4.83045,v1=3.14494,v2=24.45964",
+          "extra": {
+            "b1_p50_us": 141.8,
+            "b1_p99_us": 188.45,
+            "batch_ms": 45.009,
+            "train_ms": 33.391,
+            "throughput": 17063.25,
+            "unit": "tok/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 114.237,
+          "min_ms": 113.061,
+          "max_ms": 116.548,
+          "stdev_ms": 1.353,
+          "wall_ms": 448.211,
+          "startup_ms": 333.974,
+          "max_rss_mb": 174.68,
+          "checksum": "exact=b264e1b4381ad43f,v0=4.83045,v1=3.14493,v2=24.45965",
+          "extra": {
+            "b1_p50_us": 231.6,
+            "b1_p99_us": 314.76,
+            "batch_ms": 62.242,
+            "train_ms": 34.047,
+            "throughput": 12338.93,
+            "unit": "tok/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 110.201,
+          "min_ms": 103.543,
+          "max_ms": 111.18,
+          "stdev_ms": 3.424,
+          "wall_ms": 120.133,
+          "startup_ms": 9.932,
+          "max_rss_mb": 15.34,
+          "checksum": "exact=b264e1b4381ad43f,v0=4.83045,v1=3.14494,v2=24.45964",
+          "extra": {
+            "b1_p50_us": 162.16,
+            "b1_p99_us": 298.33,
+            "batch_ms": 50.907,
+            "train_ms": 42.731,
+            "throughput": 15086.31,
+            "unit": "tok/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 131.61,
+          "min_ms": 125.774,
+          "max_ms": 136.701,
+          "stdev_ms": 5.091,
+          "wall_ms": 140.25,
+          "startup_ms": 8.64,
+          "max_rss_mb": 15.66,
+          "checksum": "exact=b264e1b4381ad43f,v0=4.83045,v1=3.14494,v2=24.45964",
+          "extra": {
+            "b1_p50_us": 179.88,
+            "b1_p99_us": 237.02,
+            "batch_ms": 65.274,
+            "train_ms": 51.314,
+            "throughput": 11765.76,
+            "unit": "tok/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F5 — Transformers & Routage",
+      "validation_ok": true,
+      "validation_msg": "exact=b264e1b4381ad43f"
+    },
+    "ex15_sparse_moe": {
+      "id": "EX15",
+      "title": "Sparse MoE (Mixture-of-Experts Top-2)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 161.698,
+          "min_ms": 160.579,
+          "max_ms": 164.623,
+          "stdev_ms": 1.564,
+          "wall_ms": 520.151,
+          "startup_ms": 358.453,
+          "max_rss_mb": 236.87,
+          "checksum": "exact=3bc9491f07489e54,v0=3.45691,v1=0.20289,v2=100.99311",
+          "extra": {
+            "b1_p50_us": 201.8,
+            "b1_p99_us": 328.92,
+            "batch_ms": 54.988,
+            "train_ms": 93.776,
+            "throughput": 37244.4,
+            "unit": "tok/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 160.047,
+          "min_ms": 157.101,
+          "max_ms": 164.897,
+          "stdev_ms": 3.591,
+          "wall_ms": 181.237,
+          "startup_ms": 21.19,
+          "max_rss_mb": 85.57,
+          "checksum": "exact=3bc9491f07489e54,v0=3.45691,v1=0.20289,v2=100.99311",
+          "extra": {
+            "b1_p50_us": 167.52,
+            "b1_p99_us": 321.82,
+            "batch_ms": 52.0,
+            "train_ms": 96.708,
+            "throughput": 39384.71,
+            "unit": "tok/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 158.16,
+          "min_ms": 154.429,
+          "max_ms": 159.02,
+          "stdev_ms": 1.952,
+          "wall_ms": 176.682,
+          "startup_ms": 18.522,
+          "max_rss_mb": 85.5,
+          "checksum": "exact=3bc9491f07489e54,v0=3.45691,v1=0.20289,v2=100.99311",
+          "extra": {
+            "b1_p50_us": 178.66,
+            "b1_p99_us": 294.68,
+            "batch_ms": 50.707,
+            "train_ms": 93.894,
+            "throughput": 40388.89,
+            "unit": "tok/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 183.414,
+          "min_ms": 179.874,
+          "max_ms": 187.032,
+          "stdev_ms": 2.583,
+          "wall_ms": 526.85,
+          "startup_ms": 343.436,
+          "max_rss_mb": 235.95,
+          "checksum": "exact=3bc9491f07489e54,v0=3.45691,v1=0.20289,v2=100.99311",
+          "extra": {
+            "b1_p50_us": 198.28,
+            "b1_p99_us": 321.94,
+            "batch_ms": 79.938,
+            "train_ms": 89.66,
+            "throughput": 25619.9,
+            "unit": "tok/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 201.822,
+          "min_ms": 195.621,
+          "max_ms": 208.263,
+          "stdev_ms": 5.149,
+          "wall_ms": 220.061,
+          "startup_ms": 18.239,
+          "max_rss_mb": 80.41,
+          "checksum": "exact=3bc9491f07489e54,v0=3.45691,v1=0.20289,v2=100.99311",
+          "extra": {
+            "b1_p50_us": 157.32,
+            "b1_p99_us": 281.91,
+            "batch_ms": 95.555,
+            "train_ms": 93.974,
+            "throughput": 21432.64,
+            "unit": "tok/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 226.623,
+          "min_ms": 223.006,
+          "max_ms": 237.603,
+          "stdev_ms": 6.252,
+          "wall_ms": 244.745,
+          "startup_ms": 18.122,
+          "max_rss_mb": 84.7,
+          "checksum": "exact=3bc9491f07489e54,v0=3.45691,v1=0.20289,v2=100.99311",
+          "extra": {
+            "b1_p50_us": 196.15,
+            "b1_p99_us": 330.71,
+            "batch_ms": 121.491,
+            "train_ms": 92.439,
+            "throughput": 16857.16,
+            "unit": "tok/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F5 — Transformers & Routage",
+      "validation_ok": true,
+      "validation_msg": "exact=3bc9491f07489e54"
+    },
+    "ex16_perceiver_cross_attn": {
+      "id": "EX16",
+      "title": "Cross-Attention / Perceiver IO",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 202.517,
+          "min_ms": 199.558,
+          "max_ms": 277.461,
+          "stdev_ms": 33.974,
+          "wall_ms": 527.331,
+          "startup_ms": 324.814,
+          "max_rss_mb": 184.62,
+          "checksum": "exact=5d3cf0e896d88da5,v0=48.96051,v1=0.08115,v2=5.37225",
+          "extra": {
+            "b1_p50_us": 2226.49,
+            "b1_p99_us": 2366.03,
+            "batch_ms": 130.252,
+            "train_ms": 0.0,
+            "throughput": 491.35,
+            "unit": "samples/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 137.581,
+          "min_ms": 111.974,
+          "max_ms": 163.093,
+          "stdev_ms": 19.898,
+          "wall_ms": 145.257,
+          "startup_ms": 7.676,
+          "max_rss_mb": 24.43,
+          "checksum": "exact=5d3cf0e896d88da5,v0=48.96051,v1=0.08115,v2=5.37225",
+          "extra": {
+            "b1_p50_us": 1457.94,
+            "b1_p99_us": 3145.92,
+            "batch_ms": 72.386,
+            "train_ms": 0.0,
+            "throughput": 884.14,
+            "unit": "samples/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 133.411,
+          "min_ms": 128.949,
+          "max_ms": 140.544,
+          "stdev_ms": 4.438,
+          "wall_ms": 140.796,
+          "startup_ms": 7.385,
+          "max_rss_mb": 23.45,
+          "checksum": "exact=5d3cf0e896d88da5,v0=48.96051,v1=0.08115,v2=5.37225",
+          "extra": {
+            "b1_p50_us": 2094.74,
+            "b1_p99_us": 2696.5,
+            "batch_ms": 62.775,
+            "train_ms": 0.0,
+            "throughput": 1019.52,
+            "unit": "samples/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 231.216,
+          "min_ms": 226.84,
+          "max_ms": 232.12,
+          "stdev_ms": 2.338,
+          "wall_ms": 551.775,
+          "startup_ms": 320.559,
+          "max_rss_mb": 182.31,
+          "checksum": "exact=5d3cf0e896d88da5,v0=48.96051,v1=0.08115,v2=5.37225",
+          "extra": {
+            "b1_p50_us": 2413.0,
+            "b1_p99_us": 2598.1,
+            "batch_ms": 151.846,
+            "train_ms": 0.0,
+            "throughput": 421.48,
+            "unit": "samples/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 162.611,
+          "min_ms": 156.277,
+          "max_ms": 170.99,
+          "stdev_ms": 5.827,
+          "wall_ms": 171.997,
+          "startup_ms": 9.386,
+          "max_rss_mb": 25.11,
+          "checksum": "exact=5d3cf0e896d88da5,v0=48.96051,v1=0.08115,v2=5.37225",
+          "extra": {
+            "b1_p50_us": 1595.65,
+            "b1_p99_us": 1777.28,
+            "batch_ms": 110.149,
+            "train_ms": 0.0,
+            "throughput": 581.03,
+            "unit": "samples/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 200.942,
+          "min_ms": 197.014,
+          "max_ms": 205.187,
+          "stdev_ms": 3.455,
+          "wall_ms": 210.013,
+          "startup_ms": 9.071,
+          "max_rss_mb": 23.14,
+          "checksum": "exact=5d3cf0e896d88da5,v0=48.96051,v1=0.08115,v2=5.37225",
+          "extra": {
+            "b1_p50_us": 2009.73,
+            "b1_p99_us": 2434.7,
+            "batch_ms": 135.69,
+            "train_ms": 0.0,
+            "throughput": 471.66,
+            "unit": "samples/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F5 — Transformers & Routage",
+      "validation_ok": true,
+      "validation_msg": "exact=5d3cf0e896d88da5"
+    },
+    "ex17_gnn_gcn_sage": {
+      "id": "EX17",
+      "title": "GNN (GCN + GraphSAGE CSR)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 48.604,
+          "min_ms": 47.926,
+          "max_ms": 69.018,
+          "stdev_ms": 11.132,
+          "wall_ms": 392.281,
+          "startup_ms": 343.677,
+          "max_rss_mb": 185.26,
+          "checksum": "exact=64c77357c7fd91ec,v0=2.77630,v1=2.71616,v2=18.31791",
+          "extra": {
+            "b1_p50_us": 21.53,
+            "b1_p99_us": 26.82,
+            "batch_ms": 9.617,
+            "train_ms": 37.44,
+            "throughput": 1703714.98,
+            "unit": "nodes/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 66.712,
+          "min_ms": 64.901,
+          "max_ms": 69.482,
+          "stdev_ms": 1.853,
+          "wall_ms": 70.634,
+          "startup_ms": 3.922,
+          "max_rss_mb": 19.79,
+          "checksum": "exact=64c77357c7fd91ec,v0=2.77630,v1=2.71616,v2=18.31791",
+          "extra": {
+            "b1_p50_us": 5.33,
+            "b1_p99_us": 10.14,
+            "batch_ms": 9.301,
+            "train_ms": 57.731,
+            "throughput": 1761507.53,
+            "unit": "nodes/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 84.393,
+          "min_ms": 84.26,
+          "max_ms": 85.91,
+          "stdev_ms": 0.761,
+          "wall_ms": 87.853,
+          "startup_ms": 3.46,
+          "max_rss_mb": 17.4,
+          "checksum": "exact=64c77357c7fd91ec,v0=2.77630,v1=2.71616,v2=18.31791",
+          "extra": {
+            "b1_p50_us": 6.72,
+            "b1_p99_us": 13.95,
+            "batch_ms": 10.694,
+            "train_ms": 73.399,
+            "throughput": 1532080.36,
+            "unit": "nodes/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 66.769,
+          "min_ms": 65.26,
+          "max_ms": 69.077,
+          "stdev_ms": 1.655,
+          "wall_ms": 401.103,
+          "startup_ms": 334.334,
+          "max_rss_mb": 184.45,
+          "checksum": "exact=64c77357c7fd91ec,v0=2.77630,v1=2.71616,v2=18.31791",
+          "extra": {
+            "b1_p50_us": 21.45,
+            "b1_p99_us": 25.72,
+            "batch_ms": 13.324,
+            "train_ms": 51.775,
+            "throughput": 1229675.25,
+            "unit": "nodes/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 98.047,
+          "min_ms": 96.676,
+          "max_ms": 107.028,
+          "stdev_ms": 4.314,
+          "wall_ms": 101.544,
+          "startup_ms": 3.497,
+          "max_rss_mb": 19.97,
+          "checksum": "exact=64c77357c7fd91ec,v0=2.77630,v1=2.71616,v2=18.31791",
+          "extra": {
+            "b1_p50_us": 4.15,
+            "b1_p99_us": 5.31,
+            "batch_ms": 15.965,
+            "train_ms": 81.782,
+            "throughput": 1026267.28,
+            "unit": "nodes/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 138.712,
+          "min_ms": 136.434,
+          "max_ms": 146.073,
+          "stdev_ms": 3.778,
+          "wall_ms": 142.579,
+          "startup_ms": 3.867,
+          "max_rss_mb": 17.09,
+          "checksum": "exact=64c77357c7fd91ec,v0=2.77630,v1=2.71616,v2=18.31791",
+          "extra": {
+            "b1_p50_us": 14.52,
+            "b1_p99_us": 17.59,
+            "batch_ms": 22.689,
+            "train_ms": 117.691,
+            "throughput": 722127.47,
+            "unit": "nodes/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F6 — Graphes & Relationnel",
+      "validation_ok": true,
+      "validation_msg": "exact=64c77357c7fd91ec"
+    },
+    "ex18_gat": {
+      "id": "EX18",
+      "title": "GAT (Graph Attention Network)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 19.165,
+          "min_ms": 18.883,
+          "max_ms": 23.64,
+          "stdev_ms": 2.025,
+          "wall_ms": 353.427,
+          "startup_ms": 334.262,
+          "max_rss_mb": 163.23,
+          "checksum": "exact=ece18e454424a943,v0=0.03954,v1=0.01458,v2=0.00092",
+          "extra": {
+            "b1_p50_us": 168.56,
+            "b1_p99_us": 177.33,
+            "batch_ms": 8.138,
+            "train_ms": 0.0,
+            "throughput": 48317799.24,
+            "unit": "edges/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 8.458,
+          "min_ms": 8.247,
+          "max_ms": 10.638,
+          "stdev_ms": 0.99,
+          "wall_ms": 12.216,
+          "startup_ms": 3.758,
+          "max_rss_mb": 4.87,
+          "checksum": "exact=ece18e454424a943,v0=0.03954,v1=0.01458,v2=0.00092",
+          "extra": {
+            "b1_p50_us": 23.26,
+            "b1_p99_us": 42.69,
+            "batch_ms": 6.821,
+            "train_ms": 0.0,
+            "throughput": 57648097.32,
+            "unit": "edges/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 13.391,
+          "min_ms": 12.777,
+          "max_ms": 13.954,
+          "stdev_ms": 0.467,
+          "wall_ms": 15.462,
+          "startup_ms": 2.071,
+          "max_rss_mb": 2.99,
+          "checksum": "exact=ece18e454424a943,v0=0.03954,v1=0.01458,v2=0.00092",
+          "extra": {
+            "b1_p50_us": 46.85,
+            "b1_p99_us": 68.54,
+            "batch_ms": 10.368,
+            "train_ms": 0.0,
+            "throughput": 37924748.09,
+            "unit": "edges/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 46.279,
+          "min_ms": 45.502,
+          "max_ms": 46.688,
+          "stdev_ms": 0.456,
+          "wall_ms": 374.232,
+          "startup_ms": 327.953,
+          "max_rss_mb": 163.16,
+          "checksum": "exact=ece18e454424a943,v0=0.03954,v1=0.01458,v2=0.00092",
+          "extra": {
+            "b1_p50_us": 168.69,
+            "b1_p99_us": 179.58,
+            "batch_ms": 35.129,
+            "train_ms": 0.0,
+            "throughput": 11193440.02,
+            "unit": "edges/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 22.158,
+          "min_ms": 21.399,
+          "max_ms": 24.321,
+          "stdev_ms": 1.164,
+          "wall_ms": 26.595,
+          "startup_ms": 4.437,
+          "max_rss_mb": 5.51,
+          "checksum": "exact=ece18e454424a943,v0=0.03954,v1=0.01458,v2=0.00092",
+          "extra": {
+            "b1_p50_us": 26.77,
+            "b1_p99_us": 61.15,
+            "batch_ms": 20.096,
+            "train_ms": 0.0,
+            "throughput": 19566961.74,
+            "unit": "edges/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 32.432,
+          "min_ms": 31.373,
+          "max_ms": 34.409,
+          "stdev_ms": 1.201,
+          "wall_ms": 35.584,
+          "startup_ms": 3.152,
+          "max_rss_mb": 3.14,
+          "checksum": "exact=ece18e454424a943,v0=0.03954,v1=0.01458,v2=0.00092",
+          "extra": {
+            "b1_p50_us": 46.51,
+            "b1_p99_us": 107.96,
+            "batch_ms": 29.115,
+            "train_ms": 0.0,
+            "throughput": 13505446.35,
+            "unit": "edges/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F6 — Graphes & Relationnel",
+      "validation_ok": true,
+      "validation_msg": "exact=ece18e454424a943"
+    },
+    "ex19_bitnet_q4": {
+      "id": "EX19",
+      "title": "BitNet 1.58-bit ({-1,0,+1}) & INT4 Q4_0",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 708.391,
+          "min_ms": 702.603,
+          "max_ms": 718.871,
+          "stdev_ms": 7.846,
+          "wall_ms": 1080.6,
+          "startup_ms": 372.209,
+          "max_rss_mb": 164.76,
+          "checksum": "exact=32ce7c3df8e66793,v0=17.46962,v1=142.60662,v2=101.02027",
+          "extra": {
+            "b1_p50_us": 8296.29,
+            "b1_p99_us": 8847.15,
+            "batch_ms": 167.805,
+            "train_ms": 0.0,
+            "throughput": 271.04,
+            "unit": "tok/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 129.462,
+          "min_ms": 128.766,
+          "max_ms": 132.832,
+          "stdev_ms": 1.653,
+          "wall_ms": 138.513,
+          "startup_ms": 9.051,
+          "max_rss_mb": 4.65,
+          "checksum": "exact=32ce7c3df8e66793,v0=17.46962,v1=142.60661,v2=101.02027",
+          "extra": {
+            "b1_p50_us": 1482.61,
+            "b1_p99_us": 1543.81,
+            "batch_ms": 34.429,
+            "train_ms": 0.0,
+            "throughput": 1483.06,
+            "unit": "tok/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 110.493,
+          "min_ms": 107.165,
+          "max_ms": 112.114,
+          "stdev_ms": 2.307,
+          "wall_ms": 118.757,
+          "startup_ms": 8.264,
+          "max_rss_mb": 2.2,
+          "checksum": "exact=32ce7c3df8e66793,v0=17.46962,v1=142.60661,v2=101.02026",
+          "extra": {
+            "b1_p50_us": 1211.27,
+            "b1_p99_us": 1613.43,
+            "batch_ms": 30.106,
+            "train_ms": 0.0,
+            "throughput": 1737.67,
+            "unit": "tok/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 1598.29,
+          "min_ms": 1596.317,
+          "max_ms": 1613.663,
+          "stdev_ms": 8.428,
+          "wall_ms": 1988.056,
+          "startup_ms": 389.766,
+          "max_rss_mb": 164.62,
+          "checksum": "exact=32ce7c3df8e66793,v0=17.46962,v1=142.60662,v2=101.02027",
+          "extra": {
+            "b1_p50_us": 8300.14,
+            "b1_p99_us": 8460.43,
+            "batch_ms": 1062.217,
+            "train_ms": 0.0,
+            "throughput": 120.13,
+            "unit": "tok/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 290.809,
+          "min_ms": 284.576,
+          "max_ms": 301.677,
+          "stdev_ms": 6.918,
+          "wall_ms": 300.868,
+          "startup_ms": 10.059,
+          "max_rss_mb": 4.55,
+          "checksum": "exact=32ce7c3df8e66793,v0=17.46962,v1=142.60661,v2=101.02027",
+          "extra": {
+            "b1_p50_us": 1485.58,
+            "b1_p99_us": 1815.37,
+            "batch_ms": 193.825,
+            "train_ms": 0.0,
+            "throughput": 660.23,
+            "unit": "tok/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 231.319,
+          "min_ms": 228.537,
+          "max_ms": 234.723,
+          "stdev_ms": 2.307,
+          "wall_ms": 240.836,
+          "startup_ms": 9.517,
+          "max_rss_mb": 2.2,
+          "checksum": "exact=32ce7c3df8e66793,v0=17.46962,v1=142.60661,v2=101.02026",
+          "extra": {
+            "b1_p50_us": 1188.63,
+            "b1_p99_us": 1562.92,
+            "batch_ms": 152.819,
+            "train_ms": 0.0,
+            "throughput": 830.02,
+            "unit": "tok/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F7 — Edge, Basse Précision & Spécialisés",
+      "validation_ok": true,
+      "validation_msg": "exact=32ce7c3df8e66793"
+    },
+    "ex20_snn_lif": {
+      "id": "EX20",
+      "title": "SNN (Spiking Neural Network LIF événementiel)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 23.039,
+          "min_ms": 22.542,
+          "max_ms": 23.427,
+          "stdev_ms": 0.357,
+          "wall_ms": 353.964,
+          "startup_ms": 330.925,
+          "max_rss_mb": 158.5,
+          "checksum": "exact=234a230f4ce8d7c7,v0=0.19952,v1=32.33279,v2=184.72671",
+          "extra": {
+            "b1_p50_us": 189.07,
+            "b1_p99_us": 230.84,
+            "batch_ms": 8.252,
+            "train_ms": 0.0,
+            "throughput": 533349.12,
+            "unit": "steps/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 29.875,
+          "min_ms": 21.637,
+          "max_ms": 31.843,
+          "stdev_ms": 4.171,
+          "wall_ms": 33.139,
+          "startup_ms": 3.264,
+          "max_rss_mb": 3.25,
+          "checksum": "exact=234a230f4ce8d7c7,v0=0.19952,v1=32.33279,v2=184.72669",
+          "extra": {
+            "b1_p50_us": 299.24,
+            "b1_p99_us": 505.4,
+            "batch_ms": 7.898,
+            "train_ms": 0.0,
+            "throughput": 411317.37,
+            "unit": "steps/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 21.104,
+          "min_ms": 20.271,
+          "max_ms": 22.717,
+          "stdev_ms": 1.033,
+          "wall_ms": 23.131,
+          "startup_ms": 2.027,
+          "max_rss_mb": 1.27,
+          "checksum": "exact=234a230f4ce8d7c7,v0=0.19952,v1=32.33279,v2=184.72669",
+          "extra": {
+            "b1_p50_us": 191.29,
+            "b1_p99_us": 405.63,
+            "batch_ms": 7.36,
+            "train_ms": 0.0,
+            "throughput": 582253.71,
+            "unit": "steps/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 39.629,
+          "min_ms": 38.76,
+          "max_ms": 40.439,
+          "stdev_ms": 0.761,
+          "wall_ms": 369.039,
+          "startup_ms": 329.41,
+          "max_rss_mb": 158.61,
+          "checksum": "exact=234a230f4ce8d7c7,v0=0.19952,v1=32.33279,v2=184.72671",
+          "extra": {
+            "b1_p50_us": 190.69,
+            "b1_p99_us": 248.55,
+            "batch_ms": 24.785,
+            "train_ms": 0.0,
+            "throughput": 310072.28,
+            "unit": "steps/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 61.233,
+          "min_ms": 58.416,
+          "max_ms": 62.724,
+          "stdev_ms": 1.942,
+          "wall_ms": 64.817,
+          "startup_ms": 3.584,
+          "max_rss_mb": 3.12,
+          "checksum": "exact=234a230f4ce8d7c7,v0=0.19952,v1=32.33279,v2=184.72669",
+          "extra": {
+            "b1_p50_us": 306.35,
+            "b1_p99_us": 481.29,
+            "batch_ms": 38.838,
+            "train_ms": 0.0,
+            "throughput": 200674.78,
+            "unit": "steps/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 39.146,
+          "min_ms": 37.486,
+          "max_ms": 42.772,
+          "stdev_ms": 1.953,
+          "wall_ms": 41.613,
+          "startup_ms": 2.467,
+          "max_rss_mb": 1.27,
+          "checksum": "exact=234a230f4ce8d7c7,v0=0.19952,v1=32.33279,v2=184.72669",
+          "extra": {
+            "b1_p50_us": 195.27,
+            "b1_p99_us": 402.17,
+            "batch_ms": 25.651,
+            "train_ms": 0.0,
+            "throughput": 313904.06,
+            "unit": "steps/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F7 — Edge, Basse Précision & Spécialisés",
+      "validation_ok": true,
+      "validation_msg": "exact=234a230f4ce8d7c7"
+    },
+    "ex21_flow_matching": {
+      "id": "EX21",
+      "title": "Diffusion / Flow Matching Latent (Rectified Flow)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 287.398,
+          "min_ms": 287.072,
+          "max_ms": 294.567,
+          "stdev_ms": 3.907,
+          "wall_ms": 623.956,
+          "startup_ms": 336.558,
+          "max_rss_mb": 168.18,
+          "checksum": "exact=4bd1b0b94809f04f,v0=1.30442,v1=0.62671,v2=73.64701",
+          "extra": {
+            "b1_p50_us": 7802.57,
+            "b1_p99_us": 7941.16,
+            "batch_ms": 24.331,
+            "train_ms": 12.926,
+            "throughput": 6990.56,
+            "unit": "ode-steps/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 83.993,
+          "min_ms": 79.815,
+          "max_ms": 86.213,
+          "stdev_ms": 2.885,
+          "wall_ms": 87.807,
+          "startup_ms": 3.814,
+          "max_rss_mb": 10.94,
+          "checksum": "exact=4bd1b0b94809f04f,v0=1.30442,v1=0.62672,v2=73.64701",
+          "extra": {
+            "b1_p50_us": 1189.14,
+            "b1_p99_us": 1565.25,
+            "batch_ms": 26.617,
+            "train_ms": 15.874,
+            "throughput": 28670.51,
+            "unit": "ode-steps/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 102.461,
+          "min_ms": 100.969,
+          "max_ms": 106.312,
+          "stdev_ms": 2.037,
+          "wall_ms": 105.257,
+          "startup_ms": 2.796,
+          "max_rss_mb": 9.54,
+          "checksum": "exact=4bd1b0b94809f04f,v0=1.30442,v1=0.62672,v2=73.64701",
+          "extra": {
+            "b1_p50_us": 1462.59,
+            "b1_p99_us": 1741.61,
+            "batch_ms": 39.091,
+            "train_ms": 15.742,
+            "throughput": 22080.84,
+            "unit": "ode-steps/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 311.817,
+          "min_ms": 300.571,
+          "max_ms": 318.872,
+          "stdev_ms": 7.153,
+          "wall_ms": 654.169,
+          "startup_ms": 342.352,
+          "max_rss_mb": 168.03,
+          "checksum": "exact=4bd1b0b94809f04f,v0=1.30442,v1=0.62671,v2=73.64701",
+          "extra": {
+            "b1_p50_us": 7997.46,
+            "b1_p99_us": 8123.49,
+            "batch_ms": 39.607,
+            "train_ms": 15.497,
+            "throughput": 6485.55,
+            "unit": "ode-steps/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 102.774,
+          "min_ms": 97.718,
+          "max_ms": 189.663,
+          "stdev_ms": 39.576,
+          "wall_ms": 107.036,
+          "startup_ms": 4.262,
+          "max_rss_mb": 11.59,
+          "checksum": "exact=4bd1b0b94809f04f,v0=1.30442,v1=0.62672,v2=73.64701",
+          "extra": {
+            "b1_p50_us": 1380.69,
+            "b1_p99_us": 1622.53,
+            "batch_ms": 37.488,
+            "train_ms": 17.222,
+            "throughput": 22442.51,
+            "unit": "ode-steps/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 110.127,
+          "min_ms": 107.967,
+          "max_ms": 114.953,
+          "stdev_ms": 2.62,
+          "wall_ms": 114.118,
+          "startup_ms": 3.991,
+          "max_rss_mb": 9.24,
+          "checksum": "exact=4bd1b0b94809f04f,v0=1.30442,v1=0.62672,v2=73.64701",
+          "extra": {
+            "b1_p50_us": 1332.05,
+            "b1_p99_us": 1681.73,
+            "batch_ms": 49.544,
+            "train_ms": 16.37,
+            "throughput": 20467.56,
+            "unit": "ode-steps/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F7 — Edge, Basse Précision & Spécialisés",
+      "validation_ok": true,
+      "validation_msg": "exact=4bd1b0b94809f04f"
+    },
+    "ex22_neural_ode_ltc": {
+      "id": "EX22",
+      "title": "Neural ODE / Liquid NN (LTC / RK4)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 84.971,
+          "min_ms": 81.346,
+          "max_ms": 87.498,
+          "stdev_ms": 2.199,
+          "wall_ms": 422.275,
+          "startup_ms": 337.304,
+          "max_rss_mb": 160.98,
+          "checksum": "exact=afd0b1bdeac0bf05,v0=0.60585,v1=14.80778,v2=3.41401",
+          "extra": {
+            "b1_p50_us": 814.56,
+            "b1_p99_us": 866.67,
+            "batch_ms": 29.315,
+            "train_ms": 0.0,
+            "throughput": 72306.61,
+            "unit": "rk4-steps/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 12.609,
+          "min_ms": 11.841,
+          "max_ms": 13.434,
+          "stdev_ms": 0.6,
+          "wall_ms": 16.642,
+          "startup_ms": 4.033,
+          "max_rss_mb": 3.4,
+          "checksum": "exact=afd0b1bdeac0bf05,v0=0.60585,v1=14.80778,v2=3.41401",
+          "extra": {
+            "b1_p50_us": 126.02,
+            "b1_p99_us": 148.42,
+            "batch_ms": 4.431,
+            "train_ms": 0.0,
+            "throughput": 487255.23,
+            "unit": "rk4-steps/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 13.581,
+          "min_ms": 13.399,
+          "max_ms": 14.536,
+          "stdev_ms": 0.467,
+          "wall_ms": 16.19,
+          "startup_ms": 2.609,
+          "max_rss_mb": 0.99,
+          "checksum": "exact=afd0b1bdeac0bf05,v0=0.60585,v1=14.80778,v2=3.41401",
+          "extra": {
+            "b1_p50_us": 117.67,
+            "b1_p99_us": 164.73,
+            "batch_ms": 5.69,
+            "train_ms": 0.0,
+            "throughput": 452399.33,
+            "unit": "rk4-steps/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 159.704,
+          "min_ms": 158.594,
+          "max_ms": 159.985,
+          "stdev_ms": 0.577,
+          "wall_ms": 486.715,
+          "startup_ms": 327.011,
+          "max_rss_mb": 160.93,
+          "checksum": "exact=afd0b1bdeac0bf05,v0=0.60585,v1=14.80778,v2=3.41401",
+          "extra": {
+            "b1_p50_us": 813.74,
+            "b1_p99_us": 861.42,
+            "batch_ms": 103.919,
+            "train_ms": 0.0,
+            "throughput": 38471.22,
+            "unit": "rk4-steps/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 25.074,
+          "min_ms": 24.633,
+          "max_ms": 27.505,
+          "stdev_ms": 1.149,
+          "wall_ms": 29.351,
+          "startup_ms": 4.277,
+          "max_rss_mb": 3.43,
+          "checksum": "exact=afd0b1bdeac0bf05,v0=0.60585,v1=14.80778,v2=3.41401",
+          "extra": {
+            "b1_p50_us": 130.6,
+            "b1_p99_us": 175.13,
+            "batch_ms": 16.622,
+            "train_ms": 0.0,
+            "throughput": 245031.22,
+            "unit": "rk4-steps/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 24.3,
+          "min_ms": 23.074,
+          "max_ms": 24.829,
+          "stdev_ms": 0.689,
+          "wall_ms": 27.61,
+          "startup_ms": 3.31,
+          "max_rss_mb": 1.14,
+          "checksum": "exact=afd0b1bdeac0bf05,v0=0.60585,v1=14.80778,v2=3.41401",
+          "extra": {
+            "b1_p50_us": 116.71,
+            "b1_p99_us": 282.05,
+            "batch_ms": 15.281,
+            "train_ms": 0.0,
+            "throughput": 252842.29,
+            "unit": "rk4-steps/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F7 — Edge, Basse Précision & Spécialisés",
+      "validation_ok": true,
+      "validation_msg": "exact=afd0b1bdeac0bf05"
+    },
+    "ex23_ntm_memory": {
+      "id": "EX23",
+      "title": "Neural Turing Machine / Mémoire Épisodique",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 16.241,
+          "min_ms": 15.359,
+          "max_ms": 16.901,
+          "stdev_ms": 0.749,
+          "wall_ms": 355.882,
+          "startup_ms": 339.641,
+          "max_rss_mb": 161.74,
+          "checksum": "exact=100bc269728906f8,v0=0.77120,v1=23.21433,v2=3.03173",
+          "extra": {
+            "b1_p50_us": 61.66,
+            "b1_p99_us": 76.46,
+            "batch_ms": 8.861,
+            "train_ms": 0.0,
+            "throughput": 35464.94,
+            "unit": "mem-ops/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 3.932,
+          "min_ms": 3.772,
+          "max_ms": 5.064,
+          "stdev_ms": 0.532,
+          "wall_ms": 7.426,
+          "startup_ms": 3.494,
+          "max_rss_mb": 3.93,
+          "checksum": "exact=100bc269728906f8,v0=0.77120,v1=23.21433,v2=3.03173",
+          "extra": {
+            "b1_p50_us": 13.72,
+            "b1_p99_us": 41.34,
+            "batch_ms": 2.824,
+            "train_ms": 0.0,
+            "throughput": 146478.97,
+            "unit": "mem-ops/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 4.435,
+          "min_ms": 3.631,
+          "max_ms": 5.263,
+          "stdev_ms": 0.634,
+          "wall_ms": 6.601,
+          "startup_ms": 2.166,
+          "max_rss_mb": 2.21,
+          "checksum": "exact=100bc269728906f8,v0=0.77120,v1=23.21433,v2=3.03173",
+          "extra": {
+            "b1_p50_us": 34.43,
+            "b1_p99_us": 43.83,
+            "batch_ms": 2.656,
+            "train_ms": 0.0,
+            "throughput": 129886.06,
+            "unit": "mem-ops/s"
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 38.944,
+          "min_ms": 38.283,
+          "max_ms": 39.491,
+          "stdev_ms": 0.486,
+          "wall_ms": 368.048,
+          "startup_ms": 329.104,
+          "max_rss_mb": 160.27,
+          "checksum": "exact=100bc269728906f8,v0=0.77120,v1=23.21433,v2=3.03173",
+          "extra": {
+            "b1_p50_us": 62.18,
+            "b1_p99_us": 75.79,
+            "batch_ms": 31.32,
+            "train_ms": 0.0,
+            "throughput": 14790.29,
+            "unit": "mem-ops/s"
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 8.535,
+          "min_ms": 7.209,
+          "max_ms": 10.154,
+          "stdev_ms": 1.276,
+          "wall_ms": 12.454,
+          "startup_ms": 3.919,
+          "max_rss_mb": 3.52,
+          "checksum": "exact=100bc269728906f8,v0=0.77120,v1=23.21433,v2=3.03173",
+          "extra": {
+            "b1_p50_us": 33.06,
+            "b1_p99_us": 36.96,
+            "batch_ms": 7.028,
+            "train_ms": 0.0,
+            "throughput": 67485.69,
+            "unit": "mem-ops/s"
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 8.633,
+          "min_ms": 8.394,
+          "max_ms": 9.93,
+          "stdev_ms": 0.635,
+          "wall_ms": 10.927,
+          "startup_ms": 2.294,
+          "max_rss_mb": 1.11,
+          "checksum": "exact=100bc269728906f8,v0=0.77120,v1=23.21433,v2=3.03173",
+          "extra": {
+            "b1_p50_us": 14.42,
+            "b1_p99_us": 29.31,
+            "batch_ms": 7.615,
+            "train_ms": 0.0,
+            "throughput": 66717.26,
+            "unit": "mem-ops/s"
+          },
+          "proved": true
+        }
+      },
+      "famille": "F7 — Edge, Basse Précision & Spécialisés",
+      "validation_ok": true,
+      "validation_msg": "exact=100bc269728906f8"
+    },
+    "ex24_constellation_sllm": {
+      "id": "EX24",
+      "title": "Constellation sLLM Bout-en-Bout (6 Micro-Modèles)",
+      "mt": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 211.069,
+          "min_ms": 204.361,
+          "max_ms": 214.954,
+          "stdev_ms": 4.516,
+          "wall_ms": 594.989,
+          "startup_ms": 383.92,
+          "max_rss_mb": 180.86,
+          "checksum": "exact=1a59b03b8e7b0025,v0=0.22446,v1=0.53234,v2=1.48689",
+          "extra": {
+            "b1_p50_us": 3646.52,
+            "b1_p99_us": 8134.56,
+            "batch_ms": 86.623,
+            "train_ms": 0.0,
+            "throughput": 758.05,
+            "unit": "queries/s",
+            "enc_ms": 44.055,
+            "rtr_ms": 3.768,
+            "s0_bitnet_ms": 9.772,
+            "s1_mamba_ms": 34.97,
+            "s2_gnn_ms": 5.12,
+            "s3_dec_ms": 23.117,
+            "ver_ms": 1.998
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 34.703,
+          "min_ms": 32.927,
+          "max_ms": 39.33,
+          "stdev_ms": 2.46,
+          "wall_ms": 42.172,
+          "startup_ms": 7.469,
+          "max_rss_mb": 7.82,
+          "checksum": "exact=1a59b03b8e7b0025,v0=0.22446,v1=0.53234,v2=1.48689",
+          "extra": {
+            "b1_p50_us": 335.2,
+            "b1_p99_us": 1274.35,
+            "batch_ms": 15.534,
+            "train_ms": 0.0,
+            "throughput": 4610.52,
+            "unit": "queries/s",
+            "enc_ms": 6.05,
+            "rtr_ms": 0.338,
+            "s0_bitnet_ms": 0.648,
+            "s1_mamba_ms": 8.565,
+            "s2_gnn_ms": 0.166,
+            "s3_dec_ms": 2.915,
+            "ver_ms": 0.046
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 41.875,
+          "min_ms": 39.817,
+          "max_ms": 42.758,
+          "stdev_ms": 1.313,
+          "wall_ms": 46.919,
+          "startup_ms": 5.044,
+          "max_rss_mb": 5.5,
+          "checksum": "exact=1a59b03b8e7b0025,v0=0.22446,v1=0.53234,v2=1.48689",
+          "extra": {
+            "b1_p50_us": 388.83,
+            "b1_p99_us": 1102.61,
+            "batch_ms": 22.389,
+            "train_ms": 0.0,
+            "throughput": 3820.86,
+            "unit": "queries/s",
+            "enc_ms": 7.192,
+            "rtr_ms": 0.348,
+            "s0_bitnet_ms": 0.475,
+            "s1_mamba_ms": 6.781,
+            "s2_gnn_ms": 0.185,
+            "s3_dec_ms": 3.904,
+            "ver_ms": 0.046
+          },
+          "proved": true
+        }
+      },
+      "1t": {
+        "python_plus": {
+          "status": "ok",
+          "median_ms": 521.711,
+          "min_ms": 520.139,
+          "max_ms": 547.114,
+          "stdev_ms": 11.748,
+          "wall_ms": 921.573,
+          "startup_ms": 399.862,
+          "max_rss_mb": 180.76,
+          "checksum": "exact=1a59b03b8e7b0025,v0=0.22446,v1=0.53234,v2=1.48689",
+          "extra": {
+            "b1_p50_us": 3657.22,
+            "b1_p99_us": 8401.5,
+            "batch_ms": 398.632,
+            "train_ms": 0.0,
+            "throughput": 306.68,
+            "unit": "queries/s",
+            "enc_ms": 44.419,
+            "rtr_ms": 3.829,
+            "s0_bitnet_ms": 9.798,
+            "s1_mamba_ms": 34.981,
+            "s2_gnn_ms": 5.135,
+            "s3_dec_ms": 23.112,
+            "ver_ms": 2.022
+          }
+        },
+        "rust": {
+          "status": "ok",
+          "median_ms": 91.338,
+          "min_ms": 89.662,
+          "max_ms": 94.813,
+          "stdev_ms": 1.925,
+          "wall_ms": 99.606,
+          "startup_ms": 8.268,
+          "max_rss_mb": 7.68,
+          "checksum": "exact=1a59b03b8e7b0025,v0=0.22446,v1=0.53234,v2=1.48689",
+          "extra": {
+            "b1_p50_us": 337.9,
+            "b1_p99_us": 1287.17,
+            "batch_ms": 72.459,
+            "train_ms": 0.0,
+            "throughput": 1751.73,
+            "unit": "queries/s",
+            "enc_ms": 6.07,
+            "rtr_ms": 0.339,
+            "s0_bitnet_ms": 0.65,
+            "s1_mamba_ms": 8.673,
+            "s2_gnn_ms": 0.16,
+            "s3_dec_ms": 2.896,
+            "ver_ms": 0.046
+          }
+        },
+        "rattle": {
+          "status": "ok",
+          "median_ms": 93.56,
+          "min_ms": 91.288,
+          "max_ms": 102.379,
+          "stdev_ms": 4.851,
+          "wall_ms": 100.625,
+          "startup_ms": 7.065,
+          "max_rss_mb": 5.19,
+          "checksum": "exact=1a59b03b8e7b0025,v0=0.22446,v1=0.53234,v2=1.48689",
+          "extra": {
+            "b1_p50_us": 400.31,
+            "b1_p99_us": 1104.19,
+            "batch_ms": 74.777,
+            "train_ms": 0.0,
+            "throughput": 1710.13,
+            "unit": "queries/s",
+            "enc_ms": 7.197,
+            "rtr_ms": 0.346,
+            "s0_bitnet_ms": 0.48,
+            "s1_mamba_ms": 6.867,
+            "s2_gnn_ms": 0.197,
+            "s3_dec_ms": 3.869,
+            "ver_ms": 0.047
+          },
+          "proved": true
+        }
+      },
+      "famille": "F8 — Intégrateur Constellation sLLM",
+      "validation_ok": true,
+      "validation_msg": "exact=1a59b03b8e7b0025"
+    }
+  }
+}

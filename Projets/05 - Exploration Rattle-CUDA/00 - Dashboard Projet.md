@@ -7,7 +7,7 @@ priorite: haute
 categorie: gpu-preuve-formelle
 avancement: 100
 date_creation: 2026-12-29
-date_maj: 2026-12-29
+date_maj: 2026-12-31
 resume: "Portage expérimental de Rattle (proved-o3, AnTT) sur GPU NVIDIA RTX 3070 via la CUDA Driver API (libcuda.so.1, Voie A directe), duel hôte pur face à Rust/CUDA sur les mêmes kernels .ptx sm_86 (EX02, EX10, EX11) et preuve formelle statique Host <-> GPU (DeviceBuf<T>, bornes de grille, H2D/D2H exact, anti-aliasing) avec 3 tests négatifs rejetés à la compilation."
 tags:
   - cat/dashboard
@@ -24,7 +24,7 @@ tags:
 
 # 🧪 LAB-05 — Exploration `Rattle-CUDA` : FFI Driver API, Overhead Hôte & Contrats Formels Host $\leftrightarrow$ GPU
 
-← Retour au [[00 - Dashboard Lab|Dashboard Général du Lab]] | [[Synthese - LAB-05 - i5-10600KF + RTX 3070 + 32 Go DDR4|Fiche de Synthèse LAB-05 (i5 + RTX 3070)]] | [[02 - Protocole & Verification Phase 0 - LAB-05|Protocole & Phase 0]]
+← Retour au [[00 - Dashboard Lab|Dashboard Général du Lab]] | [[Synthese - LAB-05 - i5-10600KF + RTX 3070 + 32 Go DDR4|Fiche i5 + RTX 3070]] | [[Synthese - LAB-05 - i7-13700H + RTX A1000 + 32 Go DDR5|Fiche i7 + RTX A1000]] | [[02 - Protocole & Verification Phase 0 - LAB-05|Protocole & Phase 0]]
 
 > [!summary] 🏆 Verdict `LAB-05` — **4/4 Phase 0 (`Voie A Directe`) · 100 % `proved-o3` sur RTX 3070 · 3/3 tests négatifs rejetés à la compilation**
 > - **Phase 0 (`Go / No-Go`)** : **OUI sur les 4 critères** — Rattle supporte nativement `unsafe extern "C"`, `cc_deps` (`cc_library` + `-ldl` + `dlopen("/usr/lib/wsl/lib/libcuda.so.1")`) et les **verdicts formels conditionnels `AnTT` en `proved-o3`** (`axioms = ["rcuda_sys"]`).
@@ -51,9 +51,11 @@ tags:
 
 ## 📁 Livrables & Reproductibilité
 
-- **Fiche de Synthèse complète** : [[Synthese - LAB-05 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthese - LAB-05 - i5-10600KF + RTX 3070 + 32 Go DDR4]]
+- **Fiches de Synthèse par Machine (`2 / 2` 🟢)** :
+  - 🖥️ [[Synthese - LAB-05 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthese - LAB-05 - i5-10600KF + RTX 3070 + 32 Go DDR4]] (`WSL2` · `TTFK 200 ms`, `EX10 2 087` & `EX11 736,4 tok/s`, `-32,2 Mo` RAM, `3/3` rejets `AnTT`)
+  - 💻 [[Synthese - LAB-05 - i7-13700H + RTX A1000 + 32 Go DDR5|Synthese - LAB-05 - i7-13700H + RTX A1000 + 32 Go DDR5]] (`Fedora 44 natif` · `TTFK 105,6 ms` `-15,4 %`, `EX02 direct +0,7 ns/call`, `EX10 1 018` & `EX11 399,1 tok/s`, `-34,0 Mo` RAM, `3/3` rejets `AnTT`)
 - **Protocole & Checklist Phase 0** : [[02 - Protocole & Verification Phase 0 - LAB-05|02 - Protocole & Vérification Phase 0 - LAB-05]]
-- **Résultats JSON bruts** : `Resultats/results_lab05_i5_10600kf_rtx_3070.json` (et `Resultats/latest_results.json`)
+- **Résultats JSON bruts** : `Resultats/results_lab05_i5_10600kf_rtx_3070.json`, `Resultats/results_lab05_i7_13700h_rtx_a1000.json` (et `Resultats/latest_results.json`)
 - **Code source & Runner** :
   - `Scripts/ptx/` — `vector_add`, `ex02_micro_step`, `ex10_paged_attention`, `ex11_q4_llm` (`.cu` + `.ptx` `sm_86` précompilés une seule fois)
   - `Scripts/rattle/` — `rcuda_sys` (`rcuda_shim.c` + bindings FFI), `j1_vector_add`, `j2_ex02`, `j2_ex10`, `j2_ex11`, `j3_safe_gpu`, `j3_contracts` (positif + 3 négatifs)

@@ -113,8 +113,8 @@ def run_single(cmd: list[str], env: dict[str, str]) -> dict[str, Any]:
     }
 
 
-def benchmark_bin(bin_path: Path, warmup: int, runs: int, env: dict[str, str]) -> dict[str, Any]:
-    cmd = [str(bin_path)]
+def benchmark_bin(bin_path: Path, warmup: int, runs: int, env: dict[str, str], extra_args: list[str] | None = None) -> dict[str, Any]:
+    cmd = [str(bin_path), *(extra_args or [])]
     for _ in range(warmup):
         run_single(cmd, env)
 
@@ -203,26 +203,46 @@ def validate_pair(ref_chk: str, cand_chk: str, fp_tol: float) -> tuple[bool, flo
     return (cand_chk == ref_chk), (0.0 if cand_chk == ref_chk else float("inf"))
 
 
+def detect_cu13_lib_dirs() -> list[str]:
+    dirs: list[str] = []
+    home = Path.home()
+    for pat in (
+        home / ".venvs" / "lab02_gpu" / "lib",
+        home / "ComfyUI" / "venv" / "lib",
+    ):
+        if pat.is_dir():
+            for cand in sorted(pat.glob("python*/site-packages/nvidia/cu13/lib")):
+                if cand.is_dir():
+                    dirs.append(str(cand))
+    return dirs
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ws", default="/home/odin/.cache/lab05_phase0_ws")
+    ap.add_argument("--ws", default=str(Path.home() / ".cache" / "lab05_phase0_ws"))
     ap.add_argument("--runs", type=int, default=5)
     ap.add_argument("--warmup", type=int, default=1)
+    ap.add_argument("--target-json", type=str, default=None, help="JSON cible à fusionner (défaut: results_i5_10600kf_rtx_3070.json)")
+    ap.add_argument("--update-latest", action="store_true", help="Mettre aussi à jour latest_results.json")
     ap.add_argument("--no-merge", action="store_true")
     args = ap.parse_args()
 
-    ws = Path(args.ws)
-    proj = Path("/mnt/c/Deep-dives/Projets/02 - Benchmark GPU Python Rust")
-    res_json = proj / "Resultats" / "results_i5_10600kf_rtx_3070.json"
+    ws = Path(args.ws).expanduser()
+    proj = Path(__file__).resolve().parent.parent
+    ptx_dir = proj / "Scripts" / "rattle_cuda" / "ptx"
+    default_i5 = proj / "Resultats" / "results_i5_10600kf_rtx_3070.json"
+    res_json = Path(args.target_json).expanduser().resolve() if args.target_json else default_i5
     latest_json = proj / "Resultats" / "latest_results.json"
 
     data = json.loads(res_json.read_text(encoding="utf-8"))
     env = dict(os.environ)
-    env["LD_LIBRARY_PATH"] = "/home/odin/ComfyUI/venv/lib/python3.14/site-packages/nvidia/cu13/lib:" + env.get("LD_LIBRARY_PATH", "")
+    cu_dirs = detect_cu13_lib_dirs()
+    if cu_dirs:
+        env["LD_LIBRARY_PATH"] = ":".join(cu_dirs) + (":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
 
-    print("=" * 90)
-    print(f"LAB-02 Rattle-CUDA (proved-o3) Benchmark Runner | runs={args.runs} warmup={args.warmup}")
-    print("=" * 90)
+    print("=" * 90, flush=True)
+    print(f"LAB-02 Rattle-CUDA (proved-o3) Benchmark Runner | runs={args.runs} warmup={args.warmup} | target={res_json.name}", flush=True)
+    print("=" * 90, flush=True)
 
     all_ok = True
     rattle_results: dict[str, Any] = {}
@@ -230,10 +250,12 @@ def main() -> int:
     for pkg, ex_key, fp_tol in EXERCISES:
         bin_path = ws / "bazel-bin" / pkg / pkg
         if not bin_path.is_file():
-            print(f"[MISSING] {ex_key}: {bin_path}")
+            print(f"[MISSING] {ex_key}: {bin_path}", flush=True)
             all_ok = False
             continue
-        res = benchmark_bin(bin_path, args.warmup, args.runs, env)
+        ptx_path = ptx_dir / f"{ex_key}.ptx"
+        extra_args = ["--ptx", str(ptx_path)] if ptx_path.is_file() else []
+        res = benchmark_bin(bin_path, args.warmup, args.runs, env, extra_args=extra_args)
         ex_entry = data["exercises"][ex_key]
         ref_chk = ex_entry["languages"]["rust_cpu"]["checksum"]
         rc_ms = ex_entry["languages"]["rust_cuda"]["kernel_ms"]["median"]
@@ -246,12 +268,13 @@ def main() -> int:
         flag = "OK" if ok else "FAIL"
         print(
             f"[{flag}] {ex_key:30s} | Rattle={res['kernel_ms']['median']:8.4f} ms ({res['metric_val']:7.2f} {res['metric_name']}) "
-            f"| RustCUDA={rc_ms:8.4f} ms ({rc_mv:7.2f}) | ratio={ratio:.3f}x | RSS={res['max_rss_mb']:5.1f} vs {rc_rss:5.1f} MB | err={rel_err:.2e}"
+            f"| RustCUDA={rc_ms:8.4f} ms ({rc_mv:7.2f}) | ratio={ratio:.3f}x | RSS={res['max_rss_mb']:5.1f} vs {rc_rss:5.1f} MB | err={rel_err:.2e}",
+            flush=True,
         )
         rattle_results[ex_key] = (res, ok, rel_err)
 
     if not all_ok:
-        print("\nERROR: At least one exercise failed validation! Skipping JSON merge.")
+        print("\nERROR: At least one exercise failed validation! Skipping JSON merge.", flush=True)
         return 1
 
     if not args.no_merge:
@@ -259,7 +282,8 @@ def main() -> int:
         hist_dir = proj / "Resultats" / "history"
         hist_dir.mkdir(parents=True, exist_ok=True)
         ts = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
-        (hist_dir / f"results_i5_pre_rattle_cuda_{ts}.json").write_text(
+        tag = "i7" if "i7" in res_json.name else "i5"
+        (hist_dir / f"results_{tag}_pre_rattle_cuda_{ts}.json").write_text(
             res_json.read_text(encoding="utf-8"), encoding="utf-8"
         )
 
@@ -290,9 +314,10 @@ def main() -> int:
 
         out_text = json.dumps(data, indent=2, ensure_ascii=False)
         res_json.write_text(out_text, encoding="utf-8")
-        latest_json.write_text(out_text, encoding="utf-8")
-        (hist_dir / f"results_i5_with_rattle_cuda_{ts}.json").write_text(out_text, encoding="utf-8")
-        print(f"\nMERGED 16/16 Rattle-CUDA results into {res_json} & {latest_json}!")
+        if args.update_latest or (args.target_json is None):
+            latest_json.write_text(out_text, encoding="utf-8")
+        (hist_dir / f"results_{tag}_with_rattle_cuda_{ts}.json").write_text(out_text, encoding="utf-8")
+        print(f"\nMERGED 16/16 Rattle-CUDA results into {res_json}!", flush=True)
 
     return 0
 

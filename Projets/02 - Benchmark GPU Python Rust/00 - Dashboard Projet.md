@@ -7,8 +7,8 @@ priorite: haute
 categorie: gpu
 avancement: 100
 date_creation: 2026-12-24
-date_maj: 2026-12-29
-resume: Comparaison exhaustive du calcul accéléré GPU sur NVIDIA RTX 3070 8GB & RTX A1000 6GB (Ampere sm_86) + Intel UHD (portabilité Vulkan) entre Python (PyTorch, Triton), Rust (CUDA natif cudarc/cuBLAS, wgpu Vulkan/WGSL), Rattle-CUDA (proved-o3 via rcuda_sys Driver/cuBLAS, réintégré 16/16 après LAB-05 sur RTX 3070) et baseline CPU Rust sur 16 exercices en 4 séries (Roofline, Physique/Irrégulier, DL/LLM/INT4, Angles Morts GPU).
+date_maj: 2026-12-31
+resume: Comparaison exhaustive du calcul accéléré GPU sur NVIDIA RTX 3070 8GB & RTX A1000 6GB (Ampere sm_86) + Intel UHD (portabilité Vulkan) entre Python (PyTorch, Triton), Rust (CUDA natif cudarc/cuBLAS, wgpu Vulkan/WGSL), Rattle-CUDA (proved-o3 via rcuda_sys Driver/cuBLAS, réintégré 16/16 sur les 2 machines après LAB-05) et baseline CPU Rust sur 16 exercices en 4 séries (Roofline, Physique/Irrégulier, DL/LLM/INT4, Angles Morts GPU).
 tags:
   - cat/dashboard
   - lab
@@ -30,7 +30,7 @@ tags:
 
 > [!abstract] Objectif du projet
 > Mesurer rigoureusement les performances GPU (**temps kernel pur `kernel_ms`**, **temps bout-en-bout `e2e_ms`**, **débit Roofline `GB/s` / `TFLOP/s`**, **temps de démarrage/JIT**, **VRAM & RAM hôte**, **efficacité énergétique `W`**) entre **Python (`PyTorch` + `Triton`)**, **Rust (`CUDA` natif via `cudarc`/`cuBLAS` + `wgpu` Vulkan/WGSL portable)**, **`Rattle-CUDA` (`proved-o3`, réintégré `16/16` sur `RTX 3070` grâce au portage Driver/cuBLAS de `LAB-05`)** et une **baseline `Rust CPU` multi-thread** sur **16 exercices répartis en 4 séries** (Fondamentaux & Roofline, Physique & Irrégulier, Deep Learning/LLM/`INT4`, et 4 Angles Morts GPU).  
-> *(Initialement disqualifié sur `LAB-02`, **Rattle** a été relancé sur les `16/16` exercices GPU après le portage `LAB-05` : **`16/16` prouvés `proved-o3` et validés sur `RTX 3070`**, **#1 GM Kernel `37,80×`**, **#1 GM E2E `5,78×`**, **`EX13` `2,84×` plus rapide que `Rust/CUDA`**, `-41` à `-209 Mo` RAM hôte — voir [[Synthese - LAB-02 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthèse RTX 3070]].)*
+> *(Initialement disqualifié sur `LAB-02`, **Rattle** a été relancé sur les `16/16` exercices GPU sur les **2 machines** après le portage `LAB-05` : **`16/16` prouvés `proved-o3` & validés sur `RTX 3070`** (#1 GM Kernel `37,80×` / E2E `5,78×`) **et sur `RTX A1000` Fedora 44** (**#1 `7` victoires Kernel / `6` E2E**, **#1 GM `8,37×` / `2,94×`**, `16/16` devant `Rust/CUDA` en E2E, `-43` à `-211 Mo` RAM) — voir [[Synthese - LAB-02 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthèse RTX 3070]] & [[Synthese - LAB-02 - i7-13700H + RTX A1000 + 32 Go DDR5|Synthèse RTX A1000]].)*
 
 ---
 
@@ -161,7 +161,7 @@ xychart-beta
 | **Python / PyTorch** | CPython `3.14.11` · `PyTorch 2.16.0+cu132` (CUDA 13 + `cuBLAS`) | `NVIDIA RTX A1000 6GB` (`sm_86`) | ✅ Opérationnelle |
 | **Python / Triton** | CPython `3.14.11` · `Triton 3.9.0` (kernels personnalisés) | `NVIDIA RTX A1000 6GB` (`sm_86`) | ✅ Opérationnelle |
 | **Rust / CUDA** | `cudarc 0.19.10` (Driver API `13.5` + `NVRTC` + `cuBLAS` + `f16`) | `NVIDIA RTX 3070` + `RTX A1000` (`sm_86`) | ✅ Opérationnelle |
-| **`Rattle-CUDA`** | `Rattle proved-o3` (`axioms = ["rcuda_sys"]`, Driver API + `cuBLAS` + `.ptx` AOT) | `NVIDIA RTX 3070 8GB` (`sm_86`, WSL2) | ✅ Opérationnelle (`16/16`) |
+| **`Rattle-CUDA`** | `Rattle proved-o3` (`axioms = ["rcuda_sys"]`, Driver API + `cuBLAS` + `.ptx` AOT) | `NVIDIA RTX 3070` + `RTX A1000` (`sm_86`) | ✅ Opérationnelle (`16/16 × 2`) |
 | **Rust / `wgpu`** | `wgpu 31.0.1` (Vulkan `1.4` Compute + shaders `WGSL`) | `NVIDIA RTX 3070` + `RTX A1000` + `Intel UHD` | ✅ Opérationnelle |
 
 ---

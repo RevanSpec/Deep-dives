@@ -7,7 +7,7 @@ priorite: haute
 categorie: ia-architectures
 avancement: 100
 date_creation: 2026-12-29
-date_maj: 2026-12-29
+date_maj: 2026-12-31
 resume: "Mise en conditions réelles de 24 architectures de réseaux de neurones (8 familles : Dense/KAN, Conv/U-Net, RNN/RWKV, Mamba/Hyena, Transformers/MoE, GNN/GAT, BitNet/SNN/Diffusion/ODE/NTM + Constellation sLLM bout-en-bout) implémentées from scratch en Python+ (NumPy/SciPy/Numba), Rust natif AVX2+Rayon et Rattle proved-o3 (SIMD+threads), en 1T et Multi-Thread, pour cartographier le langage optimal de chaque micro-modèle d'une constellation sLLM."
 tags:
   - cat/dashboard
@@ -25,7 +25,7 @@ tags:
 
 # 🧠 LAB-04 — Architectures de Réseaux de Neurones & Constellation sLLM (`Python+` · `Rust` · `Rattle`)
 
-← Retour au [[00 - Dashboard Lab|Dashboard Général du Lab]] | [[03 - Synthese Globale LAB-04 & Guide Constellation sLLM|03 - Synthèse Globale & Guide Constellation sLLM]] | [[Synthese - LAB-04 - i5-10600KF + RTX 3070 + 32 Go DDR4|Fiche i5-10600KF]] | [[02 - Cartographie & Protocole LAB-04|02 - Protocole]]
+← Retour au [[00 - Dashboard Lab|Dashboard Général du Lab]] | [[03 - Synthese Globale LAB-04 & Guide Constellation sLLM|03 - Synthèse Globale & Guide Constellation sLLM]] | [[Synthese - LAB-04 - i5-10600KF + RTX 3070 + 32 Go DDR4|Fiche i5-10600KF]] | [[Synthese - LAB-04 - i7-13700H + RTX A1000 + 32 Go DDR5|Fiche i7-13700H]] | [[02 - Cartographie & Protocole LAB-04|02 - Protocole]]
 
 > [!summary] 🏆 Verdict `LAB-04` (`24 / 24` architectures validées · `24 / 24` Rattle `proved-o3` · `i5-10600KF` WSL2)
 > - **Victoires Calcul `MT` (`8T`)** : **Rust `10`** · **Python+ `8`** · **Rattle `proved-o3` `6`** — spécialisation nette par famille (voir [[03 - Synthese Globale LAB-04 & Guide Constellation sLLM|Synthèse Globale & Guide Constellation sLLM]]).
@@ -105,7 +105,9 @@ tags:
 ## 📁 Rapports, Visuels & Reproductibilité
 
 - **Synthèse Globale & Guide Constellation sLLM** : [[03 - Synthese Globale LAB-04 & Guide Constellation sLLM|03 - Synthèse Globale LAB-04 & Guide Constellation sLLM]]
-- **Fiche Machine dédiée** : [[Synthese - LAB-04 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthese - LAB-04 - i5-10600KF + RTX 3070 + 32 Go DDR4]]
+- **Fiches Machine dédiées (`2 / 2` 🟢)** :
+  - 🖥️ [[Synthese - LAB-04 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthese - LAB-04 - i5-10600KF + RTX 3070 + 32 Go DDR4]] (`24/24` ✅ & `proved-o3` · `Rust 10 · Py+ 8 · Rattle 6` · cumul `8,41 s` Rattle)
+  - 💻 [[Synthese - LAB-04 - i7-13700H + RTX A1000 + 32 Go DDR5|Synthese - LAB-04 - i7-13700H + RTX A1000 + 32 Go DDR5]] (`24/24` ✅ & `proved-o3` · `Rust 12 · Py+ 8 · Rattle 4` · cumul `3,09 s` Rust / `3,61 s` Rattle · `EX24` `34,7 ms` / hybride `16,8 ms`)
 - **Protocole complet** : [[02 - Cartographie & Protocole LAB-04|02 - Cartographie & Protocole LAB-04]]
 - **Visuels haute résolution** : `Assets/lab04_architectures_24_overview.png` · `Assets/lab04_constellation_sllm_hybrid.png`
 - **Scripts** :
@@ -113,6 +115,6 @@ tags:
   - `Scripts/rust/` — Crate `lab04_nn` (`-C target-cpu=native`, `-O3 fat-LTO`, `Rayon`)
   - `Scripts/rattle/` — Module Bazel `lab04_rattle_nn` (`nn_common` + `ex01`..`ex24`, `Simd<f32, 8>`, `proved-o3`)
   - `Scripts/run_benchmarks.py` & `Scripts/generate_charts.py` — Orchestrateur automatisé `1T` + `MT` + graphiques
-- **Résultats bruts** : `Resultats/latest_results.json` & `Resultats/results_i5_10600kf_rtx_3070.json`
+- **Résultats bruts** : `Resultats/latest_results.json`, `Resultats/results_i5_10600kf_rtx_3070.json` & `Resultats/results_i7_13700h_rtx_a1000.json`
 
 ![[Assets/lab04_architectures_24_overview.png]]

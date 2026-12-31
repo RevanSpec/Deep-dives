@@ -240,27 +240,53 @@ def validate_pair(ref_chk: str, cand_chk: str, tol: float) -> tuple[bool, float]
     return (cand_chk == ref_chk), (0.0 if cand_chk == ref_chk else float("inf"))
 
 
+def detect_cu13_lib_dirs() -> list[str]:
+    dirs: list[str] = []
+    home = Path.home()
+    for pat in (
+        home / ".venvs" / "lab02_gpu" / "lib",
+        home / "ComfyUI" / "venv" / "lib",
+    ):
+        if pat.is_dir():
+            for cand in sorted(pat.glob("python*/site-packages/nvidia/cu13/lib")):
+                if cand.is_dir():
+                    dirs.append(str(cand))
+    return dirs
+
+
+PTX_NAME_OVERRIDES: dict[str, str] = {
+    "ex14_gpu_driven_3d": "ex14_gpu_driven.ptx",
+}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ws", default="/home/odin/.cache/lab05_phase0_ws")
+    ap.add_argument("--ws", default=str(Path.home() / ".cache" / "lab05_phase0_ws"))
     ap.add_argument("--runs", type=int, default=5)
     ap.add_argument("--warmup", type=int, default=1)
     ap.add_argument("--only", nargs="*", help="Filter ex keys")
+    ap.add_argument("--target-json", type=str, default=None, help="JSON cible à fusionner (défaut: results_i5_10600kf_rtx_3070.json)")
+    ap.add_argument("--ref-path-ex13", type=str, default="/tmp/lab03_ex13_cpu_ref.bin")
+    ap.add_argument("--update-latest", action="store_true", help="Mettre aussi à jour latest_results.json")
     ap.add_argument("--no-merge", action="store_true")
     args = ap.parse_args()
 
-    ws = Path(args.ws)
-    proj = Path("/mnt/c/Deep-dives/Projets/03 - Benchmark Systemes Moteurs & Architectures Completes")
-    res_json = proj / "Resultats" / "results_i5_10600kf_rtx_3070.json"
+    ws = Path(args.ws).expanduser()
+    proj = Path(__file__).resolve().parent.parent
+    ptx_dir = proj / "Scripts" / "rattle_cuda" / "ptx"
+    default_i5 = proj / "Resultats" / "results_i5_10600kf_rtx_3070.json"
+    res_json = Path(args.target_json).expanduser().resolve() if args.target_json else default_i5
     latest_json = proj / "Resultats" / "latest_results.json"
     data = json.loads(res_json.read_text(encoding="utf-8"))
 
     env = dict(os.environ)
-    env["LD_LIBRARY_PATH"] = "/home/odin/ComfyUI/venv/lib/python3.14/site-packages/nvidia/cu13/lib:" + env.get("LD_LIBRARY_PATH", "")
+    cu_dirs = detect_cu13_lib_dirs()
+    if cu_dirs:
+        env["LD_LIBRARY_PATH"] = ":".join(cu_dirs) + (":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
 
-    print("=" * 96)
-    print(f"LAB-03 Rattle-CUDA (proved-o3) Benchmark Runner | runs={args.runs} warmup={args.warmup}")
-    print("=" * 96)
+    print("=" * 96, flush=True)
+    print(f"LAB-03 Rattle-CUDA (proved-o3) Benchmark Runner | runs={args.runs} warmup={args.warmup} | target={res_json.name}", flush=True)
+    print("=" * 96, flush=True)
 
     all_ok = True
     staged: dict[str, list[tuple[str, str, dict[str, Any]]]] = {}
@@ -270,13 +296,18 @@ def main() -> int:
             continue
         ex_entry = data["exercises"][ex_key]
         staged[ex_key] = []
+        ptx_file = ptx_dir / PTX_NAME_OVERRIDES.get(ex_key, f"{ex_key}.ptx")
         for s_key, s_label, pkg, cli_args, ref_ovr in stack_defs:
             bin_path = ws / "bazel-bin" / pkg / pkg
             if not bin_path.is_file():
-                print(f"[MISSING] {ex_key}/{s_key}: {bin_path}")
+                print(f"[MISSING] {ex_key}/{s_key}: {bin_path}", flush=True)
                 all_ok = False
                 continue
             cmd = [str(bin_path), *cli_args]
+            if ptx_file.is_file():
+                cmd.extend(["--ptx", str(ptx_file)])
+            if ex_key == "ex13_path_tracing_lbvh" and Path(args.ref_path_ex13).is_file():
+                cmd.extend(["--ref-path", args.ref_path_ex13])
             st = benchmark_stack(cmd, args.warmup, args.runs, env)
             ref_key = ref_ovr or ref_default
             ref_chk = ex_entry["stacks"][ref_key]["checksum"]
@@ -292,19 +323,21 @@ def main() -> int:
             flag = "OK" if ok else "FAIL"
             print(
                 f"[{flag}] {ex_key:26s} | {s_key:32s} | {st['metric_val']:9.2f} {st['metric_name']:12s} "
-                f"(vs Rust {rs_mv:9.2f}) | RSS={st['max_rss_mb']:5.1f} vs {rs_rss or 0:5.1f} MB | err={rel_err:.2e}"
+                f"(vs Rust {rs_mv:9.2f}) | RSS={st['max_rss_mb']:5.1f} vs {rs_rss or 0:5.1f} MB | err={rel_err:.2e}",
+                flush=True,
             )
             staged[ex_key].append((s_key, s_label, st))
 
     if not all_ok:
-        print("\nERROR: At least one stack failed validation! Skipping JSON merge.")
+        print("\nERROR: At least one stack failed validation! Skipping JSON merge.", flush=True)
         return 1
 
     if not args.no_merge:
         hist_dir = proj / "Resultats" / "history"
         hist_dir.mkdir(parents=True, exist_ok=True)
         ts = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
-        (hist_dir / f"results_i5_pre_rattle_cuda_{ts}.json").write_text(
+        tag = "i7" if "i7" in res_json.name else "i5"
+        (hist_dir / f"results_{tag}_pre_rattle_cuda_{ts}.json").write_text(
             res_json.read_text(encoding="utf-8"), encoding="utf-8"
         )
         data["metadata"].setdefault("versions", {})["rattle_cuda"] = "bootstrapped (proved-o3 + rcuda_sys Driver/cuBLAS)"
@@ -343,9 +376,10 @@ def main() -> int:
 
         out_text = json.dumps(data, indent=2, ensure_ascii=False)
         res_json.write_text(out_text, encoding="utf-8")
-        latest_json.write_text(out_text, encoding="utf-8")
-        (hist_dir / f"results_i5_with_rattle_cuda_{ts}.json").write_text(out_text, encoding="utf-8")
-        print(f"\nMERGED all 12 LAB-03 GPU exercises (24 Rattle-CUDA modes) into {res_json} & {latest_json}!")
+        if args.update_latest or (args.target_json is None):
+            latest_json.write_text(out_text, encoding="utf-8")
+        (hist_dir / f"results_{tag}_with_rattle_cuda_{ts}.json").write_text(out_text, encoding="utf-8")
+        print(f"\nMERGED all 12 LAB-03 GPU exercises (25 Rattle-CUDA modes) into {res_json}!", flush=True)
 
     return 0
 
