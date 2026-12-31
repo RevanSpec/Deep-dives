@@ -1,6 +1,6 @@
 {
   "lab": "LAB-06",
-  "timestamp_utc": "2026-12-31T09:53:25.818388+00:00",
+  "timestamp_utc": "2026-12-31T12:48:23.704663+00:00",
   "machine": {
     "cpu": "13th Gen Intel(R) Core(TM) i7-13700H",
     "os": "Linux 7.3.11-200.fc44.x86_64 (x86_64)",
@@ -44,6 +44,12 @@
         "size_bytes": 1187801280,
         "sha256": "4221b252fdd5fd25e15847adfeb5ee88886506ba50b8a34548374492884c2162",
         "url": "https://huggingface.co/microsoft/bitnet-b1.58-2B-4T-gguf/resolve/main/ggml-model-i2_s.gguf"
+      },
+      "qwen25_coder_15b": {
+        "repo": "Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF",
+        "file": "qwen25_coder_15b/qwen2.5-coder-1.5b-instruct-q4_0.gguf",
+        "size_bytes": 1066227264,
+        "sha256": "aa8353e0d0fca3a0041828701e90db7635197400f040676d11d7798665fa316e"
       }
     }
   },
@@ -2970,6 +2976,648 @@
       ]
     },
     "vram_budget_mib": 6144.0
+  },
+  "lab06plus_p1_vram_spillover": {
+    "benchmark": "lab06plus_p1_vram_spillover",
+    "primary_decoder": "Qwen2.5-Coder-1.5B-Instruct Q4_0",
+    "real_pcie_reload_ms": {
+      "bitnet_2b_497mib_ms": 96.22138,
+      "mamba_130m_342mib_ms": 56.286865,
+      "qwen25_coder_15b_ms": 126.232018,
+      "qwen25_coder_15b_vram_mib": 889.46728515625
+    },
+    "strategies_24_real_queries_under_6gib_pressure": {
+      "P1_antt_strict_reject": {
+        "accepted_reqs": 16,
+        "effective_req_per_s": 8.188342376201737,
+        "oom_crashes": 0,
+        "rejected_reqs": 8,
+        "rejection_rate_pct": 33.333333333333336,
+        "ttft_ms": {
+          "p50": 130.493648,
+          "p95": 134.708043,
+          "p99": 136.063054
+        },
+        "vram_peak_mib": 5246.0,
+        "wall_ms": 1953.997435
+      },
+      "P1_spillover_pcie_swap": {
+        "avg_swap_ms": 72.956150875,
+        "e2e_req_ms": {
+          "p50": 166.497791,
+          "p95": 177.515095,
+          "p99": 177.865256
+        },
+        "pcie_swaps": 16,
+        "rejected_reqs": 0,
+        "req_per_s": 6.014864977912492,
+        "swap_overhead_pct": 29.254759788089153,
+        "swap_overhead_total_ms": 1167.298414,
+        "tok_per_s": 24.059459911649967,
+        "ttft_ms": {
+          "p50": 129.648553,
+          "p95": 138.651641,
+          "p99": 148.988023
+        },
+        "vram_peak_mib": 5246.0,
+        "wall_ms": 3990.114506
+      },
+      "P4_plus_smart_hybrid_no_swap": {
+        "budget_6gib_ok": true,
+        "e2e_req_ms": {
+          "p50": 292.20061,
+          "p95": 1153.182094,
+          "p99": 1587.244713
+        },
+        "pcie_swaps": 0,
+        "rejected_reqs": 0,
+        "req_per_s": 12.130795872691403,
+        "tok_per_s": 48.52318349076561,
+        "ttft_ms": {
+          "p50": 156.865924,
+          "p95": 1089.2688799999999,
+          "p99": 1500.21354
+        },
+        "vram_peak_mib": 5246.0,
+        "wall_ms": 1978.435731
+      }
+    },
+    "vram_budget_mib": 6144.0,
+    "vram_pressure_setup": {
+      "base_models_plus_ctx_mib": 1438.0,
+      "budget_6gib_ok": true,
+      "pressured_vram_used_mib": 4734.0,
+      "real_kv_pool_reserved_mib": 3300,
+      "resident_p4_vram_mib": 5246.0
+    }
+  },
+  "lab06plus_p2_rattle_1t_mamba_concurrent": {
+    "benchmark": "lab06plus_p2_rattle_1t_mamba_concurrent",
+    "model": "state-spaces/mamba-130m-hf",
+    "rattle_proved_o3_1t_simd8_concurrent_sweep": [
+      {
+        "agg_tok_per_s": 45.32,
+        "avg_per_tok_ms": 21.912,
+        "hidden_hash": "287eb326663c577f",
+        "hwm_mb": 707.27,
+        "lang": "rattle_proved_o3_1t_concurrent",
+        "model": "mamba-130m-hf",
+        "rss_mb": 365.02,
+        "state_mib_per_session": 2.812,
+        "tokens_per_worker": 8,
+        "wall_ms": 176.514,
+        "workers": 1
+      },
+      {
+        "agg_tok_per_s": 67.02,
+        "avg_per_tok_ms": 28.995,
+        "hidden_hash": "287eb326663c577f",
+        "hwm_mb": 706.49,
+        "lang": "rattle_proved_o3_1t_concurrent",
+        "model": "mamba-130m-hf",
+        "rss_mb": 364.96,
+        "state_mib_per_session": 2.812,
+        "tokens_per_worker": 8,
+        "wall_ms": 238.721,
+        "workers": 2
+      },
+      {
+        "agg_tok_per_s": 147.07,
+        "avg_per_tok_ms": 26.991,
+        "hidden_hash": "287eb326663c577f",
+        "hwm_mb": 706.94,
+        "lang": "rattle_proved_o3_1t_concurrent",
+        "model": "mamba-130m-hf",
+        "rss_mb": 364.98,
+        "state_mib_per_session": 2.812,
+        "tokens_per_worker": 8,
+        "wall_ms": 217.588,
+        "workers": 4
+      },
+      {
+        "agg_tok_per_s": 140.78,
+        "avg_per_tok_ms": 37.629,
+        "hidden_hash": "287eb326663c577f",
+        "hwm_mb": 706.79,
+        "lang": "rattle_proved_o3_1t_concurrent",
+        "model": "mamba-130m-hf",
+        "rss_mb": 364.97,
+        "state_mib_per_session": 2.812,
+        "tokens_per_worker": 8,
+        "wall_ms": 340.968,
+        "workers": 6
+      },
+      {
+        "agg_tok_per_s": 198.4,
+        "avg_per_tok_ms": 38.409,
+        "hidden_hash": "287eb326663c577f",
+        "hwm_mb": 706.87,
+        "lang": "rattle_proved_o3_1t_concurrent",
+        "model": "mamba-130m-hf",
+        "rss_mb": 365.05,
+        "state_mib_per_session": 2.812,
+        "tokens_per_worker": 8,
+        "wall_ms": 322.579,
+        "workers": 8
+      }
+    ],
+    "rust_1t_concurrent_sweep": [
+      {
+        "agg_tok_per_s": 26.92995899062084,
+        "avg_per_tok_ms": 37.133365125,
+        "hidden_hash_step5": "e3dfeecef52e75b8",
+        "state_mib_per_session": 2.8125,
+        "tokens_per_worker": 8,
+        "wall_ms": 297.066921,
+        "workers": 1
+      },
+      {
+        "agg_tok_per_s": 50.26967023212577,
+        "avg_per_tok_ms": 39.785421125,
+        "hidden_hash_step5": "e3dfeecef52e75b8",
+        "state_mib_per_session": 2.8125,
+        "tokens_per_worker": 8,
+        "wall_ms": 318.283369,
+        "workers": 2
+      },
+      {
+        "agg_tok_per_s": 85.55151479116181,
+        "avg_per_tok_ms": 46.755455,
+        "hidden_hash_step5": "e3dfeecef52e75b8",
+        "state_mib_per_session": 2.8125,
+        "tokens_per_worker": 8,
+        "wall_ms": 374.04364,
+        "workers": 4
+      },
+      {
+        "agg_tok_per_s": 87.1145900580768,
+        "avg_per_tok_ms": 68.874800375,
+        "hidden_hash_step5": "e3dfeecef52e75b8",
+        "state_mib_per_session": 2.8125,
+        "tokens_per_worker": 8,
+        "wall_ms": 550.998403,
+        "workers": 6
+      },
+      {
+        "agg_tok_per_s": 99.8391788946378,
+        "avg_per_tok_ms": 80.128864125,
+        "hidden_hash_step5": "e3dfeecef52e75b8",
+        "state_mib_per_session": 2.8125,
+        "tokens_per_worker": 8,
+        "wall_ms": 641.030913,
+        "workers": 8
+      }
+    ],
+    "rust_rayon_serialized_baseline": {
+      "agg_tok_per_s": 63.38379692427274,
+      "hidden_hash_step5": "e3dfeecef52e75b8",
+      "step_ms": 15.776902749999998
+    }
+  },
+  "lab06plus_p3_shm_futex_and_ffi_master": {
+    "benchmark": "lab06plus_p3_shm_futex_and_ffi_master",
+    "rattle_master_orchestrator_p4_plus_ffi": [
+      {
+        "architecture": "Rattle proved-o3 Master (Router/Verif AnTT + Concurrent Mamba-130M 1T Simd8) -> dlopen FFI (Rust MiniLM + RTX A1000 Qwen2.5 + BitNet-2B)",
+        "axioms": [
+          "lab06_sys"
+        ],
+        "benchmark": "lab06plus_rattle_master_orchestrator_p4_plus",
+        "boot_ms": 378.462,
+        "concurrency": 8,
+        "e2e_req_ms": {
+          "p50": 277.003,
+          "p95": 407.654,
+          "p99": 407.654
+        },
+        "gen_tokens": 4,
+        "mem_mb": {
+          "hwm": 1499.52,
+          "rss": 1490.84
+        },
+        "n_reqs": 16,
+        "rattle_mode": "proved-o3",
+        "req_per_s": 22.015,
+        "route_counts_bitnet_mamba_qwen": [
+          6,
+          5,
+          5
+        ],
+        "tok_per_s": 88.058,
+        "tpot_ms": {
+          "p50": 11.462,
+          "p95": 48.061,
+          "p99": 48.061
+        },
+        "ttft_ms": {
+          "p50": 227.654,
+          "p95": 373.27,
+          "p99": 373.27
+        },
+        "vram_budget_mib": 6144,
+        "vram_committed_mib": 851,
+        "wall_ms": 726.793
+      },
+      {
+        "architecture": "Rattle proved-o3 Master (Router/Verif AnTT + Concurrent Mamba-130M 1T Simd8) -> dlopen FFI (Rust MiniLM + RTX A1000 Qwen2.5 + BitNet-2B)",
+        "axioms": [
+          "lab06_sys"
+        ],
+        "benchmark": "lab06plus_rattle_master_orchestrator_p4_plus",
+        "boot_ms": 356.014,
+        "concurrency": 6,
+        "e2e_req_ms": {
+          "p50": 239.485,
+          "p95": 449.521,
+          "p99": 465.779
+        },
+        "gen_tokens": 4,
+        "mem_mb": {
+          "hwm": 1514.2,
+          "rss": 1501.21
+        },
+        "n_reqs": 36,
+        "rattle_mode": "proved-o3",
+        "req_per_s": 23.614,
+        "route_counts_bitnet_mamba_qwen": [
+          12,
+          12,
+          12
+        ],
+        "tok_per_s": 94.455,
+        "tpot_ms": {
+          "p50": 24.318,
+          "p95": 38.022,
+          "p99": 39.529
+        },
+        "ttft_ms": {
+          "p50": 152.5,
+          "p95": 389.65,
+          "p99": 411.356
+        },
+        "vram_budget_mib": 6144,
+        "vram_committed_mib": 851,
+        "wall_ms": 1524.533
+      },
+      {
+        "architecture": "Rattle proved-o3 Master (Router/Verif AnTT + Concurrent Mamba-130M 1T Simd8) -> dlopen FFI (Rust MiniLM + RTX A1000 Qwen2.5 + BitNet-2B)",
+        "axioms": [
+          "lab06_sys"
+        ],
+        "benchmark": "lab06plus_rattle_master_orchestrator_p4_plus",
+        "boot_ms": 373.767,
+        "concurrency": 8,
+        "e2e_req_ms": {
+          "p50": 256.589,
+          "p95": 725.987,
+          "p99": 1006.161
+        },
+        "gen_tokens": 4,
+        "mem_mb": {
+          "hwm": 1532.23,
+          "rss": 1508.56
+        },
+        "n_reqs": 64,
+        "rattle_mode": "proved-o3",
+        "req_per_s": 23.516,
+        "route_counts_bitnet_mamba_qwen": [
+          22,
+          21,
+          21
+        ],
+        "tok_per_s": 94.064,
+        "tpot_ms": {
+          "p50": 27.514,
+          "p95": 44.954,
+          "p99": 47.361
+        },
+        "ttft_ms": {
+          "p50": 170.16,
+          "p95": 634.987,
+          "p99": 917.905
+        },
+        "vram_budget_mib": 6144,
+        "vram_committed_mib": 851,
+        "wall_ms": 2721.555
+      }
+    ],
+    "saturated_p4_e2e_n36_conc6": {
+      "mono_rust_p4": {
+        "e2e_req_ms": {
+          "p50": 245.052813,
+          "p95": 546.868524,
+          "p99": 576.0427149999999
+        },
+        "req_per_s": 18.434917410333327,
+        "tok_per_s": 73.73966964133331,
+        "ttft_ms": {
+          "p50": 154.185178,
+          "p95": 494.77495600000003,
+          "p99": 504.57650900000004
+        },
+        "wall_ms": 1952.815909
+      },
+      "shm_rattle_busy_spin_p4": {
+        "e2e_req_ms": {
+          "p50": 238.67577400000002,
+          "p95": 658.596669,
+          "p99": 680.466984
+        },
+        "req_per_s": 17.25717823222163,
+        "tok_per_s": 69.02871292888652,
+        "ttft_ms": {
+          "p50": 128.151851,
+          "p95": 579.7784300000001,
+          "p99": 617.9778190000001
+        },
+        "wall_ms": 2086.088439
+      },
+      "shm_rattle_spin200_futex_p4": {
+        "e2e_req_ms": {
+          "p50": 251.71962299999998,
+          "p95": 579.632663,
+          "p99": 608.321052
+        },
+        "req_per_s": 18.134255930126102,
+        "tok_per_s": 72.53702372050441,
+        "ttft_ms": {
+          "p50": 185.524035,
+          "p95": 523.961454,
+          "p99": 537.747353
+        },
+        "wall_ms": 1985.193114
+      },
+      "uds_rattle_blocking_p4": {
+        "e2e_req_ms": {
+          "p50": 222.699781,
+          "p95": 563.510658,
+          "p99": 603.733218
+        },
+        "req_per_s": 18.384400768538427,
+        "tok_per_s": 73.53760307415371,
+        "ttft_ms": {
+          "p50": 123.962802,
+          "p95": 513.705055,
+          "p99": 529.749652
+        },
+        "wall_ms": 1958.1818549999998
+      }
+    },
+    "shm_micro_and_idle_cpu": {
+      "shm_busy_spin": {
+        "burst_p50_us": 13.341,
+        "burst_p99_us": 17.923,
+        "idle_500ms_cpu_pct_of_1core": 98.0,
+        "paced_2ms_p50_us": 15.383,
+        "paced_2ms_p99_us": 43.077,
+        "spin_iters": 0,
+        "use_futex": false
+      },
+      "shm_pure_futex_spin0": {
+        "burst_p50_us": 16.182,
+        "burst_p99_us": 20.853,
+        "idle_500ms_cpu_pct_of_1core": 0.0,
+        "paced_2ms_p50_us": 60.502,
+        "paced_2ms_p99_us": 145.8,
+        "spin_iters": 0,
+        "use_futex": true
+      },
+      "shm_spin200_futex": {
+        "burst_p50_us": 15.301,
+        "burst_p99_us": 45.519,
+        "idle_500ms_cpu_pct_of_1core": 0.0,
+        "paced_2ms_p50_us": 133.022,
+        "paced_2ms_p99_us": 303.037,
+        "spin_iters": 200,
+        "use_futex": true
+      }
+    }
+  },
+  "lab06plus_p4_long_context": {
+    "benchmark": "lab06plus_p4_long_context",
+    "bitnet_2b_kv_memory_scaling": [
+      {
+        "gen_tokens": 32,
+        "kv_cache_fp16_32sess_mib": 375.0,
+        "kv_cache_fp32_1sess_mib": 23.4375,
+        "kv_cache_fp32_32sess_mib": 750.0,
+        "prefill_tokens": 128
+      },
+      {
+        "gen_tokens": 32,
+        "kv_cache_fp16_32sess_mib": 1275.0,
+        "kv_cache_fp32_1sess_mib": 79.6875,
+        "kv_cache_fp32_32sess_mib": 2550.0,
+        "prefill_tokens": 512
+      },
+      {
+        "gen_tokens": 32,
+        "kv_cache_fp16_32sess_mib": 2475.0,
+        "kv_cache_fp32_1sess_mib": 154.6875,
+        "kv_cache_fp32_32sess_mib": 4950.0,
+        "prefill_tokens": 1024
+      },
+      {
+        "gen_tokens": 32,
+        "kv_cache_fp16_32sess_mib": 4875.0,
+        "kv_cache_fp32_1sess_mib": 304.6875,
+        "kv_cache_fp32_32sess_mib": 9750.0,
+        "prefill_tokens": 2048
+      }
+    ],
+    "gen_tokens": 32,
+    "lengths_tested": [
+      128,
+      512,
+      1024,
+      2048
+    ],
+    "mamba_130m_cpu_rayon": [
+      {
+        "decode_tok_per_s": 56.84818821377742,
+        "gen_tokens": 32,
+        "prefill_tokens": 128,
+        "state_o1_1sess_mib": 2.8125,
+        "state_o1_32sess_mib": 90.0,
+        "tpot_ms": 17.590710124999998,
+        "ttft_ms": 2188.919863
+      },
+      {
+        "decode_tok_per_s": 56.506448723412944,
+        "gen_tokens": 32,
+        "prefill_tokens": 512,
+        "state_o1_1sess_mib": 2.8125,
+        "state_o1_32sess_mib": 90.0,
+        "tpot_ms": 17.697095156249997,
+        "ttft_ms": 9118.921645
+      },
+      {
+        "decode_tok_per_s": 56.27922054503618,
+        "gen_tokens": 32,
+        "prefill_tokens": 1024,
+        "state_o1_1sess_mib": 2.8125,
+        "state_o1_32sess_mib": 90.0,
+        "tpot_ms": 17.7685474375,
+        "ttft_ms": 18141.081833
+      },
+      {
+        "decode_tok_per_s": 55.75135936274635,
+        "gen_tokens": 32,
+        "prefill_tokens": 2048,
+        "state_o1_1sess_mib": 2.8125,
+        "state_o1_32sess_mib": 90.0,
+        "tpot_ms": 17.936782375,
+        "ttft_ms": 36921.272333
+      }
+    ],
+    "mamba_130m_dgpu": [
+      {
+        "decode_tok_per_s": 131.85443911064394,
+        "gen_tokens": 32,
+        "prefill_tokens": 128,
+        "state_o1_1sess_mib": 2.8125,
+        "state_o1_32sess_mib": 90.0,
+        "tpot_ms": 7.58412084375,
+        "ttft_ms": 961.8939250000001
+      },
+      {
+        "decode_tok_per_s": 132.6959421974817,
+        "gen_tokens": 32,
+        "prefill_tokens": 512,
+        "state_o1_1sess_mib": 2.8125,
+        "state_o1_32sess_mib": 90.0,
+        "tpot_ms": 7.53602546875,
+        "ttft_ms": 3876.6588610000003
+      },
+      {
+        "decode_tok_per_s": 131.7510146269153,
+        "gen_tokens": 32,
+        "prefill_tokens": 1024,
+        "state_o1_1sess_mib": 2.8125,
+        "state_o1_32sess_mib": 90.0,
+        "tpot_ms": 7.590074375,
+        "ttft_ms": 7830.951427999999
+      },
+      {
+        "decode_tok_per_s": 126.91801377909212,
+        "gen_tokens": 32,
+        "prefill_tokens": 2048,
+        "state_o1_1sess_mib": 2.8125,
+        "state_o1_32sess_mib": 90.0,
+        "tpot_ms": 7.879102187500001,
+        "ttft_ms": 15689.347017999999
+      }
+    ],
+    "mamba_130m_rattle_1t_160tok": {
+      "agg_tok_per_s": 44.53,
+      "avg_per_tok_ms": 22.451,
+      "hidden_hash": "272dbfa9300669dd",
+      "hwm_mb": 707.11,
+      "lang": "rattle_proved_o3_1t_concurrent",
+      "model": "mamba-130m-hf",
+      "rss_mb": 365.02,
+      "state_mib_per_session": 2.812,
+      "tokens_per_worker": 160,
+      "wall_ms": 3593.21,
+      "workers": 1
+    },
+    "qwen25_05b_dgpu": [
+      {
+        "decode_tok_per_s": 105.74675955002652,
+        "gen_tokens": 32,
+        "kv_cache_fp16_32sess_mib": 60.0,
+        "kv_cache_fp32_1sess_mib": 3.75,
+        "kv_cache_fp32_32sess_mib": 120.0,
+        "prefill_tokens": 128,
+        "tpot_ms": 9.456554548387096,
+        "ttft_ms": 809.307299
+      },
+      {
+        "decode_tok_per_s": 56.40483907303664,
+        "gen_tokens": 32,
+        "kv_cache_fp16_32sess_mib": 204.0,
+        "kv_cache_fp32_1sess_mib": 12.75,
+        "kv_cache_fp32_32sess_mib": 408.0,
+        "prefill_tokens": 512,
+        "tpot_ms": 17.72897532258066,
+        "ttft_ms": 5167.0887729999995
+      },
+      {
+        "decode_tok_per_s": 34.265276832404645,
+        "gen_tokens": 32,
+        "kv_cache_fp16_32sess_mib": 396.0,
+        "kv_cache_fp32_1sess_mib": 24.75,
+        "kv_cache_fp32_32sess_mib": 792.0,
+        "prefill_tokens": 1024,
+        "tpot_ms": 29.18406306451611,
+        "ttft_ms": 16147.099159
+      },
+      {
+        "decode_tok_per_s": 19.344762178058545,
+        "gen_tokens": 32,
+        "kv_cache_fp16_32sess_mib": 780.0,
+        "kv_cache_fp32_1sess_mib": 48.75,
+        "kv_cache_fp32_32sess_mib": 1560.0,
+        "prefill_tokens": 2048,
+        "tpot_ms": 51.69357941935478,
+        "ttft_ms": 55253.352266
+      }
+    ],
+    "qwen25_coder_15b_dgpu": [
+      {
+        "decode_tok_per_s": 46.60308525563458,
+        "gen_tokens": 32,
+        "kv_cache_fp16_32sess_mib": 140.0,
+        "kv_cache_fp32_1sess_mib": 8.75,
+        "kv_cache_fp32_32sess_mib": 280.0,
+        "prefill_tokens": 128,
+        "tpot_ms": 21.4578068064516,
+        "ttft_ms": 2192.7096
+      },
+      {
+        "decode_tok_per_s": 33.441621041975466,
+        "gen_tokens": 32,
+        "kv_cache_fp16_32sess_mib": 476.0,
+        "kv_cache_fp32_1sess_mib": 29.75,
+        "kv_cache_fp32_32sess_mib": 952.0,
+        "prefill_tokens": 512,
+        "tpot_ms": 29.90285664516124,
+        "ttft_ms": 10888.849038
+      },
+      {
+        "decode_tok_per_s": 23.50078397478209,
+        "gen_tokens": 32,
+        "kv_cache_fp16_32sess_mib": 924.0,
+        "kv_cache_fp32_1sess_mib": 57.75,
+        "kv_cache_fp32_32sess_mib": 1848.0,
+        "prefill_tokens": 1024,
+        "tpot_ms": 42.5517719354838,
+        "ttft_ms": 28070.519640000002
+      },
+      {
+        "decode_tok_per_s": 14.263993523359224,
+        "gen_tokens": 32,
+        "kv_cache_fp16_32sess_mib": 1820.0,
+        "kv_cache_fp32_1sess_mib": 113.75,
+        "kv_cache_fp32_32sess_mib": 3640.0,
+        "prefill_tokens": 2048,
+        "tpot_ms": 70.1065938064515,
+        "ttft_ms": 83460.177979
+      }
+    ],
+    "qwen25_coder_15b_info": {
+      "available": true,
+      "dim": 1536,
+      "head_dim": 128,
+      "layers": 28,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF (Q4_0)",
+      "n_heads": 12,
+      "n_kv_heads": 2,
+      "sanity_text": "The capital of France is Paris.<|im_end|>\n<|endoftext|>Human: Can you tell me",
+      "sanity_tpot_ms": 18.668060000000004,
+      "sanity_ttft_ms": 231.938356,
+      "vram_weights_plus_1kv_mib": 1001.46728515625
+    }
   },
   "antt_formal_contracts": {
     "safe_module": "rattle_safe_contracts (0 unsafe, 0 foreign axioms, proved-o3)",

@@ -16,6 +16,7 @@ pub enum GgmlType {
     F16 = 1,
     Q4_0 = 2,
     Q8_0 = 8,
+    Q6K = 14,
     BF16 = 30,
     I2S = 36,
     Other = 255,
@@ -28,6 +29,7 @@ impl GgmlType {
             1 => Self::F16,
             2 => Self::Q4_0,
             8 => Self::Q8_0,
+            14 => Self::Q6K,
             30 => Self::BF16,
             36 => Self::I2S,
             _ => Self::Other,
@@ -40,6 +42,7 @@ impl GgmlType {
             Self::F16 | Self::BF16 => n_elements * 2,
             Self::Q4_0 => (n_elements / 32) * 18,
             Self::Q8_0 => (n_elements / 32) * 34,
+            Self::Q6K => (n_elements / 256) * 210,
             // Microsoft BitNet I2_S: n_elements / 4 packed bytes + 32B trailing f32 scale block
             Self::I2S => (n_elements / 4) + 32,
             Self::Other => 0,

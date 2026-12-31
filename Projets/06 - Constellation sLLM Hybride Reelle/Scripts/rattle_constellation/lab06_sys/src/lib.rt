@@ -30,10 +30,36 @@ unsafe extern "C" {
         requires { n ≤ length b.now };
 
     #[total]
+    pub safe fn lab06_const_ffi_load(path: &[u8]) -> i32;
+
+    #[total]
+    pub safe fn lab06_const_ffi_init(models_dir: &[u8], ptx_path: &[u8]) -> i32;
+
+    #[total]
+    pub safe fn lab06_const_ffi_encode(q_idx: usize, out_emb: &mut [f32]) -> i32
+        requires { 384 ≤ length out_emb.old };
+
+    #[total]
+    pub safe fn lab06_const_ffi_exec_dgpu(
+        q_idx: usize,
+        route: usize,
+        gen_tokens: usize,
+        out_stats: &mut [f64],
+    ) -> i32
+        requires { 3 ≤ length out_stats.old };
+
+    #[total]
+    pub safe fn lab06_const_ffi_free();
+
+    #[total]
     pub safe fn lab06_shm_attach(name: &[u8]) -> i32;
 
     #[total]
     pub safe fn lab06_shm_wait_req(seen_seq: u64, meta: &mut [u64]) -> u64
+        requires { 4 ≤ length meta.old };
+
+    #[total]
+    pub safe fn lab06_shm_wait_req_futex(seen_seq: u64, meta: &mut [u64], spin_iters: u32) -> u64
         requires { 4 ≤ length meta.old };
 
     #[total]
@@ -42,6 +68,16 @@ unsafe extern "C" {
 
     #[total]
     pub safe fn lab06_shm_commit_resp(
+        src: &[f32],
+        n: usize,
+        seq: u64,
+        checksum: u64,
+        worker_ns: u64,
+    ) -> i32
+        requires { n ≤ length src.now };
+
+    #[total]
+    pub safe fn lab06_shm_commit_resp_futex(
         src: &[f32],
         n: usize,
         seq: u64,

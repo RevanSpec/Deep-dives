@@ -102,6 +102,10 @@ def main() -> None:
         "j2_rattle_bitnet_8t": maybe("j2_rattle_bitnet_8t.json"),
         "j3_heterogeneous_placement": maybe("j3_heterogeneous_placement.json"),
         "j4_concurrent_constellation": maybe("j4_concurrent_constellation.json"),
+        "lab06plus_p1_vram_spillover": maybe("lab06plus_p1_vram_spillover.json"),
+        "lab06plus_p2_rattle_1t_mamba_concurrent": maybe("lab06plus_p2_rattle_1t_mamba_concurrent.json"),
+        "lab06plus_p3_shm_futex_and_ffi_master": maybe("lab06plus_p3_shm_futex_and_ffi_master.json"),
+        "lab06plus_p4_long_context": maybe("lab06plus_p4_long_context.json"),
         "antt_formal_contracts": {
             "safe_module": "rattle_safe_contracts (0 unsafe, 0 foreign axioms, proved-o3)",
             "negative_compile_rejections_verified": [

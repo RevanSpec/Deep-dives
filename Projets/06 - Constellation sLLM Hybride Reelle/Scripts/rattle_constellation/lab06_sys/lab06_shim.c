@@ -9,6 +9,7 @@
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <linux/futex.h>
 #include <sched.h>
 #include <stdatomic.h>
 #include <stdint.h>
@@ -19,9 +20,18 @@
 #include <sys/mman.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
 #include <sys/un.h>
 #include <time.h>
 #include <unistd.h>
+
+static inline long lab06_futex_wait(uint32_t* addr, uint32_t expected) {
+    return syscall(SYS_futex, addr, FUTEX_WAIT, expected, NULL, NULL, 0);
+}
+
+static inline long lab06_futex_wake(uint32_t* addr, int count) {
+    return syscall(SYS_futex, addr, FUTEX_WAKE, count, NULL, NULL, 0);
+}
 
 // ============================================================================
 // 1. FFI in-process bridge into Rust cdylib (liblab06_ffi_cdylib.so)
@@ -76,6 +86,67 @@ float lab06_ffi_dot_f32(
 ) {
     if (!p_rust_dot_f32 || n > a_len || n > b_len) return 0.0f;
     return p_rust_dot_f32(a_ptr, b_ptr, n);
+}
+
+// ============================================================================
+// 1b. Real Master Constellation FFI Bridge (Rattle proved-o3 -> Rust cdylib)
+// ============================================================================
+
+typedef int32_t (*const_init_t)(const uint8_t*, size_t, const uint8_t*, size_t);
+typedef int32_t (*const_encode_t)(size_t, float*, size_t);
+typedef int32_t (*const_exec_dgpu_t)(size_t, size_t, size_t, double*, size_t);
+typedef void (*const_free_t)(void);
+
+static void* g_const_lib = NULL;
+static const_init_t p_const_init = NULL;
+static const_encode_t p_const_encode = NULL;
+static const_exec_dgpu_t p_const_exec_dgpu = NULL;
+static const_free_t p_const_free = NULL;
+
+int32_t lab06_const_ffi_load(const uint8_t* path, size_t path_len) {
+    char pbuf[1024];
+    if (path_len == 0 || path_len >= sizeof(pbuf)) return -1;
+    memcpy(pbuf, path, path_len);
+    pbuf[path_len] = '\0';
+    g_const_lib = dlopen(pbuf, RTLD_NOW | RTLD_LOCAL);
+    if (!g_const_lib) {
+        fprintf(stderr, "lab06_const_ffi_load(%s) failed: %s\n", pbuf, dlerror());
+        return -2;
+    }
+    p_const_init = (const_init_t)dlsym(g_const_lib, "lab06_const_init");
+    p_const_encode = (const_encode_t)dlsym(g_const_lib, "lab06_const_encode_minilm");
+    p_const_exec_dgpu = (const_exec_dgpu_t)dlsym(g_const_lib, "lab06_const_exec_dgpu");
+    p_const_free = (const_free_t)dlsym(g_const_lib, "lab06_const_free");
+    if (!p_const_init || !p_const_encode || !p_const_exec_dgpu || !p_const_free) {
+        fprintf(stderr, "lab06_const_ffi_load: missing constellation symbols\n");
+        return -3;
+    }
+    return 0;
+}
+
+int32_t lab06_const_ffi_init(
+    const uint8_t* models_dir, size_t models_len,
+    const uint8_t* ptx_path, size_t ptx_len
+) {
+    if (!p_const_init) return -1;
+    return p_const_init(models_dir, models_len, ptx_path, ptx_len);
+}
+
+int32_t lab06_const_ffi_encode(size_t q_idx, float* out_emb, size_t out_len) {
+    if (!p_const_encode || out_len < 384) return -1;
+    return p_const_encode(q_idx, out_emb, out_len);
+}
+
+int32_t lab06_const_ffi_exec_dgpu(
+    size_t q_idx, size_t route, size_t gen_tokens,
+    double* out_stats, size_t out_len
+) {
+    if (!p_const_exec_dgpu || out_len < 3) return -1;
+    return p_const_exec_dgpu(q_idx, route, gen_tokens, out_stats, out_len);
+}
+
+void lab06_const_ffi_free(void) {
+    if (p_const_free) p_const_free();
 }
 
 // ============================================================================
@@ -153,6 +224,59 @@ int32_t lab06_shm_commit_resp(
     atomic_store_explicit(&h->checksum, checksum, memory_order_relaxed);
     atomic_store_explicit(&h->worker_ns, worker_ns, memory_order_relaxed);
     atomic_store_explicit(&h->seq_resp, seq, memory_order_release);
+    return 0;
+}
+
+// Hybrid spin-then-futex wait: spins briefly (`spin_iters` pauses) for sub-us bursts,
+// then sleeps cleanly in kernel via FUTEX_WAIT (0% CPU, zero core stolen from Rayon!).
+// Uses lower 32 bits of seq_req as futex word and `_pad` bit 0 as worker_sleeping flag.
+uint64_t lab06_shm_wait_req_futex(uint64_t seen_seq, uint64_t* meta, size_t meta_len, uint32_t spin_iters) {
+    if (!g_shm_ptr || meta_len < 4) return 0;
+    Lab06ShmHeader* h = (Lab06ShmHeader*)g_shm_ptr;
+    uint32_t spins = 0;
+    uint64_t cur = 0;
+    for (;;) {
+        cur = atomic_load_explicit(&h->seq_req, memory_order_acquire);
+        if (cur != seen_seq) break;
+        if (spins < spin_iters) {
+            ++spins;
+            __builtin_ia32_pause();
+        } else {
+            // Announce sleeping before re-checking seq_req (classic Dekker/futex protocol)
+            atomic_fetch_or_explicit(&h->_pad, 1ULL, memory_order_seq_cst);
+            cur = atomic_load_explicit(&h->seq_req, memory_order_acquire);
+            if (cur != seen_seq) {
+                atomic_fetch_and_explicit(&h->_pad, ~1ULL, memory_order_relaxed);
+                break;
+            }
+            lab06_futex_wait((uint32_t*)&h->seq_req, (uint32_t)seen_seq);
+            atomic_fetch_and_explicit(&h->_pad, ~1ULL, memory_order_relaxed);
+            spins = 0;
+        }
+    }
+    meta[0] = cur;
+    meta[1] = atomic_load_explicit(&h->cmd, memory_order_relaxed);
+    meta[2] = atomic_load_explicit(&h->n_floats, memory_order_relaxed);
+    meta[3] = atomic_load_explicit(&h->work_iters, memory_order_relaxed);
+    return cur;
+}
+
+int32_t lab06_shm_commit_resp_futex(
+    const float* src, size_t src_len, size_t n,
+    uint64_t seq, uint64_t checksum, uint64_t worker_ns
+) {
+    if (!g_shm_ptr || n > src_len || n > SHM_MAX_FLOATS) return -1;
+    if (n > 0) {
+        memcpy(g_shm_ptr + SHM_HEADER_SIZE + SHM_MAX_FLOATS * 4, src, n * sizeof(float));
+    }
+    Lab06ShmHeader* h = (Lab06ShmHeader*)g_shm_ptr;
+    atomic_store_explicit(&h->checksum, checksum, memory_order_relaxed);
+    atomic_store_explicit(&h->worker_ns, worker_ns, memory_order_relaxed);
+    atomic_store_explicit(&h->seq_resp, seq, memory_order_seq_cst);
+    // Wake client only if client announced sleeping (bit 1 of _pad)
+    if (atomic_load_explicit(&h->_pad, memory_order_seq_cst) & 2ULL) {
+        lab06_futex_wake((uint32_t*)&h->seq_resp, 1);
+    }
     return 0;
 }
 

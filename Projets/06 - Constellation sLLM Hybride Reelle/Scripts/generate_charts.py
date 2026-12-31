@@ -347,11 +347,176 @@ def chart_j4_concurrent():
     print(f"Saved {out}")
 
 
+def chart_lab06plus_p2_p3():
+    p2_path = RES / "lab06plus_p2_rattle_1t_mamba_concurrent.json"
+    p3_path = RES / "lab06plus_p3_shm_futex_and_ffi_master.json"
+    j4_path = RES / "j4_concurrent_constellation.json"
+    if not (p2_path.exists() and p3_path.exists()):
+        return
+    p2 = load_json("lab06plus_p2_rattle_1t_mamba_concurrent.json")
+    p3 = load_json("lab06plus_p3_shm_futex_and_ffi_master.json")
+    j4 = load_json("j4_concurrent_constellation.json")
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16.6, 6.4), dpi=160)
+    fig.suptitle(
+        "LAB-06+ (Points 2 & 3) — Mamba-130M Rattle 1T Concurrent (198 tok/s CPU) & Maître Rattle proved-o3 P4+ (23,6 req/s)",
+        fontsize=12.5,
+        fontweight="bold",
+        y=0.98,
+    )
+
+    # Panel 1: Mamba-130M concurrent scaling K = 1, 2, 4, 6, 8 (Rattle 1T vs Rust 1T vs Rust Rayon vs RTX A1000)
+    ks = [r["workers"] for r in p2["rattle_proved_o3_1t_simd8_concurrent_sweep"]]
+    rt_tps = [r["agg_tok_per_s"] for r in p2["rattle_proved_o3_1t_simd8_concurrent_sweep"]]
+    rs_tps = [r["agg_tok_per_s"] for r in p2["rust_1t_concurrent_sweep"]]
+    rayon_tps = p2["rust_rayon_serialized_baseline"]["agg_tok_per_s"]
+
+    ax1.plot(ks, rt_tps, "o-", color="#10B981", linewidth=2.6, markersize=8, label="Rattle proved-o3 1T Simd<f32,8> × K (0 MiB VRAM)")
+    ax1.plot(ks, rs_tps, "s-", color="#3B82F6", linewidth=2.3, markersize=7, label="Rust 1T × K concurrent (0 MiB VRAM)")
+    ax1.axhline(rayon_tps, color="#94A3B8", linestyle="--", linewidth=1.6, label=f"Rust Rayon sérialisé ({rayon_tps:.1f} tok/s)")
+    ax1.axhline(128.6, color="#F97316", linestyle=":", linewidth=1.9, label="Mamba-130M sur dGPU RTX A1000 (128,6 tok/s · 342 MiB)")
+    for k, v in zip(ks, rt_tps):
+        ax1.annotate(f"{v:.0f}", (k, v), textcoords="offset points", xytext=(0, 8), ha="center", fontsize=8.5, fontweight="bold", color="#10B981")
+    for k, v in zip(ks, rs_tps):
+        ax1.annotate(f"{v:.0f}", (k, v), textcoords="offset points", xytext=(0, -14), ha="center", fontsize=8.2, color="#93C5FD")
+
+    ax1.set_xticks(ks)
+    ax1.set_xlabel("Sessions concurrentes simultanées (K = 1 thread / requête)")
+    ax1.set_ylabel("Débit agrégé Mamba-130M (tok/s ↑)")
+    ax1.set_ylim(0, max(rt_tps) * 1.20)
+    ax1.set_title("Mamba-130M (517 Mo réel) : Rattle 1T × 8 bat le dGPU RTX A1000 de 1,54× !")
+    ax1.grid(True, linestyle=":")
+    ax1.legend(loc="upper left", fontsize=8.3, facecolor="#0F172A", edgecolor="#475569")
+
+    # Panel 2: Throughput N = 16, 36, 64 — P1 Tout-dGPU vs P4 Rust Rayon vs P4+ Rattle Master FFI
+    sw = j4["concurrent_sweep"]
+    j3 = load_json("j3_heterogeneous_placement.json")
+    ns_lbl = ["N = 16\n(conc=8)", "N = 36\n(conc=6)", "N = 64\n(conc=8)"]
+    p1_rps = [sw["P1_all_dgpu_rtx"][2]["req_per_s"], j3["placements_36_real_queries"]["P1_all_dgpu_rtx"]["req_per_s"], sw["P1_all_dgpu_rtx"][4]["req_per_s"]]
+    p4_rps = [sw["P4_smart_hybrid_cpu_dgpu"][2]["req_per_s"], j3["placements_36_real_queries"]["P4_smart_hybrid_cpu_dgpu"]["req_per_s"], sw["P4_smart_hybrid_cpu_dgpu"][4]["req_per_s"]]
+    p4p_rps = [r["req_per_s"] for r in p3["rattle_master_orchestrator_p4_plus_ffi"]]
+
+    bx = np.arange(3)
+    w = 0.25
+    b1 = ax2.bar(bx - w, p1_rps, width=w, color="#F97316", label="P1 Tout-dGPU (RTX seul · 1 193 MiB)")
+    b2 = ax2.bar(bx, p4_rps, width=w, color="#3B82F6", label="P4 Hybride Rust Rayon (851 MiB)")
+    b3 = ax2.bar(bx + w, p4p_rps, width=w, color="#10B981", label="P4+ Maître Rattle proved-o3 + Mamba 1T → FFI CUDA")
+    for bars, col in [(b1, "#FDBA74"), (b2, "#93C5FD"), (b3, "#6EE7B7")]:
+        for b in bars:
+            v = b.get_height()
+            ax2.text(b.get_x() + b.get_width() / 2, v + 0.4, f"{v:.1f}", ha="center", va="bottom", fontsize=8.8, fontweight="bold", color=col)
+
+    ax2.set_xticks(bx)
+    ax2.set_xticklabels(ns_lbl)
+    ax2.set_ylabel("Débit constellation complète (req/s ↑)")
+    ax2.set_ylim(0, max(p4p_rps) * 1.28)
+    ax2.set_title("Percée du plafond thermique laptop : P4+ Rattle Master gagne +26 % à +28 % vs P1")
+    ax2.grid(True, axis="y", linestyle=":")
+    ax2.legend(loc="upper left", fontsize=8.2, facecolor="#0F172A", edgecolor="#475569")
+
+    plt.tight_layout(rect=[0, 0, 1, 0.94])
+    out = ASSETS / "lab06plus_rattle_1t_and_master_p4plus.png"
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+    print(f"Saved {out}")
+
+
+def chart_lab06plus_p1_p4():
+    p1_path = RES / "lab06plus_p1_vram_spillover.json"
+    p4_path = RES / "lab06plus_p4_long_context.json"
+    if not (p1_path.exists() and p4_path.exists()):
+        return
+    p1 = load_json("lab06plus_p1_vram_spillover.json")
+    p4 = load_json("lab06plus_p4_long_context.json")
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16.6, 6.4), dpi=160)
+    fig.suptitle(
+        "LAB-06+ (Points 4 & 1) — Séquences Longues (L = 128 → 2 048) & Saturation Réelle 6 GiB VRAM (PCIe Swap vs P4+)",
+        fontsize=12.5,
+        fontweight="bold",
+        y=0.98,
+    )
+
+    # Panel 1: Real Long-Context TPOT & KV/State VRAM (32 sessions) across L = 128..2048
+    ls = p4["lengths_tested"]
+    q05_tpot = [r["tpot_ms"] for r in p4["qwen25_05b_dgpu"]]
+    mb_gpu_tpot = [r["tpot_ms"] for r in p4["mamba_130m_dgpu"]]
+    mb_cpu_tpot = [r["tpot_ms"] for r in p4["mamba_130m_cpu_rayon"]]
+
+    ax1.plot(ls, q05_tpot, "o-", color="#F97316", linewidth=2.4, markersize=7, label="Qwen2.5-0.5B dGPU TPOT (croît O(L))")
+    if p4.get("qwen25_coder_15b_dgpu"):
+        q15_tpot = [r["tpot_ms"] for r in p4["qwen25_coder_15b_dgpu"]]
+        ax1.plot(ls, q15_tpot, "D-", color="#EF4444", linewidth=2.4, markersize=7, label="Qwen2.5-Coder-1.5B dGPU TPOT (croît O(L))")
+        for l, v in zip(ls, q15_tpot):
+            ax1.annotate(f"{v:.1f}ms", (l, v), textcoords="offset points", xytext=(0, 7), ha="center", fontsize=8, fontweight="bold", color="#FCA5A5")
+    ax1.plot(ls, mb_gpu_tpot, "s--", color="#10B981", linewidth=2.3, markersize=7, label="Mamba-130M dGPU TPOT (constant O(1))")
+    ax1.plot(ls, mb_cpu_tpot, "^--", color="#06B6D4", linewidth=2.2, markersize=7, label="Mamba-130M CPU TPOT (constant O(1))")
+    for l, v in zip(ls, mb_gpu_tpot):
+        ax1.annotate(f"{v:.1f}", (l, v), textcoords="offset points", xytext=(0, -14), ha="center", fontsize=8, color="#6EE7B7")
+    for l, v in zip(ls, q05_tpot):
+        ax1.annotate(f"{v:.1f}", (l, v), textcoords="offset points", xytext=(0, 7), ha="center", fontsize=8, color="#FDBA74")
+
+    ax1.set_xscale("log", base=2)
+    ax1.set_xticks(ls)
+    ax1.get_xaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
+    ax1.set_xlabel("Longueur de préfill réelle L (tokens · + 32 tokens générés)")
+    ax1.set_ylabel("Latence de décodage TPOT (ms/token ↓)")
+    ax1.set_title("Loi O(L) GQA vs O(1) Mamba S6 (état 32 sess. : 90 MiB Mamba vs 3 640 MiB Qwen1.5B)")
+    ax1.grid(True, linestyle=":")
+    ax1.legend(loc="upper left", fontsize=8.1, facecolor="#0F172A", edgecolor="#475569")
+
+    # Panel 2: Real 6 GiB VRAM Spillover Strategies (24 queries under real 5+ GiB VRAM pressure)
+    st = p1["strategies_24_real_queries_under_6gib_pressure"]
+    s_swap = st["P1_spillover_pcie_swap"]
+    s_rej = st["P1_antt_strict_reject"]
+    s_p4 = st["P4_plus_smart_hybrid_no_swap"]
+
+    cats = [
+        f"P1 Tout-dGPU\nPCIe Swap\n({s_swap['pcie_swaps']} swaps · {s_swap['swap_overhead_pct']:.0f}% temps)",
+        f"P1 Tout-dGPU\nAnTT Rejet Strict\n({s_rej['accepted_reqs']}/24 · {s_rej['rejection_rate_pct']:.0f}% rejet)",
+        "P4+ Hybride\nSans Swap\n(24/24 · 0 swap · 0 rejet)",
+    ]
+    rps = [s_swap["req_per_s"], s_rej["effective_req_per_s"], s_p4["req_per_s"]]
+    walls = [s_swap["wall_ms"] / 1000.0, s_rej["wall_ms"] / 1000.0, s_p4["wall_ms"] / 1000.0]
+    cols = ["#EF4444", "#F59E0B", "#10B981"]
+
+    cx = np.arange(3)
+    w = 0.34
+    b1 = ax2.bar(cx - w / 2, rps, width=w, color=cols, label="Débit effectif servi (req/s ↑)")
+    for b, v in zip(b1, rps):
+        ax2.text(b.get_x() + b.get_width() / 2, v + max(rps) * 0.03, f"{v:.1f} req/s", ha="center", va="bottom", fontsize=8.8, fontweight="bold")
+    ax2.set_ylabel("Débit effectif servi (req/s ↑)", color="#10B981")
+    ax2.set_xticks(cx)
+    ax2.set_xticklabels(cats, fontsize=8.4)
+    ax2.set_ylim(0, max(rps) * 1.32)
+    ax2.grid(True, axis="y", linestyle=":")
+
+    ax2b = ax2.twinx()
+    b2 = ax2b.bar(cx + w / 2, walls, width=w, color="#38BDF8", alpha=0.80, label="Temps Wall lot 24 req. (s ↓)")
+    for b, v in zip(b2, walls):
+        ax2b.text(b.get_x() + b.get_width() / 2, v + max(walls) * 0.03, f"{v:.2f} s", ha="center", va="bottom", fontsize=8.6, fontweight="bold", color="#38BDF8")
+    ax2b.set_ylabel("Temps Wall total (secondes ↓)", color="#38BDF8")
+    ax2b.set_ylim(0, max(walls) * 1.32)
+    ax2.set_title("Saturation réelle RTX A1000 6 GiB (5 246 / 6 144 MiB) : PCIe Swap vs AnTT vs P4+")
+
+    h1, l1 = ax2.get_legend_handles_labels()
+    h2, l2 = ax2b.get_legend_handles_labels()
+    ax2.legend(h1 + h2, l1 + l2, loc="upper left", fontsize=8.2, facecolor="#0F172A", edgecolor="#475569")
+
+    plt.tight_layout(rect=[0, 0, 1, 0.94])
+    out = ASSETS / "lab06plus_long_context_and_vram_spillover.png"
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+    print(f"Saved {out}")
+
+
 def main():
     chart_j1_ipc()
     chart_j2_mmap_and_qwen()
     chart_j3_placement()
     chart_j4_concurrent()
+    chart_lab06plus_p2_p3()
+    chart_lab06plus_p1_p4()
 
 
 if __name__ == "__main__":

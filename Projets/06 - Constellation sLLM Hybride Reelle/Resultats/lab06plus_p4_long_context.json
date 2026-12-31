@@ -1,0 +1,226 @@
+{
+  "benchmark": "lab06plus_p4_long_context",
+  "bitnet_2b_kv_memory_scaling": [
+    {
+      "gen_tokens": 32,
+      "kv_cache_fp16_32sess_mib": 375.0,
+      "kv_cache_fp32_1sess_mib": 23.4375,
+      "kv_cache_fp32_32sess_mib": 750.0,
+      "prefill_tokens": 128
+    },
+    {
+      "gen_tokens": 32,
+      "kv_cache_fp16_32sess_mib": 1275.0,
+      "kv_cache_fp32_1sess_mib": 79.6875,
+      "kv_cache_fp32_32sess_mib": 2550.0,
+      "prefill_tokens": 512
+    },
+    {
+      "gen_tokens": 32,
+      "kv_cache_fp16_32sess_mib": 2475.0,
+      "kv_cache_fp32_1sess_mib": 154.6875,
+      "kv_cache_fp32_32sess_mib": 4950.0,
+      "prefill_tokens": 1024
+    },
+    {
+      "gen_tokens": 32,
+      "kv_cache_fp16_32sess_mib": 4875.0,
+      "kv_cache_fp32_1sess_mib": 304.6875,
+      "kv_cache_fp32_32sess_mib": 9750.0,
+      "prefill_tokens": 2048
+    }
+  ],
+  "gen_tokens": 32,
+  "lengths_tested": [
+    128,
+    512,
+    1024,
+    2048
+  ],
+  "mamba_130m_cpu_rayon": [
+    {
+      "decode_tok_per_s": 56.84818821377742,
+      "gen_tokens": 32,
+      "prefill_tokens": 128,
+      "state_o1_1sess_mib": 2.8125,
+      "state_o1_32sess_mib": 90.0,
+      "tpot_ms": 17.590710124999998,
+      "ttft_ms": 2188.919863
+    },
+    {
+      "decode_tok_per_s": 56.506448723412944,
+      "gen_tokens": 32,
+      "prefill_tokens": 512,
+      "state_o1_1sess_mib": 2.8125,
+      "state_o1_32sess_mib": 90.0,
+      "tpot_ms": 17.697095156249997,
+      "ttft_ms": 9118.921645
+    },
+    {
+      "decode_tok_per_s": 56.27922054503618,
+      "gen_tokens": 32,
+      "prefill_tokens": 1024,
+      "state_o1_1sess_mib": 2.8125,
+      "state_o1_32sess_mib": 90.0,
+      "tpot_ms": 17.7685474375,
+      "ttft_ms": 18141.081833
+    },
+    {
+      "decode_tok_per_s": 55.75135936274635,
+      "gen_tokens": 32,
+      "prefill_tokens": 2048,
+      "state_o1_1sess_mib": 2.8125,
+      "state_o1_32sess_mib": 90.0,
+      "tpot_ms": 17.936782375,
+      "ttft_ms": 36921.272333
+    }
+  ],
+  "mamba_130m_dgpu": [
+    {
+      "decode_tok_per_s": 131.85443911064394,
+      "gen_tokens": 32,
+      "prefill_tokens": 128,
+      "state_o1_1sess_mib": 2.8125,
+      "state_o1_32sess_mib": 90.0,
+      "tpot_ms": 7.58412084375,
+      "ttft_ms": 961.8939250000001
+    },
+    {
+      "decode_tok_per_s": 132.6959421974817,
+      "gen_tokens": 32,
+      "prefill_tokens": 512,
+      "state_o1_1sess_mib": 2.8125,
+      "state_o1_32sess_mib": 90.0,
+      "tpot_ms": 7.53602546875,
+      "ttft_ms": 3876.6588610000003
+    },
+    {
+      "decode_tok_per_s": 131.7510146269153,
+      "gen_tokens": 32,
+      "prefill_tokens": 1024,
+      "state_o1_1sess_mib": 2.8125,
+      "state_o1_32sess_mib": 90.0,
+      "tpot_ms": 7.590074375,
+      "ttft_ms": 7830.951427999999
+    },
+    {
+      "decode_tok_per_s": 126.91801377909212,
+      "gen_tokens": 32,
+      "prefill_tokens": 2048,
+      "state_o1_1sess_mib": 2.8125,
+      "state_o1_32sess_mib": 90.0,
+      "tpot_ms": 7.879102187500001,
+      "ttft_ms": 15689.347017999999
+    }
+  ],
+  "mamba_130m_rattle_1t_160tok": {
+    "agg_tok_per_s": 44.53,
+    "avg_per_tok_ms": 22.451,
+    "hidden_hash": "272dbfa9300669dd",
+    "hwm_mb": 707.11,
+    "lang": "rattle_proved_o3_1t_concurrent",
+    "model": "mamba-130m-hf",
+    "rss_mb": 365.02,
+    "state_mib_per_session": 2.812,
+    "tokens_per_worker": 160,
+    "wall_ms": 3593.21,
+    "workers": 1
+  },
+  "qwen25_05b_dgpu": [
+    {
+      "decode_tok_per_s": 105.74675955002652,
+      "gen_tokens": 32,
+      "kv_cache_fp16_32sess_mib": 60.0,
+      "kv_cache_fp32_1sess_mib": 3.75,
+      "kv_cache_fp32_32sess_mib": 120.0,
+      "prefill_tokens": 128,
+      "tpot_ms": 9.456554548387096,
+      "ttft_ms": 809.307299
+    },
+    {
+      "decode_tok_per_s": 56.40483907303664,
+      "gen_tokens": 32,
+      "kv_cache_fp16_32sess_mib": 204.0,
+      "kv_cache_fp32_1sess_mib": 12.75,
+      "kv_cache_fp32_32sess_mib": 408.0,
+      "prefill_tokens": 512,
+      "tpot_ms": 17.72897532258066,
+      "ttft_ms": 5167.0887729999995
+    },
+    {
+      "decode_tok_per_s": 34.265276832404645,
+      "gen_tokens": 32,
+      "kv_cache_fp16_32sess_mib": 396.0,
+      "kv_cache_fp32_1sess_mib": 24.75,
+      "kv_cache_fp32_32sess_mib": 792.0,
+      "prefill_tokens": 1024,
+      "tpot_ms": 29.18406306451611,
+      "ttft_ms": 16147.099159
+    },
+    {
+      "decode_tok_per_s": 19.344762178058545,
+      "gen_tokens": 32,
+      "kv_cache_fp16_32sess_mib": 780.0,
+      "kv_cache_fp32_1sess_mib": 48.75,
+      "kv_cache_fp32_32sess_mib": 1560.0,
+      "prefill_tokens": 2048,
+      "tpot_ms": 51.69357941935478,
+      "ttft_ms": 55253.352266
+    }
+  ],
+  "qwen25_coder_15b_dgpu": [
+    {
+      "decode_tok_per_s": 46.60308525563458,
+      "gen_tokens": 32,
+      "kv_cache_fp16_32sess_mib": 140.0,
+      "kv_cache_fp32_1sess_mib": 8.75,
+      "kv_cache_fp32_32sess_mib": 280.0,
+      "prefill_tokens": 128,
+      "tpot_ms": 21.4578068064516,
+      "ttft_ms": 2192.7096
+    },
+    {
+      "decode_tok_per_s": 33.441621041975466,
+      "gen_tokens": 32,
+      "kv_cache_fp16_32sess_mib": 476.0,
+      "kv_cache_fp32_1sess_mib": 29.75,
+      "kv_cache_fp32_32sess_mib": 952.0,
+      "prefill_tokens": 512,
+      "tpot_ms": 29.90285664516124,
+      "ttft_ms": 10888.849038
+    },
+    {
+      "decode_tok_per_s": 23.50078397478209,
+      "gen_tokens": 32,
+      "kv_cache_fp16_32sess_mib": 924.0,
+      "kv_cache_fp32_1sess_mib": 57.75,
+      "kv_cache_fp32_32sess_mib": 1848.0,
+      "prefill_tokens": 1024,
+      "tpot_ms": 42.5517719354838,
+      "ttft_ms": 28070.519640000002
+    },
+    {
+      "decode_tok_per_s": 14.263993523359224,
+      "gen_tokens": 32,
+      "kv_cache_fp16_32sess_mib": 1820.0,
+      "kv_cache_fp32_1sess_mib": 113.75,
+      "kv_cache_fp32_32sess_mib": 3640.0,
+      "prefill_tokens": 2048,
+      "tpot_ms": 70.1065938064515,
+      "ttft_ms": 83460.177979
+    }
+  ],
+  "qwen25_coder_15b_info": {
+    "available": true,
+    "dim": 1536,
+    "head_dim": 128,
+    "layers": 28,
+    "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF (Q4_0)",
+    "n_heads": 12,
+    "n_kv_heads": 2,
+    "sanity_text": "The capital of France is Paris.<|im_end|>\n<|endoftext|>Human: Can you tell me",
+    "sanity_tpot_ms": 18.668060000000004,
+    "sanity_ttft_ms": 231.938356,
+    "vram_weights_plus_1kv_mib": 1001.46728515625
+  }
+}

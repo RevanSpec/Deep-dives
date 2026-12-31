@@ -1,0 +1,74 @@
+{
+  "benchmark": "lab06plus_p1_vram_spillover",
+  "primary_decoder": "Qwen2.5-Coder-1.5B-Instruct Q4_0",
+  "real_pcie_reload_ms": {
+    "bitnet_2b_497mib_ms": 96.22138,
+    "mamba_130m_342mib_ms": 56.286865,
+    "qwen25_coder_15b_ms": 126.232018,
+    "qwen25_coder_15b_vram_mib": 889.46728515625
+  },
+  "strategies_24_real_queries_under_6gib_pressure": {
+    "P1_antt_strict_reject": {
+      "accepted_reqs": 16,
+      "effective_req_per_s": 8.188342376201737,
+      "oom_crashes": 0,
+      "rejected_reqs": 8,
+      "rejection_rate_pct": 33.333333333333336,
+      "ttft_ms": {
+        "p50": 130.493648,
+        "p95": 134.708043,
+        "p99": 136.063054
+      },
+      "vram_peak_mib": 5246.0,
+      "wall_ms": 1953.997435
+    },
+    "P1_spillover_pcie_swap": {
+      "avg_swap_ms": 72.956150875,
+      "e2e_req_ms": {
+        "p50": 166.497791,
+        "p95": 177.515095,
+        "p99": 177.865256
+      },
+      "pcie_swaps": 16,
+      "rejected_reqs": 0,
+      "req_per_s": 6.014864977912492,
+      "swap_overhead_pct": 29.254759788089153,
+      "swap_overhead_total_ms": 1167.298414,
+      "tok_per_s": 24.059459911649967,
+      "ttft_ms": {
+        "p50": 129.648553,
+        "p95": 138.651641,
+        "p99": 148.988023
+      },
+      "vram_peak_mib": 5246.0,
+      "wall_ms": 3990.114506
+    },
+    "P4_plus_smart_hybrid_no_swap": {
+      "budget_6gib_ok": true,
+      "e2e_req_ms": {
+        "p50": 292.20061,
+        "p95": 1153.182094,
+        "p99": 1587.244713
+      },
+      "pcie_swaps": 0,
+      "rejected_reqs": 0,
+      "req_per_s": 12.130795872691403,
+      "tok_per_s": 48.52318349076561,
+      "ttft_ms": {
+        "p50": 156.865924,
+        "p95": 1089.2688799999999,
+        "p99": 1500.21354
+      },
+      "vram_peak_mib": 5246.0,
+      "wall_ms": 1978.435731
+    }
+  },
+  "vram_budget_mib": 6144.0,
+  "vram_pressure_setup": {
+    "base_models_plus_ctx_mib": 1438.0,
+    "budget_6gib_ok": true,
+    "pressured_vram_used_mib": 4734.0,
+    "real_kv_pool_reserved_mib": 3300,
+    "resident_p4_vram_mib": 5246.0
+  }
+}

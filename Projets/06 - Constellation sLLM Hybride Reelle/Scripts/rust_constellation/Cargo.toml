@@ -3,11 +3,13 @@ resolver = "2"
 members = [
     "crates/lab06_common",
     "crates/lab06_ffi_cdylib",
+    "crates/lab06_constellation_cdylib",
     "crates/lab06_phase0_dualgpu",
     "crates/lab06_ipc_bench",
     "crates/lab06_loaders",
     "crates/lab06_j2_mmap_infer",
     "crates/lab06_j3_j4_constellation",
+    "crates/lab06_plus_suite",
 ]
 
 [workspace.package]

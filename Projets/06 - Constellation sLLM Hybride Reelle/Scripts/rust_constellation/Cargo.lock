@@ -570,6 +570,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "lab06_constellation_cdylib"
+version = "0.1.0"
+dependencies = [
+ "cudarc",
+ "lab06_j3_j4_constellation",
+ "lab06_loaders",
+]
+
+[[package]]
 name = "lab06_ffi_cdylib"
 version = "0.1.0"
 dependencies = [
@@ -655,6 +664,21 @@ dependencies = [
  "rayon",
  "serde_json",
  "wgpu",
+]
+
+[[package]]
+name = "lab06_plus_suite"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "cudarc",
+ "lab06_common",
+ "lab06_j3_j4_constellation",
+ "lab06_loaders",
+ "libc",
+ "rayon",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

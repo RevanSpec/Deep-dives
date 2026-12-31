@@ -1,0 +1,219 @@
+{
+  "benchmark": "lab06plus_p3_shm_futex_and_ffi_master",
+  "rattle_master_orchestrator_p4_plus_ffi": [
+    {
+      "architecture": "Rattle proved-o3 Master (Router/Verif AnTT + Concurrent Mamba-130M 1T Simd8) -> dlopen FFI (Rust MiniLM + RTX A1000 Qwen2.5 + BitNet-2B)",
+      "axioms": [
+        "lab06_sys"
+      ],
+      "benchmark": "lab06plus_rattle_master_orchestrator_p4_plus",
+      "boot_ms": 378.462,
+      "concurrency": 8,
+      "e2e_req_ms": {
+        "p50": 277.003,
+        "p95": 407.654,
+        "p99": 407.654
+      },
+      "gen_tokens": 4,
+      "mem_mb": {
+        "hwm": 1499.52,
+        "rss": 1490.84
+      },
+      "n_reqs": 16,
+      "rattle_mode": "proved-o3",
+      "req_per_s": 22.015,
+      "route_counts_bitnet_mamba_qwen": [
+        6,
+        5,
+        5
+      ],
+      "tok_per_s": 88.058,
+      "tpot_ms": {
+        "p50": 11.462,
+        "p95": 48.061,
+        "p99": 48.061
+      },
+      "ttft_ms": {
+        "p50": 227.654,
+        "p95": 373.27,
+        "p99": 373.27
+      },
+      "vram_budget_mib": 6144,
+      "vram_committed_mib": 851,
+      "wall_ms": 726.793
+    },
+    {
+      "architecture": "Rattle proved-o3 Master (Router/Verif AnTT + Concurrent Mamba-130M 1T Simd8) -> dlopen FFI (Rust MiniLM + RTX A1000 Qwen2.5 + BitNet-2B)",
+      "axioms": [
+        "lab06_sys"
+      ],
+      "benchmark": "lab06plus_rattle_master_orchestrator_p4_plus",
+      "boot_ms": 356.014,
+      "concurrency": 6,
+      "e2e_req_ms": {
+        "p50": 239.485,
+        "p95": 449.521,
+        "p99": 465.779
+      },
+      "gen_tokens": 4,
+      "mem_mb": {
+        "hwm": 1514.2,
+        "rss": 1501.21
+      },
+      "n_reqs": 36,
+      "rattle_mode": "proved-o3",
+      "req_per_s": 23.614,
+      "route_counts_bitnet_mamba_qwen": [
+        12,
+        12,
+        12
+      ],
+      "tok_per_s": 94.455,
+      "tpot_ms": {
+        "p50": 24.318,
+        "p95": 38.022,
+        "p99": 39.529
+      },
+      "ttft_ms": {
+        "p50": 152.5,
+        "p95": 389.65,
+        "p99": 411.356
+      },
+      "vram_budget_mib": 6144,
+      "vram_committed_mib": 851,
+      "wall_ms": 1524.533
+    },
+    {
+      "architecture": "Rattle proved-o3 Master (Router/Verif AnTT + Concurrent Mamba-130M 1T Simd8) -> dlopen FFI (Rust MiniLM + RTX A1000 Qwen2.5 + BitNet-2B)",
+      "axioms": [
+        "lab06_sys"
+      ],
+      "benchmark": "lab06plus_rattle_master_orchestrator_p4_plus",
+      "boot_ms": 373.767,
+      "concurrency": 8,
+      "e2e_req_ms": {
+        "p50": 256.589,
+        "p95": 725.987,
+        "p99": 1006.161
+      },
+      "gen_tokens": 4,
+      "mem_mb": {
+        "hwm": 1532.23,
+        "rss": 1508.56
+      },
+      "n_reqs": 64,
+      "rattle_mode": "proved-o3",
+      "req_per_s": 23.516,
+      "route_counts_bitnet_mamba_qwen": [
+        22,
+        21,
+        21
+      ],
+      "tok_per_s": 94.064,
+      "tpot_ms": {
+        "p50": 27.514,
+        "p95": 44.954,
+        "p99": 47.361
+      },
+      "ttft_ms": {
+        "p50": 170.16,
+        "p95": 634.987,
+        "p99": 917.905
+      },
+      "vram_budget_mib": 6144,
+      "vram_committed_mib": 851,
+      "wall_ms": 2721.555
+    }
+  ],
+  "saturated_p4_e2e_n36_conc6": {
+    "mono_rust_p4": {
+      "e2e_req_ms": {
+        "p50": 245.052813,
+        "p95": 546.868524,
+        "p99": 576.0427149999999
+      },
+      "req_per_s": 18.434917410333327,
+      "tok_per_s": 73.73966964133331,
+      "ttft_ms": {
+        "p50": 154.185178,
+        "p95": 494.77495600000003,
+        "p99": 504.57650900000004
+      },
+      "wall_ms": 1952.815909
+    },
+    "shm_rattle_busy_spin_p4": {
+      "e2e_req_ms": {
+        "p50": 238.67577400000002,
+        "p95": 658.596669,
+        "p99": 680.466984
+      },
+      "req_per_s": 17.25717823222163,
+      "tok_per_s": 69.02871292888652,
+      "ttft_ms": {
+        "p50": 128.151851,
+        "p95": 579.7784300000001,
+        "p99": 617.9778190000001
+      },
+      "wall_ms": 2086.088439
+    },
+    "shm_rattle_spin200_futex_p4": {
+      "e2e_req_ms": {
+        "p50": 251.71962299999998,
+        "p95": 579.632663,
+        "p99": 608.321052
+      },
+      "req_per_s": 18.134255930126102,
+      "tok_per_s": 72.53702372050441,
+      "ttft_ms": {
+        "p50": 185.524035,
+        "p95": 523.961454,
+        "p99": 537.747353
+      },
+      "wall_ms": 1985.193114
+    },
+    "uds_rattle_blocking_p4": {
+      "e2e_req_ms": {
+        "p50": 222.699781,
+        "p95": 563.510658,
+        "p99": 603.733218
+      },
+      "req_per_s": 18.384400768538427,
+      "tok_per_s": 73.53760307415371,
+      "ttft_ms": {
+        "p50": 123.962802,
+        "p95": 513.705055,
+        "p99": 529.749652
+      },
+      "wall_ms": 1958.1818549999998
+    }
+  },
+  "shm_micro_and_idle_cpu": {
+    "shm_busy_spin": {
+      "burst_p50_us": 13.341,
+      "burst_p99_us": 17.923,
+      "idle_500ms_cpu_pct_of_1core": 98.0,
+      "paced_2ms_p50_us": 15.383,
+      "paced_2ms_p99_us": 43.077,
+      "spin_iters": 0,
+      "use_futex": false
+    },
+    "shm_pure_futex_spin0": {
+      "burst_p50_us": 16.182,
+      "burst_p99_us": 20.853,
+      "idle_500ms_cpu_pct_of_1core": 0.0,
+      "paced_2ms_p50_us": 60.502,
+      "paced_2ms_p99_us": 145.8,
+      "spin_iters": 0,
+      "use_futex": true
+    },
+    "shm_spin200_futex": {
+      "burst_p50_us": 15.301,
+      "burst_p99_us": 45.519,
+      "idle_500ms_cpu_pct_of_1core": 0.0,
+      "paced_2ms_p50_us": 133.022,
+      "paced_2ms_p99_us": 303.037,
+      "spin_iters": 200,
+      "use_futex": true
+    }
+  }
+}

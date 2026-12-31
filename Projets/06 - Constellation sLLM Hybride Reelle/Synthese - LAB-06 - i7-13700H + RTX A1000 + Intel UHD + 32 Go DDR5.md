@@ -30,7 +30,7 @@ tags:
 
 # 💻 Synthèse LAB-06 — Constellation sLLM Hybride Réelle (`i7-13700H + Intel UHD + RTX A1000 6GB`)
 
-← [[00 - Dashboard Projet|Dashboard LAB-06]] | [[02 - Protocole & Verification Phase 0 - LAB-06|Protocole & Phase 0]] | [[Projets/04 - Benchmark Architectures Reseaux de Neurones & Constellation sLLM/03 - Synthese Globale LAB-04 & Guide Constellation sLLM|LAB-04 Constellation Analytique]] | [[Projets/05 - Exploration Rattle-CUDA/Synthese - LAB-05 - i7-13700H + RTX A1000 + 32 Go DDR5|LAB-05 Rattle-CUDA]] | [[00 - Dashboard Lab|Dashboard Général du Lab]]
+← [[00 - Dashboard Projet|Dashboard LAB-06]] | [[03 - Blueprint Constellation Scientifique v1 (Synthese LAB-04 + LAB-05 + LAB-06+)|Blueprint Constellation Scientifique v1]] | [[02 - Protocole & Verification Phase 0 - LAB-06|Protocole & Phase 0]] | [[Projets/04 - Benchmark Architectures Reseaux de Neurones & Constellation sLLM/03 - Synthese Globale LAB-04 & Guide Constellation sLLM|LAB-04 Constellation]] | [[00 - Dashboard Lab|Dashboard Général du Lab]]
 
 > [!summary] Verdict Final LAB-06 — **OUI, l'architecture hybride bat le Tout-dGPU (`+18,4 %` débit, `-40,6 %` `TTFT P99`, `-342 MiB` VRAM, `+10,1 %` `tok/J`), MAIS elle échoue lourdement (`-67 %` à `-74 %`) dès qu'on place naïvement un expert 2B sur CPU/iGPU ou qu'on franchit une frontière réseau/JSON sur des étages fins ou des tenseurs**
 > 1. **Frontières multi-langages & IPC (`J1` + `J4`) — Loi des deux régimes** :
@@ -44,6 +44,12 @@ tags:
 >    - **`Rattle-CUDA proved-o3`** sur `Qwen2.5-0.5B-Instruct Q4_0` (`16/16` tokens bit-exact `"The capital of France is Paris."`) égale `Rust/CUDA` en débit (**`137,0` vs `137,4 tok/s`**), réduit le **`TTFT` de `-18,8 %`** (`73,3` vs `90,3 ms`) et économise **`-90,3 Mo` de RAM** (`546,1` vs `636,5 Mo`).
 >    - Sur **`Mamba-130M`** réel (`517 Mo SafeTensors`), **`Rattle proved-o3 1T Simd<f32, 8>` (`21,73 ms/tok`, `46,0 tok/s`) écrase `Rust 1T` (`42,28 ms/tok`) par `1,95×`**, mais en mono-requête multi-thread `Rust Rayon` (`13,66 ms/tok`) devance `Rattle 8T` (`28,85 ms/tok`) faute de thread-pool persistant dans Rattle (`96` barrières OS/token).
 >    - **`AnTT proved-o3`** prouve la couche critique (`rattle_safe_contracts`, 0 `unsafe`, 0 axiome) et bloque **`3 / 3` violations à la compilation** (`neg_vram_overflow`, `neg_mmap_oob`, `neg_route_oob`).
+
+> 4. **Extension `LAB-06+` (Points 1 à 4 — Percée du plafond thermique, `Mamba 198 tok/s CPU`, Long Contexte `2 048` & Saturation réelle `6 GiB VRAM`)** :
+>    - **Point 2 (`Mamba-130M` concurrent `K = 1 → 8`)** : **`Rattle proved-o3 1T Simd<f32, 8> × 8`** atteint **`198,40 tok/s` sur CPU DDR5** (`0 MiB` VRAM, `365 Mo` RSS) — **`1,99×`** devant `Rust 1T × 8` (`99,84 tok/s`), **`3,13×`** devant `Rust Rayon` sérialisé (`63,38 tok/s`), et **`1,54×` plus rapide que `Mamba-130M` sur la `RTX A1000`** (`128,6 tok/s`) !
+>    - **Point 3 (`SHM spin+futex` + Maître `Rattle proved-o3 → Rust cdylib`)** : `SHM spin+futex` ramène le CPU au repos de **`98,0 %` à `0,0 %`** et récupère `-101 ms` sous charge saturée. Surtout, l'orchestrateur maître **`P4+` `Rattle proved-o3` (`Router/Verif AnTT` + `Mamba 1T` concurrent → `dlopen` FFI `MiniLM` + `RTX Qwen/BitNet`, `851 MiB` VRAM)** atteint **`23,61 req/s` (`94,5 tok/s`)** à `N=36` (**`+28,2 %`** vs `P1`, **`-60,4 %` `TTFT P99`** à `411 ms`, `-125 Mo` RAM) et **perce le plafond thermique laptop à `N=64`** (**`23,52 req/s`**, **`+27,1 %`** vs `P1`, `TPOT P99 47,4 ms` vs `197,4 ms` sous `P4` Rayon).
+>    - **Point 4 (Séquences longues `L = 128 → 2 048` + `32` gen tok, incluant `Qwen2.5-Coder-1.5B-Instruct Q4_0` + `Q6_K`)** : **`Mamba-130M` CPU DDR5 (`TPOT` plat `17,6 → 17,9 ms`, état $O(1)$ `90 MiB` / 32 sess.) croise et bat `Qwen2.5-0.5B` dGPU dès `L = 512`** (`17,7 ms`), puis devient **`2,88×` plus rapide en `TPOT` à `L = 2 048`** (`17,9` vs `51,7 ms`) et **`3,91×`** face à `Qwen2.5-Coder-1.5B` (`70,1 ms`, dont le KV-cache `32` sessions atteint **`3 640 MiB`**, `40,4×` plus gros que Mamba !).
+>    - **Point 1 (Saturation réelle `6 144 MiB` VRAM sur `RTX A1000`, `5 246 MiB` actifs)** : le *PCIe swapping* réel (`56,3 ms` Mamba / `96,2 ms` BitNet / `126,2 ms` Qwen-1.5B) brûle **`29,3 %`** du temps total (`16` swaps) et effondre `P1` à **`6,01 req/s`** (`3,99 s`) ; le rejet strict `AnTT` évite tout OOM mais rejette **`33,3 %`** des requêtes (`8,19 req/s`) ; **`P4+` Hybride sans swap** sert **`24 / 24` requêtes (`0` swap, `0 %` rejet)** à **`12,13 req/s` (`1,98 s`, `2,02×` plus rapide que `P1 PCIe Swap`)** !
 
 ---
 
@@ -212,7 +218,69 @@ Le module pur **`rattle_safe_contracts`** (`0 unsafe`, **`0 axiome étranger`**,
 
 ---
 
-## 6. Règles Architecturales Définitives (Ce que `LAB-06` Corrige de `LAB-04`)
+## 6. Extension `LAB-06+` — Stress-Tests Réels (Points 1 à 4)
+
+Pour lever les 4 derniers angles morts apparus lors des campagnes `J1`–`J4`, **`LAB-06+`** ajoute un 5ᵉ vrai modèle ouvert (**`Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF` `Q4_0` + `output.weight Q6_K`**, `1 066,2 Mo`, SHA-256 `aa8353e0...`, `53,6 tok/s` sur `RTX A1000`, texte vérifié `"The capital of France is Paris."`), un kernel CUDA `gemv_q6_k_f32` + attention GQA *warp-shuffle*, le protocole `Linux SYS_futex` sur `POSIX SHM`, et un véritable **orchestrateur maître polyglotte `rattle_master_orchestrator` (`proved-o3`)**.
+
+![LAB-06+ Points 2 et 3 : Mamba-130M Rattle 1T concurrent 198 tok/s et Maître Rattle proved-o3 P4+ perçant le plafond thermique](Assets/lab06plus_rattle_1t_and_master_p4plus.png)
+
+### 6.1 Point 2 — Parallélisme multi-requêtes `Mamba-130M` : `Rattle proved-o3 1T Simd<f32, 8>` bat la `RTX A1000` (`1,54×`) sur CPU DDR5 (`lab06plus_p2_rattle_1t_mamba_concurrent.json`)
+
+Sur les **exactement mêmes poids réels `mamba-130m-hf` (`516,6 Mo SafeTensors`)**, chaque worker traite sa propre session (`2,81 MiB` d'état $O(1)$) sur 1 thread dédié (zéro `Mutex`, zéro barrière `Rayon`, poids `mmap` partagés en lecture seule) :
+
+| Concurrence $K$ *(1 thread/req.)* | `Rust 1T × K` (`tok/s` ↑ · `ms/tok`) | 🏆 **`Rattle proved-o3 1T Simd<f32, 8> × K`** (`tok/s` ↑ · `ms/tok`) | Ratio **`Rattle / Rust 1T`** | vs `Rust Rayon` sérialisé (`63,4 tok/s`) | vs **`RTX A1000` dGPU (`128,6 tok/s`)** |
+|---:|---:|---:|---:|---:|---:|
+| **`K = 1`** | `26,93 tok/s` (`37,13 ms`) | **`45,32 tok/s`** (`21,91 ms`) | **`1,68×`** | `0,71×` | `0,35×` |
+| **`K = 2`** | `50,27 tok/s` (`39,79 ms`) | **`67,02 tok/s`** (`29,00 ms`) | **`1,33×`** | **`1,06×`** *(bat Rayon à 2 cœurs !)* | `0,52×` |
+| **`K = 4`** | `85,55 tok/s` (`46,76 ms`) | **`147,07 tok/s`** (`26,99 ms`) | **`1,72×`** | **`2,32×`** | **`1,14×`** *(bat déjà la RTX !)* |
+| **`K = 6`** | `87,11 tok/s` (`68,87 ms`) | **`140,78 tok/s`** (`37,63 ms`) | **`1,62×`** | **`2,22×`** | **`1,09×`** |
+| **`K = 8`** | `99,84 tok/s` (`80,13 ms`) | **`198,40 tok/s`** (`38,41 ms`, **`365,1 Mo` RSS**) | **`1,99×`** | **`3,13×`** | **`1,54×` (pour `0 MiB` VRAM !)** |
+
+### 6.2 Point 3 — `POSIX SHM spin+futex` vs *busy-spin* & Orchestrateur Maître `Rattle proved-o3 → Rust cdylib` (`P4+`) (`lab06plus_p3_shm_futex_and_ffi_master.json`)
+
+| Banc / Mode (`Rattle proved-o3` Routeur + Vérif) | Latence rafale `P50 / P99` | Latence espacée `2 ms` `P50` | **CPU au repos (`500 ms`)** | `P4` Saturé `N=36` `Wall` (`req/s` · `TTFT P99`) | Enseignement clé |
+|---|---:|---:|---:|---:|---|
+| **`SHM busy-spin`** *(LAB-06 initial)* | `13,34 / 17,92 µs` | `15,38 µs` | **`98,0 %`** *(1 cœur brûlé !)* | `2 086,1 ms` (`17,26 req/s` · `618 ms`) | Vole 1 cœur à `Rayon` (`+6,8 %` wall) |
+| **`SHM spin(200) + SYS_futex`** | **`15,30 / 45,52 µs`** | `133,0 µs` | **`0,0 %`** | **`1 985,2 ms`** (`18,13 req/s` · `538 ms`) | **Récupère `-101 ms` (`76 %` de la perte) & `0 %` CPU idle** |
+| **`SHM futex pur (spin=0)`** | `16,18 / 20,85 µs` | `60,50 µs` | **`0,0 %`** | — | Réveil noyau stable (`P99 20,9 µs` en rafale) |
+| **`UDS Binaire Rattle`** *(bloquant)* | — | — | **`0,0 %`** | **`1 958,2 ms`** (`18,38 req/s` · `530 ms`) | Quasi-identique au Mono (`1 952,8 ms`, `+0,27 %`) |
+
+Et en inversant la maîtrise pour faire de **`Rattle proved-o3`** le **processus maître** (`rattle_master_orchestrator` : `Router/Verif AnTT` + `Mamba-130M 1T Simd8` concurrent → `dlopen` FFI zéro-copie dans `liblab06_constellation_cdylib.so` pour `MiniLM` + `RTX A1000` `Qwen2.5 + BitNet-2B`, `851 MiB` VRAM, `boot 356–378 ms`) :
+
+| Charge $N$ *(conc.)* | `P1 Tout-dGPU` (`req/s` · `TTFT P99`) | `P4` Hybride `Rust Rayon` (`req/s` · `TTFT P99`) | 🏆 **`P4+` Maître `Rattle proved-o3` + `Mamba 1T` → FFI CUDA** | Gain **`P4+` vs `P1`** |
+|---|---:|---:|---|---|
+| **`N = 16`** *(8)* | `17,52 req/s` · `886,6 ms` | `20,74 req/s` · `621,2 ms` | **`22,02 req/s`** (`88,1 tok/s`) · **`TTFT P99 373,3 ms`** (`TPOT P99 48,1 ms`) | **`+25,7 %` débit · `-57,9 %` P99** |
+| **`N = 36`** *(6)* | `18,42 req/s` · `1 038,4 ms` | `19,48 req/s` · `616,6 ms` | **`23,61 req/s`** (`94,5 tok/s`) · **`TTFT P99 411,4 ms`** (`TPOT P99 39,5 ms`, **`1 501 Mo` RSS `-125 Mo`**) | **`+28,2 %` débit · `-60,4 %` P99** |
+| **`N = 64`** *(8)* | `18,50 req/s` · `1 575,8 ms` | `18,44 req/s` · `1 263,8 ms` *(plafond 100 °C)* | **`23,52 req/s`** (`94,1 tok/s`) · **`TTFT P99 917,9 ms`** (**`TPOT P99 47,4 ms`** vs `197,4 ms` P4 !) | **`+27,1 %` débit *(perce le mur thermique !)* · `-41,8 %` P99** |
+
+![LAB-06+ Points 4 et 1 : Séquences longues L=128 à 2048 et saturation réelle 6 GiB VRAM PCIe Swap vs AnTT vs P4+](Assets/lab06plus_long_context_and_vram_spillover.png)
+
+### 6.3 Point 4 — Vraies séquences longues (`L = 128 → 2 048` + `32` tokens générés) : point de croisement empirique $L^* = 512$ (`lab06plus_p4_long_context.json`)
+
+| Modèle & Tier Silicium | `L = 128` (`TTFT` · `TPOT` · `KV/State 32 sess.`) | `L = 512` (`TTFT` · `TPOT` · `32 sess.`) | `L = 1 024` (`TTFT` · `TPOT` · `32 sess.`) | `L = 2 048` (`TTFT` · `TPOT` · `32 sess.`) | Complexité vérifiée |
+|---|---|---|---|---|---|
+| **`Qwen2.5-0.5B Q4_0`** *(RTX dGPU)* | `0,81 s` · `9,46 ms` · `120 MiB` | `5,17 s` · `17,73 ms` · `408 MiB` | `16,15 s` · `29,18 ms` · `792 MiB` | `55,25 s` · **`51,69 ms`** (`19,3 tok/s`) · **`1 560 MiB`** | $O(L^2)$ prefill · $O(L)$ KV (`5,5×` ralentissement TPOT) |
+| **`Qwen2.5-Coder-1.5B Q4_0`** *(RTX dGPU)* | `2,19 s` · `21,46 ms` · `280 MiB` | `10,89 s` · `29,90 ms` · `952 MiB` | `28,07 s` · `42,55 ms` · `1 848 MiB` | `83,46 s` · **`70,11 ms`** (`14,3 tok/s`) · **`3 640 MiB`** *(FP16: `1 820 MiB`)* | $O(L^2)$ prefill · $O(L)$ KV (`3,3×` ralentissement TPOT) |
+| **`BitNet-2B I2_S`** *(30L, 5 KV)* | `750 MiB` KV (`32` sess. FP32) | `2 550 MiB` | `4 950 MiB` | **`9 750 MiB`** *(FP16: **`4 875 MiB`** — explose 6 GiB !)* | KV-cache `2,7×` plus lourd que Qwen-1.5B |
+| 🏆 **`Mamba-130M`** *(RTX dGPU)* | `0,96 s` · **`7,58 ms`** · **`90 MiB`** | `3,88 s` · **`7,54 ms`** · **`90 MiB`** | `7,83 s` · **`7,59 ms`** · **`90 MiB`** | **`15,69 s`** · **`7,88 ms`** (`127 tok/s`) · **`90 MiB`** | **$O(L)$ prefill · $O(1)$ TPOT & État (`40,4×` < Qwen-1.5B !)** |
+| 🏆 **`Mamba-130M`** *(CPU DDR5 · `0 MiB` VRAM)* | `2,19 s` · `17,59 ms` · `90 MiB RAM` | `9,12 s` · **`17,70 ms`** · `90 MiB` | `18,14 s` · **`17,77 ms`** · `90 MiB` | **`36,92 s`** · **`17,94 ms`** (`55,8 tok/s`) · `90 MiB` | **Dès `L = 512`, `Mamba CPU` égale/bat `Qwen-0.5B dGPU` (`2,88×` en TPOT à `2 048`) !** |
+
+*(Vérifié aussi en `Rattle proved-o3 1T` sur `160` tokens : `22,45 ms/tok` strictement constant, `2,812 MiB` d'état, `365,0 Mo` RSS.)*
+
+### 6.4 Point 1 — Saturation réelle `6 144 MiB` VRAM sur `RTX A1000` : *PCIe Swapping* vs Rejet `AnTT` vs `P4+` Hybride (`lab06plus_p1_vram_spillover.json`)
+
+Charge réelle sur `RTX A1000 6GB` : **`Qwen2.5-Coder-1.5B Q4_0` (`889,5 MiB`)** + `Qwen2.5-0.5B` + `BitNet-2B` (`496,9 MiB`) + pool réel KV-cache `3 300 MiB` alloué en VRAM = **`5 246 / 6 144 MiB` (`85,4 %`)**, ne laissant plus la place d'héberger simultanément `BitNet` et `Mamba` (`342,1 MiB`) sur le dGPU.
+Temps réels mesurés de rechargement PCIe (`mmap` → `RTX A1000`) : **`Mamba-130M = 56,3 ms`** · **`BitNet-2B = 96,2 ms`** · **`Qwen2.5-Coder-1.5B = 126,2 ms`**.
+
+| Stratégie sous pression réelle `5 246 / 6 144 MiB` (`24` requêtes) | `Wall` (s ↓) | Débit effectif (`req/s` ↑) | Requêtes servies / rejetées | Swaps PCIe & temps perdu | `VRAM` pic / OOM | Verdict |
+|---|---:|---:|---:|---:|---:|---|
+| **`P1_spillover_pcie_swap`** *(Tout-dGPU avec éviction PCIe)* | `3,990 s` | `6,01 req/s` (`24,1 tok/s`) | `24 / 24` (`0 %` rejet) | **`16` swaps · `1 167 ms` (`29,3 %` du wall !)** | `5 246 MiB` / `0` | **Effondré par le *PCIe thrashing*** (`73 ms`/swap moy.) |
+| **`P1_antt_strict_reject`** *(Tout-dGPU garde-fou `AnTT`)* | `1,954 s` | `8,19 req/s` | **`16 / 24` (`33,3 %` rejetés !)** | `0` swap | `5 246 MiB` / **`0` OOM** | Sûr (zéro crash OOM) mais perd 1/3 du trafic |
+| 🏆 **`P4+` Hybride sans swap** *(RTX `Qwen1.5B+BitNet` \|\| CPU `Mamba`)* | **`1,978 s`** | **`12,13 req/s`** (`48,5 tok/s`) | **`24 / 24` (`0 %` rejet)** | **`0` swap (`0 ms`)** | `5 246 MiB` / **`0` OOM** | **`2,02×` plus rapide que `PCIe Swap`, `+48,1 %` débit effectif vs `AnTT Reject` !** |
+
+---
+
+## 7. Règles Architecturales Définitives (Ce que `LAB-06` + `LAB-06+` Corrigent de `LAB-04`)
 
 | Dimension | Hypothèse analytique `LAB-04` (`EX24`) | Réalité mesurée `LAB-06` (Vrais poids `2,2 Go` + `IPC` + 3 tiers silicium) |
 |---|---|---|
@@ -225,8 +293,9 @@ Le module pur **`rattle_safe_contracts`** (`0 unsafe`, **`0 axiome étranger`**,
 
 ---
 
-## 7. Données Brutes & Reproductibilité
+## 8. Données Brutes, Reproductibilité & Architecture Cible
 
+- **Blueprint de la 1ʳᵉ Constellation Scientifique (`LAB-04` + `LAB-05` + `LAB-06+`)** : [[03 - Blueprint Constellation Scientifique v1 (Synthese LAB-04 + LAB-05 + LAB-06+)|03 - Blueprint Constellation Scientifique v1 (Math, Physique, Code Sciences, Validation, Lean 4, Rédaction)]]
 - **JSON consolidé machine** : `Resultats/results_lab06_i7_13700h_rtx_a1000.json` & `Resultats/latest_results.json`
-- **JSON détaillés par jalon** : `phase0_v03_dualgpu.json`, `j1_rattle_ffi.json`, `j1_ipc_boundaries.json`, `j2_full_4models.json`, `j2_rattle_router_verif.json`, `j2_rattle_vs_rust_qwen_5runs.json`, `j2_rattle_mamba_1t.json`, `j2_rattle_mamba_8t.json`, `j2_rattle_bitnet_1t.json`, `j2_rattle_bitnet_8t.json`, `j3_heterogeneous_placement.json`, `j4_concurrent_constellation.json`.
+- **JSON détaillés par jalon (`16` fichiers)** : `phase0_v03_dualgpu.json`, `j1_rattle_ffi.json`, `j1_ipc_boundaries.json`, `j2_full_4models.json`, `j2_rattle_router_verif.json`, `j2_rattle_vs_rust_qwen_5runs.json`, `j2_rattle_mamba_1t.json`, `j2_rattle_mamba_8t.json`, `j2_rattle_bitnet_1t.json`, `j2_rattle_bitnet_8t.json`, `j3_heterogeneous_placement.json`, `j4_concurrent_constellation.json`, `lab06plus_p1_vram_spillover.json`, `lab06plus_p2_rattle_1t_mamba_concurrent.json`, `lab06plus_p3_shm_futex_and_ffi_master.json`, `lab06plus_p4_long_context.json`.
 - **Scripts reproductibles** : `Scripts/run_lab06_benchmarks.py` · `Scripts/generate_charts.py` · `Scripts/README.md`.

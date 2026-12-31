@@ -1,0 +1,15 @@
+[package]
+name = "lab06_plus_suite"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+cudarc.workspace = true
+lab06_common = { path = "../lab06_common" }
+lab06_j3_j4_constellation = { path = "../lab06_j3_j4_constellation" }
+lab06_loaders = { path = "../lab06_loaders" }
+libc.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

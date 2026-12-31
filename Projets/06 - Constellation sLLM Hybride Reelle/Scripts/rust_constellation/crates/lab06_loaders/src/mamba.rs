@@ -47,6 +47,29 @@ fn matvec_f32_par(w: &[f32], x: &[f32], bias: Option<&[f32]>, out: &mut [f32], c
     });
 }
 
+fn matvec_f32_seq(w: &[f32], x: &[f32], bias: Option<&[f32]>, out: &mut [f32], cols: usize) {
+    let ch = cols / 4;
+    for (r, y) in out.iter_mut().enumerate() {
+        let row = &w[r * cols..(r + 1) * cols];
+        let mut s0 = 0.0f32;
+        let mut s1 = 0.0f32;
+        let mut s2 = 0.0f32;
+        let mut s3 = 0.0f32;
+        for i in 0..ch {
+            let j = i * 4;
+            s0 += row[j] * x[j];
+            s1 += row[j + 1] * x[j + 1];
+            s2 += row[j + 2] * x[j + 2];
+            s3 += row[j + 3] * x[j + 3];
+        }
+        let mut s = (s0 + s1) + (s2 + s3);
+        for j in (ch * 4)..cols {
+            s += row[j] * x[j];
+        }
+        *y = s + bias.map_or(0.0, |b| b[r]);
+    }
+}
+
 pub struct MambaState {
     pub conv_state: Vec<Vec<f32>>, // [24][1536 * 4]
     pub ssm_state: Vec<Vec<f32>>,  // [24][1536 * 16]
@@ -199,5 +222,84 @@ impl<'a> Mamba130MCpu<'a> {
         let mut logits = vec![0.0f32; MAMBA_VOCAB];
         matvec_f32_par(emb, &xn, None, &mut logits, MAMBA_DIM);
         Ok((xn, logits))
+    }
+
+    /// Pas récurrent O(1) strictement mono-thread (zéro Rayon, pour concurrence 1 thread / requête).
+    pub fn step_token_1t(
+        &self,
+        token_id: usize,
+        state: &mut MambaState,
+    ) -> Result<Vec<f32>, String> {
+        let emb = self.st.tensor_f32("backbone.embeddings.weight")?;
+        let mut x = emb[token_id * MAMBA_DIM..(token_id + 1) * MAMBA_DIM].to_vec();
+        let mut xn = vec![0.0f32; MAMBA_DIM];
+        let mut xz = vec![0.0f32; MAMBA_INNER * 2];
+        let mut x_conv = vec![0.0f32; MAMBA_INNER];
+        let mut x_dbl = vec![0.0f32; MAMBA_DT_RANK + 2 * MAMBA_STATE];
+        let mut dt = vec![0.0f32; MAMBA_INNER];
+        let mut y_ssm = vec![0.0f32; MAMBA_INNER];
+        let mut out_proj = vec![0.0f32; MAMBA_DIM];
+
+        for l in 0..MAMBA_LAYERS {
+            let pfx = format!("backbone.layers.{l}");
+            let nw = self.st.tensor_f32(&format!("{pfx}.norm.weight"))?;
+            let ss: f32 = x.iter().map(|&v| v * v).sum();
+            let inv = 1.0f32 / (ss / (MAMBA_DIM as f32) + MAMBA_RMS_EPS).sqrt();
+            for i in 0..MAMBA_DIM {
+                xn[i] = x[i] * inv * nw[i];
+            }
+            matvec_f32_seq(self.st.tensor_f32(&format!("{pfx}.mixer.in_proj.weight"))?, &xn, None, &mut xz, MAMBA_DIM);
+            let conv_w = self.st.tensor_f32(&format!("{pfx}.mixer.conv1d.weight"))?;
+            let conv_b = self.st.tensor_f32(&format!("{pfx}.mixer.conv1d.bias"))?;
+            let cstate = &mut state.conv_state[l];
+            for e in 0..MAMBA_INNER {
+                let cs = &mut cstate[e * MAMBA_CONV_K..(e + 1) * MAMBA_CONV_K];
+                cs[0] = cs[1]; cs[1] = cs[2]; cs[2] = cs[3]; cs[3] = xz[e];
+                let cw = &conv_w[e * MAMBA_CONV_K..(e + 1) * MAMBA_CONV_K];
+                let v = cs[0] * cw[0] + cs[1] * cw[1] + cs[2] * cw[2] + cs[3] * cw[3] + conv_b[e];
+                x_conv[e] = silu(v);
+            }
+            matvec_f32_seq(self.st.tensor_f32(&format!("{pfx}.mixer.x_proj.weight"))?, &x_conv, None, &mut x_dbl, MAMBA_INNER);
+            let dt_raw = &x_dbl[0..MAMBA_DT_RANK];
+            let b_vec = &x_dbl[MAMBA_DT_RANK..MAMBA_DT_RANK + MAMBA_STATE];
+            let c_vec = &x_dbl[MAMBA_DT_RANK + MAMBA_STATE..MAMBA_DT_RANK + 2 * MAMBA_STATE];
+            matvec_f32_seq(
+                self.st.tensor_f32(&format!("{pfx}.mixer.dt_proj.weight"))?,
+                dt_raw,
+                Some(self.st.tensor_f32(&format!("{pfx}.mixer.dt_proj.bias"))?),
+                &mut dt,
+                MAMBA_DT_RANK,
+            );
+            let a_log = self.st.tensor_f32(&format!("{pfx}.mixer.A_log"))?;
+            let d_skip = self.st.tensor_f32(&format!("{pfx}.mixer.D"))?;
+            let z_branch = &xz[MAMBA_INNER..2 * MAMBA_INNER];
+            let ssm_st = &mut state.ssm_state[l];
+            for e in 0..MAMBA_INNER {
+                let dte = softplus(dt[e]);
+                let xe = x_conv[e];
+                let al = &a_log[e * MAMBA_STATE..(e + 1) * MAMBA_STATE];
+                let h_e = &mut ssm_st[e * MAMBA_STATE..(e + 1) * MAMBA_STATE];
+                let mut sum = 0.0f32;
+                for n in 0..MAMBA_STATE {
+                    let a = -al[n].exp();
+                    let da = (dte * a).exp();
+                    let hn = da * h_e[n] + dte * b_vec[n] * xe;
+                    h_e[n] = hn;
+                    sum += hn * c_vec[n];
+                }
+                y_ssm[e] = (sum + d_skip[e] * xe) * silu(z_branch[e]);
+            }
+            matvec_f32_seq(self.st.tensor_f32(&format!("{pfx}.mixer.out_proj.weight"))?, &y_ssm, None, &mut out_proj, MAMBA_INNER);
+            for i in 0..MAMBA_DIM {
+                x[i] += out_proj[i];
+            }
+        }
+        let nfw = self.st.tensor_f32("backbone.norm_f.weight")?;
+        let ss: f32 = x.iter().map(|&v| v * v).sum();
+        let inv = 1.0f32 / (ss / (MAMBA_DIM as f32) + MAMBA_RMS_EPS).sqrt();
+        for i in 0..MAMBA_DIM {
+            xn[i] = x[i] * inv * nfw[i];
+        }
+        Ok(xn)
     }
 }

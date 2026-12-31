@@ -382,6 +382,254 @@ fn bench_mamba_real(path: &str, n_threads: usize) {
     );
 }
 
+/// LAB-06+ Point 2 & 4 : Exécution concurrente multi-requêtes de `Mamba-130M` en `Rattle proved-o3 1T Simd<f32, 8>`
+/// Partage un seul jeu de poids en lecture seule entre `n_workers` threads indépendants (0 Mutex, 0 barrière intra-token!).
+fn bench_mamba_concurrent(path: &str, n_workers: usize, n_tokens_per_worker: usize, warmup_toks: usize) {
+    let slot = lab06_mmap_open(path.as_bytes(), 0);
+    assert!(slot >= 0);
+    let fsz = lab06_mmap_size(slot) as usize;
+    let mut lb = vec![0u8; 8];
+    assert!(8 <= lb.len());
+    assert!(lab06_mmap_read(slot, 0, &mut lb, 8) == 0);
+    let hlen = u64_le(&lb, 0) as usize;
+    assert!(check_mmap_slice(fsz, 8, hlen));
+    let base = checked_mmap_end(fsz, 8, hlen);
+    let mut hdr = vec![0u8; hlen];
+    assert!(hlen <= hdr.len());
+    assert!(lab06_mmap_read(slot, 8, &mut hdr, hlen) == 0);
+
+    let dim: usize = 768;
+    let inner: usize = 1536;
+    let n_st: usize = 16;
+    let dt_rank: usize = 48;
+    let n_layers: usize = 24;
+
+    let mut w_norm: Vec<Vec<f32>> = Vec::new();
+    let mut w_in: Vec<Vec<f32>> = Vec::new();
+    let mut w_conv: Vec<Vec<f32>> = Vec::new();
+    let mut b_conv: Vec<Vec<f32>> = Vec::new();
+    let mut w_xp: Vec<Vec<f32>> = Vec::new();
+    let mut w_dt: Vec<Vec<f32>> = Vec::new();
+    let mut b_dt: Vec<Vec<f32>> = Vec::new();
+    let mut a_log: Vec<Vec<f32>> = Vec::new();
+    let mut d_skip: Vec<Vec<f32>> = Vec::new();
+    let mut w_out: Vec<Vec<f32>> = Vec::new();
+
+    let mut l = 0usize;
+    while l < n_layers {
+        w_norm.push(load_st_f32(slot, fsz, base, &hdr, format!("\"backbone.layers.{}.norm.weight\"", l).as_bytes()));
+        w_in.push(load_st_f32(slot, fsz, base, &hdr, format!("\"backbone.layers.{}.mixer.in_proj.weight\"", l).as_bytes()));
+        w_conv.push(load_st_f32(slot, fsz, base, &hdr, format!("\"backbone.layers.{}.mixer.conv1d.weight\"", l).as_bytes()));
+        b_conv.push(load_st_f32(slot, fsz, base, &hdr, format!("\"backbone.layers.{}.mixer.conv1d.bias\"", l).as_bytes()));
+        w_xp.push(load_st_f32(slot, fsz, base, &hdr, format!("\"backbone.layers.{}.mixer.x_proj.weight\"", l).as_bytes()));
+        w_dt.push(load_st_f32(slot, fsz, base, &hdr, format!("\"backbone.layers.{}.mixer.dt_proj.weight\"", l).as_bytes()));
+        b_dt.push(load_st_f32(slot, fsz, base, &hdr, format!("\"backbone.layers.{}.mixer.dt_proj.bias\"", l).as_bytes()));
+        a_log.push(load_st_f32(slot, fsz, base, &hdr, format!("\"backbone.layers.{}.mixer.A_log\"", l).as_bytes()));
+        d_skip.push(load_st_f32(slot, fsz, base, &hdr, format!("\"backbone.layers.{}.mixer.D\"", l).as_bytes()));
+        w_out.push(load_st_f32(slot, fsz, base, &hdr, format!("\"backbone.layers.{}.mixer.out_proj.weight\"", l).as_bytes()));
+        l += 1;
+    }
+    let norm_f = load_st_f32(slot, fsz, base, &hdr, b"\"backbone.norm_f.weight\"");
+    let (emb_s, _emb_e) = find_st_offsets(&hdr, b"\"backbone.embeddings.weight\"");
+
+    // Précharge 16 embeddings réels pour accès sans contention mmap/fd pendant les threads concurrents
+    let mut emb_bank: Vec<Vec<f32>> = Vec::new();
+    let sample_ids: [usize; 8] = [2859, 1000, 1001, 1002, 1003, 1004, 1005, 1006];
+    let mut emb_raw = vec![0u8; dim * 4];
+    let mut si = 0usize;
+    while si < 8 {
+        let abs_e = base + emb_s + sample_ids[si] * dim * 4;
+        assert!(check_mmap_slice(fsz, abs_e, dim * 4));
+        assert!(dim * 4 <= emb_raw.len());
+        assert!(lab06_mmap_read(slot, abs_e as u64, &mut emb_raw, dim * 4) == 0);
+        let mut ev = vec![0.0_f32; dim];
+        let mut d = 0usize;
+        while d < dim { ev[d] = f32_le(&emb_raw, d * 4); d += 1; }
+        emb_bank.push(ev);
+        si += 1;
+    }
+    lab06_mmap_close(slot);
+
+    let r_wn = &w_norm;
+    let r_wi = &w_in;
+    let r_wc = &w_conv;
+    let r_bc = &b_conv;
+    let r_wx = &w_xp;
+    let r_wd = &w_dt;
+    let r_bd = &b_dt;
+    let r_al = &a_log;
+    let r_ds = &d_skip;
+    let r_wo = &w_out;
+    let r_nf = &norm_f;
+    let r_eb = &emb_bank;
+
+    let mut worker_hashes = vec![0u64; n_workers];
+    let mut worker_ms = vec![0.0_f64; n_workers];
+
+    // Warmup rapide 1 token sur 1 thread pour réchauffer le cache L3
+    if warmup_toks > 0 {
+        let mut x = r_eb[0].clone();
+        let mut xn = vec![0.0_f32; dim];
+        let mut xz = vec![0.0_f32; inner * 2];
+        let mut x_conv = vec![0.0_f32; inner];
+        let mut x_dbl = vec![0.0_f32; dt_rank + 2 * n_st];
+        let mut dt = vec![0.0_f32; inner];
+        let mut y_ssm = vec![0.0_f32; inner];
+        let mut out_p = vec![0.0_f32; dim];
+        let mut conv_st = vec![vec![0.0_f32; inner * 4]; n_layers];
+        let mut ssm_st = vec![vec![0.0_f32; inner * n_st]; n_layers];
+        let mut w_i = 0usize;
+        while w_i < warmup_toks {
+            let mut d = 0usize;
+            while d < dim { x[d] = r_eb[w_i % 8][d]; d += 1; }
+            let mut ly = 0usize;
+            while ly < n_layers {
+                let mut ss = 0.0_f32;
+                d = 0; while d < dim { ss += x[d] * x[d]; d += 1; }
+                let inv = 1.0_f32 / (ss / (dim as f32) + 1e-5_f32).sqrt();
+                d = 0; while d < dim { xn[d] = x[d] * inv * r_wn[ly][d]; d += 1; }
+                matvec_f32_simd(&r_wi[ly], &xn, None, &mut xz, dim, 1);
+                let mut e = 0usize;
+                while e < inner {
+                    let c0 = e * 4;
+                    conv_st[ly][c0] = conv_st[ly][c0 + 1];
+                    conv_st[ly][c0 + 1] = conv_st[ly][c0 + 2];
+                    conv_st[ly][c0 + 2] = conv_st[ly][c0 + 3];
+                    conv_st[ly][c0 + 3] = xz[e];
+                    let v = conv_st[ly][c0] * r_wc[ly][c0] + conv_st[ly][c0 + 1] * r_wc[ly][c0 + 1]
+                        + conv_st[ly][c0 + 2] * r_wc[ly][c0 + 2] + conv_st[ly][c0 + 3] * r_wc[ly][c0 + 3] + r_bc[ly][e];
+                    x_conv[e] = v / (1.0_f32 + (-v).exp());
+                    e += 1;
+                }
+                matvec_f32_simd(&r_wx[ly], &x_conv, None, &mut x_dbl, inner, 1);
+                matvec_f32_simd(&r_wd[ly], &x_dbl[0..dt_rank], Some(&r_bd[ly]), &mut dt, dt_rank, 1);
+                e = 0;
+                while e < inner {
+                    let dte = if dt[e] > 20.0_f32 { dt[e] } else { (1.0_f32 + dt[e].exp()).ln() };
+                    let xe = x_conv[e];
+                    let base_n = e * n_st;
+                    let mut sum = 0.0_f32;
+                    let mut n = 0usize;
+                    while n < n_st {
+                        let a = -r_al[ly][base_n + n].exp();
+                        let da = (dte * a).exp();
+                        let hn = da * ssm_st[ly][base_n + n] + dte * x_dbl[dt_rank + n] * xe;
+                        ssm_st[ly][base_n + n] = hn;
+                        sum += hn * x_dbl[dt_rank + n_st + n];
+                        n += 1;
+                    }
+                    let zb = xz[inner + e];
+                    y_ssm[e] = (sum + r_ds[ly][e] * xe) * (zb / (1.0_f32 + (-zb).exp()));
+                    e += 1;
+                }
+                matvec_f32_simd(&r_wo[ly], &y_ssm, None, &mut out_p, inner, 1);
+                d = 0; while d < dim { x[d] += out_p[d]; d += 1; }
+                ly += 1;
+            }
+            w_i += 1;
+        }
+    }
+
+    let t_wall0 = lab06_now_ns();
+    thread::scope(|sc| {
+        let mut h_rem = worker_hashes.as_mut_slice();
+        let mut m_rem = worker_ms.as_mut_slice();
+        let mut wid = 0usize;
+        while wid < n_workers {
+            let (h_slot, h_rest) = h_rem.split_at_mut(1);
+            let (m_slot, m_rest) = m_rem.split_at_mut(1);
+            h_rem = h_rest;
+            m_rem = m_rest;
+            sc.spawn(move || {
+                let mut conv_st = vec![vec![0.0_f32; inner * 4]; n_layers];
+                let mut ssm_st = vec![vec![0.0_f32; inner * n_st]; n_layers];
+                let mut x = vec![0.0_f32; dim];
+                let mut xn = vec![0.0_f32; dim];
+                let mut xz = vec![0.0_f32; inner * 2];
+                let mut x_conv = vec![0.0_f32; inner];
+                let mut x_dbl = vec![0.0_f32; dt_rank + 2 * n_st];
+                let mut dt = vec![0.0_f32; inner];
+                let mut y_ssm = vec![0.0_f32; inner];
+                let mut out_p = vec![0.0_f32; dim];
+                let tw0 = lab06_now_ns();
+                let mut stp = 0usize;
+                while stp < n_tokens_per_worker {
+                    let eidx = if stp < 5 { stp } else { stp % 8 };
+                    let mut d = 0usize;
+                    while d < dim { x[d] = r_eb[eidx][d]; d += 1; }
+                    let mut ly = 0usize;
+                    while ly < n_layers {
+                        let mut ss = 0.0_f32;
+                        d = 0; while d < dim { ss += x[d] * x[d]; d += 1; }
+                        let inv = 1.0_f32 / (ss / (dim as f32) + 1e-5_f32).sqrt();
+                        d = 0; while d < dim { xn[d] = x[d] * inv * r_wn[ly][d]; d += 1; }
+                        matvec_f32_simd(&r_wi[ly], &xn, None, &mut xz, dim, 1);
+                        let mut e = 0usize;
+                        while e < inner {
+                            let c0 = e * 4;
+                            conv_st[ly][c0] = conv_st[ly][c0 + 1];
+                            conv_st[ly][c0 + 1] = conv_st[ly][c0 + 2];
+                            conv_st[ly][c0 + 2] = conv_st[ly][c0 + 3];
+                            conv_st[ly][c0 + 3] = xz[e];
+                            let v = conv_st[ly][c0] * r_wc[ly][c0] + conv_st[ly][c0 + 1] * r_wc[ly][c0 + 1]
+                                + conv_st[ly][c0 + 2] * r_wc[ly][c0 + 2] + conv_st[ly][c0 + 3] * r_wc[ly][c0 + 3] + r_bc[ly][e];
+                            x_conv[e] = v / (1.0_f32 + (-v).exp());
+                            e += 1;
+                        }
+                        matvec_f32_simd(&r_wx[ly], &x_conv, None, &mut x_dbl, inner, 1);
+                        matvec_f32_simd(&r_wd[ly], &x_dbl[0..dt_rank], Some(&r_bd[ly]), &mut dt, dt_rank, 1);
+                        e = 0;
+                        while e < inner {
+                            let dte = if dt[e] > 20.0_f32 { dt[e] } else { (1.0_f32 + dt[e].exp()).ln() };
+                            let xe = x_conv[e];
+                            let base_n = e * n_st;
+                            let mut sum = 0.0_f32;
+                            let mut n = 0usize;
+                            while n < n_st {
+                                let a = -r_al[ly][base_n + n].exp();
+                                let da = (dte * a).exp();
+                                let hn = da * ssm_st[ly][base_n + n] + dte * x_dbl[dt_rank + n] * xe;
+                                ssm_st[ly][base_n + n] = hn;
+                                sum += hn * x_dbl[dt_rank + n_st + n];
+                                n += 1;
+                            }
+                            let zb = xz[inner + e];
+                            y_ssm[e] = (sum + r_ds[ly][e] * xe) * (zb / (1.0_f32 + (-zb).exp()));
+                            e += 1;
+                        }
+                        matvec_f32_simd(&r_wo[ly], &y_ssm, None, &mut out_p, inner, 1);
+                        d = 0; while d < dim { x[d] += out_p[d]; d += 1; }
+                        ly += 1;
+                    }
+                    let mut ss = 0.0_f32;
+                    d = 0; while d < dim { ss += x[d] * x[d]; d += 1; }
+                    let inv = 1.0_f32 / (ss / (dim as f32) + 1e-5_f32).sqrt();
+                    d = 0; while d < dim { xn[d] = x[d] * inv * r_nf[d]; d += 1; }
+                    stp += 1;
+                }
+                m_slot[0] = ((lab06_now_ns() - tw0) as f64) / 1_000_000.0;
+                h_slot[0] = hash_f32_q4(&xn, 64);
+            });
+            wid += 1;
+        }
+    });
+    let wall_ms = ((lab06_now_ns() - t_wall0) as f64) / 1_000_000.0;
+    let total_toks = (n_workers * n_tokens_per_worker) as f64;
+    let agg_tok_s = total_toks / (wall_ms / 1000.0);
+    let mut sum_w_ms = 0.0_f64;
+    let mut wi = 0usize;
+    while wi < n_workers { sum_w_ms += worker_ms[wi]; wi += 1; }
+    let avg_tok_ms = (sum_w_ms / (n_workers as f64)) / (n_tokens_per_worker as f64);
+    let rss = (lab06_vm_rss_kb() as f64) / 1024.0;
+    let hwm = (lab06_vm_hwm_kb() as f64) / 1024.0;
+    println!(
+        "{{\"model\":\"mamba-130m-hf\",\"lang\":\"rattle_proved_o3_1t_concurrent\",\"workers\":{},\"tokens_per_worker\":{},\"wall_ms\":{:.3},\"avg_per_tok_ms\":{:.3},\"agg_tok_per_s\":{:.2},\"hidden_hash\":\"{:016x}\",\"state_mib_per_session\":{:.3},\"rss_mb\":{:.2},\"hwm_mb\":{:.2}}}",
+        n_workers, n_tokens_per_worker, wall_ms, avg_tok_ms, agg_tok_s, worker_hashes[0],
+        (n_layers * inner * (n_st + 4) * 4) as f64 / (1024.0 * 1024.0),
+        rss, hwm
+    );
+}
+
 fn skip_gguf_val(hdr: &[u8], pos: &mut usize, vt: u32) {
     if vt == 0 || vt == 1 || vt == 7 { *pos += 1; }
     else if vt == 2 || vt == 3 { *pos += 2; }
@@ -532,12 +780,16 @@ fn bench_bitnet_real(path: &str, n_threads: usize) {
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {
-        eprintln!("Usage: rattle_bitnet_mamba <mamba|bitnet> <model_path> [threads]");
+        eprintln!("Usage: rattle_bitnet_mamba <mamba|mamba_concurrent|bitnet> <model_path> [threads|workers] [tokens_per_worker] [warmup]");
         return;
     }
     let nt: usize = if args.len() >= 4 { args[3].parse::<usize>().unwrap_or(N_THREADS) } else { N_THREADS };
     if args[1] == "mamba" {
         bench_mamba_real(&args[2], nt);
+    } else if args[1] == "mamba_concurrent" {
+        let toks: usize = if args.len() >= 5 { args[4].parse::<usize>().unwrap_or(8) } else { 8 };
+        let warm: usize = if args.len() >= 6 { args[5].parse::<usize>().unwrap_or(1) } else { 1 };
+        bench_mamba_concurrent(&args[2], nt, toks, warm);
     } else if args[1] == "bitnet" {
         bench_bitnet_real(&args[2], nt);
     }

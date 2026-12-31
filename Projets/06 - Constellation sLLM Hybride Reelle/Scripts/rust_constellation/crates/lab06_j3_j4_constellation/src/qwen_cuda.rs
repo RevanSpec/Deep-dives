@@ -58,6 +58,7 @@ pub struct Qwen2CudaEngine {
     pub cfg: Qwen2Config,
     f_q4: CudaFunction,
     f_q8: CudaFunction,
+    f_q6k: CudaFunction,
     f_rms: CudaFunction,
     f_rope: CudaFunction,
     f_gqa: CudaFunction,
@@ -67,8 +68,11 @@ pub struct Qwen2CudaEngine {
     layers: Vec<QwenGpuLayer>,
     d_out_norm: CudaSlice<f32>,
     d_lm_head: CudaSlice<u8>,
+    lm_head_type: lab06_loaders::gguf::GgmlType,
+    emb_is_q8: bool,
     pub vram_allocated_mib: f64,
     pub max_kv_slots: usize,
+    pub max_seq: usize,
     scratch: Mutex<QwenScratch>,
 }
 
@@ -87,6 +91,7 @@ impl Qwen2CudaEngine {
 
         let f_q4 = module.load_function("gemv_q4_0_f32").map_err(|e| e.to_string())?;
         let f_q8 = module.load_function("gemv_q8_0_f32").map_err(|e| e.to_string())?;
+        let f_q6k = module.load_function("gemv_q6_k_f32").map_err(|e| e.to_string())?;
         let f_rms = module.load_function("rms_norm_f32").map_err(|e| e.to_string())?;
         let f_rope = module.load_function("rope_and_kv_store_f32").map_err(|e| e.to_string())?;
         let f_gqa = module.load_function("gqa_decode_attn_f32").map_err(|e| e.to_string())?;
@@ -126,7 +131,12 @@ impl Qwen2CudaEngine {
         let on = gguf.tensor_f32("output_norm.weight")?;
         total_bytes += on.len() * 4;
         let d_out_norm = stream.clone_htod(on).map_err(|e| e.to_string())?;
-        let lm = gguf.tensor_bytes("output.weight")?;
+        let lm_name = if gguf.tensors.contains_key("output.weight") { "output.weight" } else { "token_embd.weight" };
+        let lm_ti = gguf.tensors.get(lm_name).ok_or_else(|| format!("missing {lm_name}"))?;
+        let lm_head_type = lm_ti.ggml_type;
+        let emb_ti = gguf.tensors.get("token_embd.weight").ok_or("missing token_embd.weight")?;
+        let emb_is_q8 = emb_ti.ggml_type == lab06_loaders::gguf::GgmlType::Q8_0;
+        let lm = gguf.tensor_bytes(lm_name)?;
         total_bytes += lm.len();
         let d_lm_head = stream.clone_htod(lm).map_err(|e| e.to_string())?;
 
@@ -174,6 +184,7 @@ impl Qwen2CudaEngine {
             cfg,
             f_q4,
             f_q8,
+            f_q6k,
             f_rms,
             f_rope,
             f_gqa,
@@ -183,8 +194,11 @@ impl Qwen2CudaEngine {
             layers,
             d_out_norm,
             d_lm_head,
+            lm_head_type,
+            emb_is_q8,
             vram_allocated_mib,
             max_kv_slots,
+            max_seq,
             scratch: Mutex::new(scratch),
         })
     }
@@ -202,7 +216,7 @@ impl Qwen2CudaEngine {
         sc.next_slot = sc.next_slot.wrapping_add(1);
 
         let emb_bytes = gguf.tensor_bytes("token_embd.weight")?;
-        let row_stride = (self.cfg.dim / 32) * 18;
+        let row_stride = if self.emb_is_q8 { (self.cfg.dim / 32) * 34 } else { (self.cfg.dim / 32) * 18 };
         let c = &self.cfg;
         let null_ptr: u64 = 0;
 
@@ -238,7 +252,18 @@ impl Qwen2CudaEngine {
         for step in 0..total_steps {
             let tid = if step < prompt_ids.len() { prompt_ids[step] } else { cur_tok };
             let need_logits = step + 1 >= prompt_ids.len();
-            dequant_q4_0_row(&emb_bytes[tid * row_stride..(tid + 1) * row_stride], &mut sc_ref.x_host);
+            let row_slice = &emb_bytes[tid * row_stride..(tid + 1) * row_stride];
+            if self.emb_is_q8 {
+                for b in 0..(self.cfg.dim / 32) {
+                    let blk = &row_slice[b * 34..(b + 1) * 34];
+                    let d = half::f16::from_le_bytes([blk[0], blk[1]]).to_f32();
+                    for j in 0..32 {
+                        sc_ref.x_host[b * 32 + j] = (blk[2 + j] as i8 as f32) * d;
+                    }
+                }
+            } else {
+                dequant_q4_0_row(row_slice, &mut sc_ref.x_host);
+            }
             self.stream.memcpy_htod(&sc_ref.x_host, &mut sc_ref.d_x).map_err(|e| e.to_string())?;
 
             let pos_i = step as i32;
@@ -266,7 +291,17 @@ impl Qwen2CudaEngine {
             if need_logits {
                 unsafe {
                     self.stream.launch_builder(&self.f_rms).arg(&sc_ref.d_x).arg(&self.d_out_norm).arg(&mut sc_ref.d_xn).arg(&dim_i).arg(&eps).launch(cfg_rms).unwrap();
-                    self.stream.launch_builder(&self.f_q8).arg(&self.d_lm_head).arg(&sc_ref.d_xn).arg(&mut sc_ref.d_logits).arg(&vocab_i).arg(&dim_i).launch(cfg_lm).unwrap();
+                    match self.lm_head_type {
+                        lab06_loaders::gguf::GgmlType::Q4_0 => {
+                            self.stream.launch_builder(&self.f_q4).arg(&self.d_lm_head).arg(&sc_ref.d_xn).arg(&null_ptr).arg(&mut sc_ref.d_logits).arg(&vocab_i).arg(&dim_i).launch(cfg_lm).unwrap();
+                        }
+                        lab06_loaders::gguf::GgmlType::Q6K => {
+                            self.stream.launch_builder(&self.f_q6k).arg(&self.d_lm_head).arg(&sc_ref.d_xn).arg(&mut sc_ref.d_logits).arg(&vocab_i).arg(&dim_i).launch(cfg_lm).unwrap();
+                        }
+                        _ => {
+                            self.stream.launch_builder(&self.f_q8).arg(&self.d_lm_head).arg(&sc_ref.d_xn).arg(&mut sc_ref.d_logits).arg(&vocab_i).arg(&dim_i).launch(cfg_lm).unwrap();
+                        }
+                    }
                     self.stream.launch_builder(&self.f_argmax).arg(&sc_ref.d_logits).arg(&vocab_i).arg(&mut sc_ref.d_top_idx).arg(&mut sc_ref.d_top_val).launch(cfg_rms).unwrap();
                 }
                 let top = self.stream.clone_dtoh(&sc_ref.d_top_idx).map_err(|e| e.to_string())?;

@@ -292,12 +292,15 @@ extern "C" __global__ void gqa_decode_attn_f32(
     float q_val = q[h * head_dim + d];
     float inv_sqrt_d = rsqrtf((float)head_dim);
 
-    __shared__ float s_dot[128];
+    __shared__ float s_warp[4];
     __shared__ float s_m;
     __shared__ float s_l;
     __shared__ float s_alpha;
     __shared__ float s_w;
 
+    int lane = d & 31;
+    int wid = d >> 5;
+    int nwarps = head_dim >> 5;
     float acc = 0.0f;
     if (d == 0) {
         s_m = -1e30f;
@@ -307,15 +310,13 @@ extern "C" __global__ void gqa_decode_attn_f32(
 
     for (int t = 0; t < seq_len; ++t) {
         size_t koff = (size_t)t * (size_t)kv_dim + (size_t)kvh * (size_t)head_dim;
-        s_dot[d] = q_val * k_cache[koff + d];
+        float prod = warp_reduce_sum(q_val * k_cache[koff + d]);
+        if (lane == 0) s_warp[wid] = prod;
         __syncthreads();
-        // Parallel reduction across head_dim (power of 2: 64 or 128)
-        for (int stride = head_dim >> 1; stride > 0; stride >>= 1) {
-            if (d < stride) s_dot[d] += s_dot[d + stride];
-            __syncthreads();
-        }
         if (d == 0) {
-            float score = s_dot[0] * inv_sqrt_d;
+            float dot = 0.0f;
+            for (int w = 0; w < nwarps; ++w) dot += s_warp[w];
+            float score = dot * inv_sqrt_d;
             float m_new = fmaxf(s_m, score);
             float alpha = expf(s_m - m_new);
             float w = expf(score - m_new);
@@ -405,6 +406,67 @@ extern "C" __global__ void argmax_f32(
         out_idx[0] = s_idx[0];
         out_val[0] = s_val[0];
     }
+}
+
+// ============================================================================
+// 10. GGUF Q6_K GEMV (210B/block of 256 elems: ql[128]+qh[64]+scales[16]+fp16 d)
+//     1 warp (32 lanes) per output row — used for Qwen2.5-Coder-1.5B output.weight
+// ============================================================================
+extern "C" __global__ void gemv_q6_k_f32(
+    const uint8_t* __restrict__ w_q6k,
+    const float* __restrict__ x,
+    float* __restrict__ y,
+    int rows,
+    int cols
+) {
+    int warp_id = (blockIdx.x * blockDim.x + threadIdx.x) >> 5;
+    int lane = threadIdx.x & 31;
+    if (warp_id >= rows) return;
+
+    int nb = cols >> 8; // cols / 256
+    const uint8_t* row_ptr = w_q6k + (size_t)warp_id * (size_t)nb * 210u;
+    int is = lane >> 4; // 0 for 0..15, 1 for 16..31
+
+    float sum = 0.0f;
+    for (int b = 0; b < nb; ++b) {
+        const uint8_t* bp = row_ptr + (size_t)b * 210u;
+        const uint8_t* ql = bp;
+        const uint8_t* qh = bp + 128;
+        const int8_t* sc = (const int8_t*)(bp + 192);
+        uint16_t d_bits = (uint16_t)bp[208] | ((uint16_t)bp[209] << 8);
+        float d = fp16_to_f32(d_bits);
+        const float* xb = x + (b << 8);
+
+        // First half (0..128)
+        uint8_t ql0 = ql[lane];
+        uint8_t ql1 = ql[lane + 32];
+        uint8_t qh0 = qh[lane];
+        int q1 = (int)((ql0 & 0xFu) | (((qh0 >> 0) & 3u) << 4)) - 32;
+        int q2 = (int)((ql1 & 0xFu) | (((qh0 >> 2) & 3u) << 4)) - 32;
+        int q3 = (int)((ql0 >> 4)   | (((qh0 >> 4) & 3u) << 4)) - 32;
+        int q4 = (int)((ql1 >> 4)   | (((qh0 >> 6) & 3u) << 4)) - 32;
+        float acc0 = (float)sc[is + 0] * (float)q1 * xb[lane + 0]
+                   + (float)sc[is + 2] * (float)q2 * xb[lane + 32]
+                   + (float)sc[is + 4] * (float)q3 * xb[lane + 64]
+                   + (float)sc[is + 6] * (float)q4 * xb[lane + 96];
+
+        // Second half (128..256)
+        uint8_t ql2 = ql[64 + lane];
+        uint8_t ql3 = ql[96 + lane];
+        uint8_t qh1 = qh[32 + lane];
+        int q5 = (int)((ql2 & 0xFu) | (((qh1 >> 0) & 3u) << 4)) - 32;
+        int q6 = (int)((ql3 & 0xFu) | (((qh1 >> 2) & 3u) << 4)) - 32;
+        int q7 = (int)((ql2 >> 4)   | (((qh1 >> 4) & 3u) << 4)) - 32;
+        int q8 = (int)((ql3 >> 4)   | (((qh1 >> 6) & 3u) << 4)) - 32;
+        float acc1 = (float)sc[8 + is + 0] * (float)q5 * xb[128 + lane + 0]
+                   + (float)sc[8 + is + 2] * (float)q6 * xb[128 + lane + 32]
+                   + (float)sc[8 + is + 4] * (float)q7 * xb[128 + lane + 64]
+                   + (float)sc[8 + is + 6] * (float)q8 * xb[128 + lane + 96];
+
+        sum = fmaf(d, acc0 + acc1, sum);
+    }
+    sum = warp_reduce_sum(sum);
+    if (lane == 0) y[warp_id] = sum;
 }
 
 // ============================================================================

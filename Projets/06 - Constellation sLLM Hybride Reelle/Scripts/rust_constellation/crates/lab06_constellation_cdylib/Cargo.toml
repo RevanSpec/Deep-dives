@@ -1,0 +1,12 @@
+[package]
+name = "lab06_constellation_cdylib"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+cudarc.workspace = true
+lab06_j3_j4_constellation = { path = "../lab06_j3_j4_constellation" }
+lab06_loaders = { path = "../lab06_loaders" }
