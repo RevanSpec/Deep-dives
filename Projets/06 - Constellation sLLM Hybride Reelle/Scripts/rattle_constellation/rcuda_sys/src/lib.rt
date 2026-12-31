@@ -1,0 +1,413 @@
+#![targets("x86_64-linux")]
+
+//! rcuda_sys — Bindings FFI Driver API CUDA + cuBLAS pour Rattle (Voie A directe).
+//! Les contrats formels sur les primitives de transfert, allocation, GEMM et lancement
+//! servent d'axiomes de frontière Host <-> GPU pour les programmes `proved-o3`.
+
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct RcKernelArgs {
+    pub slots: [u64; 24],
+    pub count: u32,
+    pub _pad: u32,
+}
+
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct RcGemmArgs {
+    pub transa: i32,
+    pub transb: i32,
+    pub m: i32,
+    pub n: i32,
+    pub k: i32,
+    pub lda: i32,
+    pub ldb: i32,
+    pub ldc: i32,
+    pub alpha: f32,
+    pub beta: f32,
+    pub a: u64,
+    pub b: u64,
+    pub c: u64,
+}
+
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct Ex02Args {
+    pub y_in: u64,
+    pub x: u64,
+    pub y_out: u64,
+    pub alpha: u64,
+    pub beta: u64,
+    pub gamma: u64,
+    pub scale_ptr: u64,
+    pub step_k: i32,
+    pub n: i32,
+}
+
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct Ex10WriteArgs {
+    pub k_tab: u64,
+    pub v_tab: u64,
+    pub k_pool: u64,
+    pub v_pool: u64,
+    pub tab_idx: u64,
+    pub phys_blk: u64,
+    pub blk_off: u64,
+    pub layer_scale: f32,
+    pub layer_idx: i32,
+    pub n_tokens: i32,
+    pub _pad: i32,
+}
+
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct Ex10AttnArgs {
+    pub q_tab: u64,
+    pub k_pool: u64,
+    pub v_pool: u64,
+    pub tab_idx: u64,
+    pub block_table: u64,
+    pub ctx_lens: u64,
+    pub req_ids: u64,
+    pub out: u64,
+    pub req_sum: u64,
+    pub req_l2: u64,
+    pub layer_scale: f32,
+    pub inv_sqrt_d: f32,
+    pub layer_idx: i32,
+    pub max_blks: i32,
+    pub pool_blocks: i32,
+    pub accum_stats: i32,
+}
+
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct Ex11RopeArgs {
+    pub q: u64,
+    pub k: u64,
+    pub v: u64,
+    pub k_cache: u64,
+    pub v_cache: u64,
+    pub cos_tab: u64,
+    pub sin_tab: u64,
+    pub pos_ptr: u64,
+}
+
+unsafe extern "C" {
+    #[total]
+    pub safe fn rcuda_init(flags: u32) -> i32
+        requires { flags ≡ 0 };
+
+    #[total]
+    pub safe fn rcuda_device_count() -> i32;
+
+    #[total]
+    pub safe fn rcuda_ctx_create(flags: u32, ordinal: i32) -> u64;
+
+    #[total]
+    pub safe fn rcuda_ctx_destroy(ctx: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_ctx_sync() -> i32;
+
+    #[total]
+    pub safe fn rcuda_stream_create(flags: u32) -> u64;
+
+    #[total]
+    pub safe fn rcuda_stream_sync(stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_stream_destroy(stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_stream_wait_event(stream: u64, ev: u64, flags: u32) -> i32;
+
+    #[total]
+    pub safe fn rcuda_event_create(flags: u32) -> u64;
+
+    #[total]
+    pub safe fn rcuda_event_record(ev: u64, stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_event_sync(ev: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_event_elapsed_ms(ev_start: u64, ev_end: u64) -> f32;
+
+    #[total]
+    pub safe fn rcuda_event_destroy(ev: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_module_load_ptx(ptx: &[u8]) -> u64;
+
+    #[total]
+    pub safe fn rcuda_module_load_ptx_file(path: &[u8]) -> u64;
+
+    #[total]
+    pub safe fn rcuda_module_get_func(module: u64, name: &[u8]) -> u64;
+
+    #[total]
+    pub safe fn rcuda_module_unload(module: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_mem_alloc(bytes: usize) -> u64;
+
+    #[total]
+    pub safe fn rcuda_mem_alloc_zero(bytes: usize) -> u64;
+
+    #[total]
+    pub safe fn rcuda_mem_free(dptr: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_mem_alloc_async(bytes: usize, stream: u64) -> u64;
+
+    #[total]
+    pub safe fn rcuda_mem_free_async(dptr: u64, stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_mem_get_free_bytes() -> u64;
+
+    #[total]
+    pub safe fn rcuda_memset_zero_async(dptr: u64, bytes: usize, stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_pinned_alloc(bytes: usize, flags: u32) -> u64;
+
+    #[total]
+    pub safe fn rcuda_pinned_free(hptr: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_pinned_copy_from_f32(hptr: u64, src: &[f32]) -> i32;
+
+    #[total]
+    pub safe fn rcuda_pinned_copy_to_f32(dst: &mut [f32], hptr: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_htod_pinned_async(dst_dev: u64, src_host_ptr: u64, bytes: usize, stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_dtoh_pinned_async(dst_host_ptr: u64, src_dev: u64, bytes: usize, stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_htod_u8(dst: u64, src: &[u8], stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_dtoh_u8(dst: &mut [u8], src: u64, stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_htod_u16(dst: u64, src: &[u16], stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_dtoh_u16(dst: &mut [u16], src: u64, stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_htod_i32(dst: u64, src: &[i32], stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_dtoh_i32(dst: &mut [i32], src: u64, stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_htod_u32(dst: u64, src: &[u32], stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_dtoh_u32(dst: &mut [u32], src: u64, stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_htod_u64(dst: u64, src: &[u64], stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_dtoh_u64(dst: &mut [u64], src: u64, stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_htod_f32(dst: u64, src: &[f32], stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_dtoh_f32(dst: &mut [f32], src: u64, stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_htod_f64(dst: u64, src: &[f64], stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_dtoh_f64(dst: &mut [f64], src: u64, stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_dtod_async(dst: u64, src: u64, bytes: usize, stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_stream_begin_capture(stream: u64, mode: u32) -> i32;
+
+    #[total]
+    pub safe fn rcuda_stream_end_capture_and_instantiate(stream: u64) -> u64;
+
+    #[total]
+    pub safe fn rcuda_graph_launch(exec: u64, stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_graph_exec_destroy(exec: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_launch_generic(
+        func: u64,
+        gx: u32,
+        gy: u32,
+        gz: u32,
+        bx: u32,
+        by: u32,
+        bz: u32,
+        shared_mem: u32,
+        stream: u64,
+        args: &RcKernelArgs,
+    ) -> i32;
+
+    #[total]
+    pub safe fn rcuda_cublas_create(stream: u64) -> u64;
+
+    #[total]
+    pub safe fn rcuda_cublas_set_stream(handle: u64, stream: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_cublas_destroy(handle: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_cublas_sgemm(handle: u64, cfg: &RcGemmArgs) -> i32;
+
+    #[total]
+    pub safe fn rcuda_cublas_gemm_f16_acc32(handle: u64, cfg: &RcGemmArgs) -> i32;
+
+    #[total]
+    pub safe fn rcuda_cublas_gemm_f16_acc16(handle: u64, cfg: &RcGemmArgs) -> i32;
+
+    #[total]
+    pub safe fn rcuda_file_read_f32(path: &[u8], dst: &mut [f32]) -> i32;
+
+    #[total]
+    pub safe fn rcuda_launch_3ptr_u32(
+        func: u64,
+        gx: u32,
+        bx: u32,
+        stream: u64,
+        p0: u64,
+        p1: u64,
+        p2: u64,
+        n: u32,
+    ) -> i32
+        requires { (0 < bx) × (gx * bx ≤ n) };
+
+    #[total]
+    pub safe fn rcuda_launch_ex02(
+        func: u64,
+        gx: u32,
+        bx: u32,
+        stream: u64,
+        args: &Ex02Args,
+    ) -> i32;
+
+    #[total]
+    pub safe fn rcuda_launch_ex10_write(
+        func: u64,
+        gx: u32,
+        gy: u32,
+        bx: u32,
+        stream: u64,
+        args: &Ex10WriteArgs,
+    ) -> i32;
+
+    #[total]
+    pub safe fn rcuda_launch_ex10_attn(
+        func: u64,
+        gx: u32,
+        gy: u32,
+        bx: u32,
+        stream: u64,
+        args: &Ex10AttnArgs,
+    ) -> i32;
+
+    #[total]
+    pub safe fn rcuda_launch_ex11_gen_mat(
+        func: u64,
+        gx: u32,
+        bx: u32,
+        stream: u64,
+        out: u64,
+        n: u64,
+        mul: u64,
+        seed_off: u64,
+        scale: f32,
+    ) -> i32;
+
+    #[total]
+    pub safe fn rcuda_launch_1ptr(func: u64, gx: u32, bx: u32, stream: u64, p0: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_launch_2ptr(func: u64, gx: u32, bx: u32, stream: u64, p0: u64, p1: u64) -> i32;
+
+    #[total]
+    pub safe fn rcuda_launch_2ptr_i32(
+        func: u64,
+        gx: u32,
+        bx: u32,
+        stream: u64,
+        p0: u64,
+        p1: u64,
+        a0: i32,
+    ) -> i32;
+
+    #[total]
+    pub safe fn rcuda_launch_3ptr_i32(
+        func: u64,
+        gx: u32,
+        bx: u32,
+        stream: u64,
+        p0: u64,
+        p1: u64,
+        p2: u64,
+        a0: i32,
+    ) -> i32;
+
+    #[total]
+    pub safe fn rcuda_launch_4ptr_3i32(
+        func: u64,
+        gx: u32,
+        gy: u32,
+        bx: u32,
+        stream: u64,
+        p0: u64,
+        p1: u64,
+        p2: u64,
+        p3: u64,
+        a0: i32,
+        a1: i32,
+        a2: i32,
+    ) -> i32;
+
+    #[total]
+    pub safe fn rcuda_launch_5ptr(
+        func: u64,
+        gx: u32,
+        gy: u32,
+        bx: u32,
+        stream: u64,
+        p0: u64,
+        p1: u64,
+        p2: u64,
+        p3: u64,
+        p4: u64,
+    ) -> i32;
+
+    #[total]
+    pub safe fn rcuda_launch_ex11_rope(
+        func: u64,
+        gx: u32,
+        gy: u32,
+        bx: u32,
+        stream: u64,
+        args: &Ex11RopeArgs,
+    ) -> i32;
+
+    #[total]
+    pub safe fn rcuda_vm_rss_kb() -> u64;
+
+    #[total]
+    pub safe fn rcuda_vm_hwm_kb() -> u64;
+}

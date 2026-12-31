@@ -1,0 +1,13 @@
+[package]
+name = "lab06_phase0_dualgpu"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+cudarc.workspace = true
+lab06_common = { path = "../lab06_common" }
+pollster.workspace = true
+rayon.workspace = true
+serde_json.workspace = true
+wgpu.workspace = true

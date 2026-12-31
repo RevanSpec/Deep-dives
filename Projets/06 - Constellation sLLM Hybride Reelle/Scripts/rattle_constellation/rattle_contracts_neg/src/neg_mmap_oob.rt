@@ -1,0 +1,9 @@
+#![targets("x86_64-linux")]
+use rattle_safe_contracts::checked_mmap_end;
+
+// Bug volontaire #2 : lecture SafeTensors / GGUF hors bornes du fichier mappé
+#[unconfined]
+fn main() {
+    let end = checked_mmap_end(428_700_000, 428_699_000, 4096);
+    println!("{}", end);
+}

@@ -1,0 +1,1 @@
+{"model":"bitnet-b1.58-2B-4T-i2s","lang":"rattle_proved_o3_simd8","threads":8,"layers":30,"step_ms":135.573,"tok_per_s":7.38,"out_hash":"96d02e99a93c4672","rss_mb":1018.83,"hwm_mb":1020.34}

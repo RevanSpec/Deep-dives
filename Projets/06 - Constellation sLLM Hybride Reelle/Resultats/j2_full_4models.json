@@ -1,0 +1,324 @@
+{
+  "benchmark": "lab06_j2_mmap_real_weights",
+  "infer_bitnet_2b_cpu": {
+    "full_30layer_step_ms": 60.32405966666667,
+    "hidden_hash": "589d2d00effe4b28",
+    "i2s_verify_blk0_attn_q": {
+      "code0_minus1": 89810,
+      "code1_zero": 82834,
+      "code2_plus1": 89500,
+      "code3_unused": 0,
+      "scale_f32": 1.2188547849655151,
+      "ternary_valid": true
+    },
+    "model": "microsoft/bitnet-b1.58-2B-4T-gguf",
+    "tok_per_s_cpu_ddr5": 16.577133659864923
+  },
+  "infer_mamba_130m_cpu": {
+    "backbone_24l_hash": "e3dfeecef52e75b8",
+    "backbone_24l_step_ms": 13.6583055,
+    "backbone_24l_tok_per_s": 73.21552442943965,
+    "generated_token_ids": [
+      265,
+      273,
+      253,
+      187
+    ],
+    "hidden_hash": "a2b2e2e09d51b032",
+    "model": "state-spaces/mamba-130m-hf",
+    "prefill_8tok_ms": 115.708382,
+    "step_tpot_with_lm_head_ms": 17.900582,
+    "tok_per_s_with_lm_head": 55.86410542405828
+  },
+  "infer_qwen25_cpu_vs_cuda": {
+    "cpu_qwen25_05b": {
+      "text": "The capital of France is Paris.<|im_end|>\n<|endoftext|>Human resources are the core of",
+      "tok_per_s": 52.919008635613125,
+      "tokens": [
+        785,
+        6722,
+        315,
+        9625,
+        374,
+        12095,
+        13,
+        151645,
+        198,
+        151643,
+        33975,
+        4963,
+        525,
+        279,
+        6200,
+        315
+      ],
+      "tpot_ms": 18.896801466666666,
+      "ttft_ms": 216.701347
+    },
+    "cuda_qwen25_05b": {
+      "speedup_vs_cpu_tpot": 2.595673032474646,
+      "text": "The capital of France is Paris.<|im_end|>\n<|endoftext|>Human resources are the core of",
+      "tok_per_s": 137.3604436207539,
+      "tokens": [
+        785,
+        6722,
+        315,
+        9625,
+        374,
+        12095,
+        13,
+        151645,
+        198,
+        151643,
+        33975,
+        4963,
+        525,
+        279,
+        6200,
+        315
+      ],
+      "tpot_ms": 7.280116266666667,
+      "ttft_ms": 90.290654
+    },
+    "gen_tokens": 16,
+    "h2d_transfer": {
+      "layer_upload_ms": 50.058032000000004,
+      "pageable_gb_s": 9.39006101216441,
+      "pageable_ms": 45.024464,
+      "payload_mb": 422.782464,
+      "pinned_dma_gb_s": 12.639732356617397,
+      "pinned_dma_ms": 33.448688,
+      "pinned_speedup_dma": 1.346075636808236,
+      "pinned_stage_ms": 41.544934
+    },
+    "prompt_tokens": 15,
+    "telemetry": {
+      "cpu_mhz": 3061.50155,
+      "cpu_temp_c": 59.0,
+      "ddr5_temp_c": 42.0,
+      "dgpu_power_w": 20.16,
+      "dgpu_sm_mhz": 1552.0,
+      "dgpu_temp_c": 39.19,
+      "dgpu_vram_total_mib": 6144.0,
+      "dgpu_vram_used_mib": 478.0,
+      "igpu_mhz": 0.0,
+      "proc_hwm_mb": 1439.8671875,
+      "proc_pss_mb": 550.6201171875,
+      "proc_rss_mb": 636.4921875
+    },
+    "tokens_exact_match": true,
+    "vram_budget_ok_6gib": true,
+    "vram_used_mib": 478.0
+  },
+  "mmap_bitnet_2b_gguf": {
+    "mmap_cold": {
+      "effective_gb_s": 3.682836679354384,
+      "file_mb": 1187.80128,
+      "hwm_mb": 1439.8671875,
+      "n_tensors": 332,
+      "open_parse_ms": 4.930124999999999,
+      "page_checksum": 30861811,
+      "page_touch_ms": 317.59334900000005,
+      "pss_mb": 1200.1142578125,
+      "rss_mb": 1222.79296875,
+      "total_ms": 322.523474
+    },
+    "mmap_warm": {
+      "effective_gb_s": 31.598017887576617,
+      "file_mb": 1187.80128,
+      "hwm_mb": 1439.8671875,
+      "n_tensors": 332,
+      "open_parse_ms": 1.0368199999999999,
+      "page_checksum": 30861811,
+      "page_touch_ms": 36.554186,
+      "pss_mb": 1200.1142578125,
+      "rss_mb": 1222.79296875,
+      "total_ms": 37.591006
+    },
+    "mmap_willneed": {
+      "effective_gb_s": 32.7578129905962,
+      "file_mb": 1187.80128,
+      "hwm_mb": 1439.8671875,
+      "n_tensors": 332,
+      "open_parse_ms": 0.9957220000000001,
+      "page_checksum": 30861811,
+      "page_touch_ms": 35.264368999999995,
+      "pss_mb": 1200.1142578125,
+      "rss_mb": 1222.79296875,
+      "total_ms": 36.260090999999996
+    },
+    "read_copy": {
+      "effective_gb_s": 3.1821280309053686,
+      "file_mb": 1187.80128,
+      "hwm_mb": 1439.8671875,
+      "n_tensors": 332,
+      "open_parse_ms": 369.585402,
+      "page_checksum": 30861811,
+      "page_touch_ms": 3.6872219999999998,
+      "pss_mb": 1200.1142578125,
+      "rss_mb": 1222.79296875,
+      "total_ms": 373.272624
+    }
+  },
+  "mmap_mamba_130m_safetensors": {
+    "mmap_cold": {
+      "effective_gb_s": 4.1182962158875975,
+      "file_mb": 516.56756,
+      "hwm_mb": 1439.8671875,
+      "n_tensors": 242,
+      "open_parse_ms": 10.408475000000001,
+      "page_checksum": 16089529,
+      "page_touch_ms": 115.023872,
+      "pss_mb": 558.4501953125,
+      "rss_mb": 581.12890625,
+      "total_ms": 125.432347
+    },
+    "mmap_warm": {
+      "effective_gb_s": 81.09010404705217,
+      "file_mb": 516.56756,
+      "hwm_mb": 1439.8671875,
+      "n_tensors": 242,
+      "open_parse_ms": 0.179125,
+      "page_checksum": 16089529,
+      "page_touch_ms": 6.191166,
+      "pss_mb": 558.4501953125,
+      "rss_mb": 581.12890625,
+      "total_ms": 6.370291
+    },
+    "mmap_willneed": {
+      "effective_gb_s": 87.49724711902388,
+      "file_mb": 516.56756,
+      "hwm_mb": 1439.8671875,
+      "n_tensors": 242,
+      "open_parse_ms": 0.192431,
+      "page_checksum": 16089529,
+      "page_touch_ms": 5.711384,
+      "pss_mb": 558.4501953125,
+      "rss_mb": 581.12890625,
+      "total_ms": 5.903815
+    },
+    "read_copy": {
+      "effective_gb_s": 3.3405466554905447,
+      "file_mb": 516.56756,
+      "hwm_mb": 1439.8671875,
+      "n_tensors": 242,
+      "open_parse_ms": 152.48757600000002,
+      "page_checksum": 16089529,
+      "page_touch_ms": 2.148061,
+      "pss_mb": 558.4501953125,
+      "rss_mb": 581.12890625,
+      "total_ms": 154.63563700000003
+    }
+  },
+  "mmap_minilm_safetensors": {
+    "mmap_cold": {
+      "effective_gb_s": 2.9656123482119963,
+      "file_mb": 90.868376,
+      "hwm_mb": 89.90234375,
+      "n_tensors": 104,
+      "open_parse_ms": 10.536660999999999,
+      "page_checksum": 2711962,
+      "page_touch_ms": 20.104018,
+      "pss_mb": 87.7294921875,
+      "rss_mb": 89.90234375,
+      "total_ms": 30.640679
+    },
+    "mmap_warm": {
+      "effective_gb_s": 109.1711351502016,
+      "file_mb": 90.868376,
+      "hwm_mb": 89.90625,
+      "n_tensors": 104,
+      "open_parse_ms": 0.072734,
+      "page_checksum": 2711962,
+      "page_touch_ms": 0.759614,
+      "pss_mb": 87.7333984375,
+      "rss_mb": 89.90625,
+      "total_ms": 0.832348
+    },
+    "mmap_willneed": {
+      "effective_gb_s": 115.91950932016147,
+      "file_mb": 90.868376,
+      "hwm_mb": 89.90625,
+      "n_tensors": 104,
+      "open_parse_ms": 0.076861,
+      "page_checksum": 2711962,
+      "page_touch_ms": 0.707031,
+      "pss_mb": 87.7333984375,
+      "rss_mb": 89.90625,
+      "total_ms": 0.7838919999999999
+    },
+    "read_copy": {
+      "effective_gb_s": 3.120978315562066,
+      "file_mb": 90.868376,
+      "hwm_mb": 89.91015625,
+      "n_tensors": 104,
+      "open_parse_ms": 28.846647,
+      "page_checksum": 2711962,
+      "page_touch_ms": 0.268703,
+      "pss_mb": 87.7373046875,
+      "rss_mb": 89.91015625,
+      "total_ms": 29.11535
+    }
+  },
+  "mmap_qwen25_05b_gguf": {
+    "mmap_cold": {
+      "effective_gb_s": 4.244085239064247,
+      "file_mb": 428.730208,
+      "hwm_mb": 416.23828125,
+      "n_tensors": 291,
+      "open_parse_ms": 9.134667,
+      "page_checksum": 13393431,
+      "page_touch_ms": 91.883617,
+      "pss_mb": 413.94140625,
+      "rss_mb": 416.23828125,
+      "total_ms": 101.018284
+    },
+    "mmap_warm": {
+      "effective_gb_s": 108.89179935147018,
+      "file_mb": 428.730208,
+      "hwm_mb": 416.23828125,
+      "n_tensors": 291,
+      "open_parse_ms": 0.700985,
+      "page_checksum": 13393431,
+      "page_touch_ms": 3.2362279999999997,
+      "pss_mb": 413.94140625,
+      "rss_mb": 416.23828125,
+      "total_ms": 3.937213
+    },
+    "mmap_willneed": {
+      "effective_gb_s": 113.33568818095422,
+      "file_mb": 428.730208,
+      "hwm_mb": 416.23828125,
+      "n_tensors": 291,
+      "open_parse_ms": 0.721036,
+      "page_checksum": 13393431,
+      "page_touch_ms": 3.061799,
+      "pss_mb": 413.94140625,
+      "rss_mb": 416.23828125,
+      "total_ms": 3.7828350000000004
+    },
+    "read_copy": {
+      "effective_gb_s": 3.5049990501933803,
+      "file_mb": 428.730208,
+      "hwm_mb": 416.23828125,
+      "n_tensors": 291,
+      "open_parse_ms": 120.646636,
+      "page_checksum": 13393431,
+      "page_touch_ms": 1.673,
+      "pss_mb": 413.94140625,
+      "rss_mb": 416.23828125,
+      "total_ms": 122.319636
+    }
+  },
+  "router_calibration": {
+    "cos_sim_cross_domain_qa_vs_logs": 0.09267968684434891,
+    "cos_sim_same_domain_logs": 0.30248013138771057,
+    "emb0_hash": "7741ba40ee9f01c8",
+    "minilm_encode_36_queries_ms": 573.346402,
+    "minilm_per_query_ms": 15.926288944444444,
+    "router_accuracy": "36/36",
+    "router_accuracy_pct": 100.0,
+    "router_bytes": 149462,
+    "router_safetensors_path": "/home/odin/.cache/lab06_models/router_verifier/router_verifier.safetensors"
+  }
+}

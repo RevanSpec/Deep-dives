@@ -1,0 +1,16 @@
+[package]
+name = "lab06_ipc_bench"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bytes.workspace = true
+http-body-util.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+lab06_common = { path = "../lab06_common" }
+libc.workspace = true
+prost.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

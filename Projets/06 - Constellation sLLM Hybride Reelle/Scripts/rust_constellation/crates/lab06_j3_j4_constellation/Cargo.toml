@@ -1,0 +1,23 @@
+[package]
+name = "lab06_j3_j4_constellation"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+bytes.workspace = true
+cudarc.workspace = true
+half.workspace = true
+http-body-util.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+lab06_common = { path = "../lab06_common" }
+lab06_loaders = { path = "../lab06_loaders" }
+libc.workspace = true
+pollster.workspace = true
+prost.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+wgpu.workspace = true

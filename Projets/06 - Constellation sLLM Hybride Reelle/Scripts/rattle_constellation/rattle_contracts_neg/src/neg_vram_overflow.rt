@@ -1,0 +1,9 @@
+#![targets("x86_64-linux")]
+use rattle_safe_contracts::commit_vram_budget;
+
+// Bug volontaire #1 : dépassement du budget 6 GiB VRAM (5800 + 512 = 6312 > 6144 MiB)
+#[unconfined]
+fn main() {
+    let total = commit_vram_budget(5800, 512, 6144);
+    println!("{}", total);
+}

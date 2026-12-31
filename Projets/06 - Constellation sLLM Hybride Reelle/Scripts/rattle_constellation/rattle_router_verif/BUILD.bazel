@@ -1,0 +1,14 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "rattle_router_verif",
+    axioms = ["lab06_sys"],
+    cc_deps = ["//lab06_sys:lab06_shim_c"],
+    o3 = True,
+    proved = True,
+    deps = [
+        "//lab06_sys",
+        "//rattle_safe_contracts",
+        "@rattle//library/std",
+    ],
+)

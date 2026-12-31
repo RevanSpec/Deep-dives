@@ -1,0 +1,349 @@
+#![dialect(Rust)]
+
+//! rattle_ipc_worker — Travailleur & Pilote FFI `proved-o3` pour LAB-06 (V0.2 + J1).
+//! Modes :
+//!   - `ffi <path/to/liblab06_ffi_cdylib.so>` : audit V0.2 + banc J1 FFI in-process zéro-copie vs Mono Rattle
+//!   - `shm <shm_name>` : travailleur POSIX SHM isolé (reçoit les requêtes de l'orchestrateur Rust)
+//!   - `uds <sock_path>` : travailleur Unix Domain Socket binaire isolé
+
+use lab06_sys::*;
+use std::env;
+
+const SHM_MAX_FLOATS: usize = 524_288;
+
+fn splitmix64(state: &mut u64) -> u64 {
+    *state = state.wrapping_add(0x9e3779b97f4a7c15);
+    let mut z = *state;
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
+    z ^ (z >> 31)
+}
+
+fn make_payload(n: usize, seed: u64) -> Vec<f32> {
+    let mut st = seed;
+    let mut v = vec![0.0_f32; n];
+    let mut i = 0usize;
+    while i < n {
+        let u = splitmix64(&mut st);
+        let f = (((u >> 11) as f64) / 9007199254740992.0) * 2.0 - 1.0;
+        v[i] = f as f32;
+        i += 1;
+    }
+    v
+}
+
+fn hash_f32_q4(xs: &[f32], n: usize) -> u64 {
+    let limit = if n < xs.len() { n } else { xs.len() };
+    let mut h: u64 = 0xcbf29ce484222325;
+    let mut i = 0usize;
+    while i < limit {
+        let v = xs[i];
+        let scaled = v * 1000.0_f32;
+        let q: i64 = if scaled >= 0.0_f32 {
+            (scaled + 0.5_f32) as i64
+        } else {
+            (scaled - 0.5_f32) as i64
+        };
+        let bits = q as u64;
+        let mut b = 0usize;
+        while b < 8 {
+            let byte = (bits >> (b * 8)) & 0xFF;
+            h ^= byte;
+            h = h.wrapping_mul(0x100000001b3);
+            b += 1;
+        }
+        i += 1;
+    }
+    h
+}
+
+/// Noyau déterministe bit-exact avec `lab06_common::deterministic_stage_work` (Rust).
+fn deterministic_stage_work(input: &[f32], output: &mut [f32], n: usize, work_iters: u32) -> u64 {
+    let m1 = if n < input.len() { n } else { input.len() };
+    let m = if m1 < output.len() { m1 } else { output.len() };
+    if m == 0 {
+        return 0xcbf29ce484222325;
+    }
+    let mut i = 0usize;
+    while i < m {
+        output[i] = input[i];
+        i += 1;
+    }
+    if work_iters == 0 {
+        let mut h: u64 = 0xcbf29ce484222325;
+        let step_raw = m / 16;
+        let step = if step_raw > 0 { step_raw } else { 1 };
+        let mut k = 0usize;
+        while k < m {
+            let bits = output[k].to_bits();
+            h ^= bits as u64;
+            h = h.wrapping_mul(0x100000001b3);
+            k += step;
+        }
+        return h;
+    }
+    let mut acc = 0.0_f32;
+    let mut iter = 0u32;
+    let m_f32 = m as f32;
+    while iter < work_iters {
+        let mut ss = 0.0_f32;
+        let mut j = 0usize;
+        while j < m {
+            let v = output[j];
+            ss += v * v;
+            j += 1;
+        }
+        let inv = 1.0_f32 / (ss / m_f32 + 1e-5_f32).sqrt();
+        let bias = ((iter & 7) as f32) * 0.001_f32 + 0.0005_f32;
+        let mut k = 0usize;
+        while k < m {
+            let x = output[k] * inv;
+            let ax = if x < 0.0_f32 { -x } else { x };
+            let y = x / (1.0_f32 + ax) + bias;
+            output[k] = y;
+            acc += y;
+            k += 1;
+        }
+        iter += 1;
+    }
+    let mut v0 = output[0] + acc * 1e-9_f32;
+    if v0 > 10.0_f32 {
+        v0 = 10.0_f32;
+    } else if v0 < -10.0_f32 {
+        v0 = -10.0_f32;
+    }
+    output[0] = v0;
+    let h_len = if m < 64 { m } else { 64 };
+    hash_f32_q4(output, h_len)
+}
+
+fn sort_u64(v: &mut Vec<u64>) {
+    v.sort();
+}
+
+fn pct_us(sorted_ns: &[u64], num: usize, den: usize) -> f64 {
+    if sorted_ns.is_empty() {
+        return 0.0;
+    }
+    let idx = ((sorted_ns.len() - 1) * num) / den;
+    (sorted_ns[idx] as f64) / 1000.0
+}
+
+fn run_ffi_bench(lib_path: &str) {
+    let rc = lab06_ffi_load(lib_path.as_bytes());
+    assert!(rc == 0, "lab06_ffi_load failed");
+
+    // 1. Pure FFI call overhead (1_000_000 calls to lab06_rust_noop)
+    let mut acc: u64 = 123456789;
+    let mut w = 0usize;
+    while w < 10_000 {
+        acc = lab06_ffi_noop(acc);
+        w += 1;
+    }
+    let n_noop: usize = 1_000_000;
+    let t0 = lab06_now_ns();
+    let mut k = 0usize;
+    while k < n_noop {
+        acc = lab06_ffi_noop(acc);
+        k += 1;
+    }
+    let dt_noop_ns = lab06_now_ns() - t0;
+    let ns_per_call = (dt_noop_ns as f64) / (n_noop as f64);
+
+    // 2. Dot-product numerical cross-check (Rattle vs Rust cdylib)
+    let a = make_payload(1024, 0x7771);
+    let b = make_payload(1024, 0x7772);
+    let mut dot_rt = 0.0_f32;
+    let mut i = 0usize;
+    while i < 1024 {
+        dot_rt += a[i] * b[i];
+        i += 1;
+    }
+    assert!(1024 <= a.len() && 1024 <= b.len());
+    let dot_rs = lab06_ffi_dot_f32(&a, &b, 1024);
+    let dot_diff = if dot_rt > dot_rs { dot_rt - dot_rs } else { dot_rs - dot_rt };
+
+    println!("{{");
+    println!("  \"benchmark\": \"lab06_v02_j1_rattle_ffi\",");
+    println!("  \"rattle_mode\": \"proved-o3\",");
+    println!("  \"axioms\": [\"lab06_sys\"],");
+    println!("  \"ffi_noop_ns_per_call\": {:.3},", ns_per_call);
+    println!("  \"ffi_noop_acc\": \"{:016x}\",", acc);
+    println!("  \"ffi_dot_diff\": {:.9},", dot_diff);
+    println!("  \"ffi_dot_ok\": {},", if dot_diff < 1e-4_f32 { "true" } else { "false" });
+    println!("  \"cases\": [");
+
+    let ns: [usize; 7] = [384, 896, 98_304, 524_288, 384, 896, 896];
+    let works: [u32; 7] = [0, 0, 0, 0, 80, 350, 3500];
+    let warmups: [usize; 7] = [50, 50, 10, 5, 20, 15, 5];
+    let iterss: [usize; 7] = [1000, 1000, 200, 60, 400, 250, 60];
+    let labels: [&str; 7] = [
+        "transport_1.5KiB_minilm_emb",
+        "transport_3.5KiB_qwen_hidden",
+        "transport_384KiB_seq128x768",
+        "transport_2MiB_kv_slice",
+        "stage_router_1.5KiB_~50us",
+        "stage_bitnet_3.5KiB_~500us",
+        "stage_mamba_3.5KiB_~5ms",
+    ];
+
+    let mut c = 0usize;
+    while c < 7 {
+        let n = ns[c];
+        let wi = works[c];
+        let wu = warmups[c];
+        let it = iterss[c];
+        let payload = make_payload(n, 0x1000 + (n as u64));
+        let mut out_rt = vec![0.0_f32; n];
+        let mut out_ffi = vec![0.0_f32; n];
+
+        // Mono Rattle
+        let mut h_rt: u64 = 0;
+        let mut m = 0usize;
+        while m < wu {
+            h_rt = deterministic_stage_work(&payload, &mut out_rt, n, wi);
+            m += 1;
+        }
+        let mut s_rt = vec![0u64; it];
+        m = 0;
+        while m < it {
+            let ts = lab06_now_ns();
+            h_rt = deterministic_stage_work(&payload, &mut out_rt, n, wi);
+            s_rt[m] = lab06_now_ns() - ts;
+            m += 1;
+        }
+        sort_u64(&mut s_rt);
+
+        // FFI in-process: Rattle proved-o3 -> Rust cdylib (0-copy)
+        let mut h_ffi: u64 = 0;
+        m = 0;
+        while m < wu {
+            assert!(n <= payload.len() && n <= out_ffi.len());
+            h_ffi = lab06_ffi_stage_work(&payload, &mut out_ffi, n, wi);
+            m += 1;
+        }
+        let mut s_ffi = vec![0u64; it];
+        m = 0;
+        while m < it {
+            assert!(n <= payload.len() && n <= out_ffi.len());
+            let ts = lab06_now_ns();
+            h_ffi = lab06_ffi_stage_work(&payload, &mut out_ffi, n, wi);
+            s_ffi[m] = lab06_now_ns() - ts;
+            m += 1;
+        }
+        sort_u64(&mut s_ffi);
+
+        let comma = if c + 1 < 7 { "," } else { "" };
+        println!(
+            "    {{\"case\": \"{}\", \"n_floats\": {}, \"work_iters\": {}, \"checksum_mono_rattle\": \"{:016x}\", \"checksum_ffi_rust\": \"{:016x}\", \"match\": {}, \"mono_rattle\": {{\"p50_us\": {:.3}, \"p95_us\": {:.3}, \"p99_us\": {:.3}, \"min_us\": {:.3}}}, \"ffi_rattle_to_rust\": {{\"p50_us\": {:.3}, \"p95_us\": {:.3}, \"p99_us\": {:.3}, \"min_us\": {:.3}}}}}{}",
+            labels[c],
+            n,
+            wi,
+            h_rt,
+            h_ffi,
+            if h_rt == h_ffi { "true" } else { "false" },
+            pct_us(&s_rt, 50, 100),
+            pct_us(&s_rt, 95, 100),
+            pct_us(&s_rt, 99, 100),
+            (s_rt[0] as f64) / 1000.0,
+            pct_us(&s_ffi, 50, 100),
+            pct_us(&s_ffi, 95, 100),
+            pct_us(&s_ffi, 99, 100),
+            (s_ffi[0] as f64) / 1000.0,
+            comma
+        );
+        c += 1;
+    }
+    let rss_mb = (lab06_vm_rss_kb() as f64) / 1024.0;
+    let hwm_mb = (lab06_vm_hwm_kb() as f64) / 1024.0;
+    println!("  ],");
+    println!("  \"mem_mb\": {{\"rss\": {:.2}, \"hwm\": {:.2}}}", rss_mb, hwm_mb);
+    println!("}}");
+    lab06_flush_stdout();
+}
+
+fn run_shm_worker(shm_name: &str) {
+    let rc = lab06_shm_attach(shm_name.as_bytes());
+    assert!(rc == 0, "lab06_shm_attach failed");
+    println!("READY");
+    lab06_flush_stdout();
+
+    let mut meta = vec![0u64; 4];
+    let mut in_buf = vec![0.0_f32; SHM_MAX_FLOATS];
+    let mut out_buf = vec![0.0_f32; SHM_MAX_FLOATS];
+    let mut seen: u64 = 0;
+
+    loop {
+        assert!(meta.len() >= 4);
+        let seq = lab06_shm_wait_req(seen, &mut meta);
+        seen = seq;
+        let cmd = meta[1];
+        if cmd == 99 {
+            let _ = lab06_shm_commit_resp(&out_buf, 0, seq, 0, 0);
+            break;
+        }
+        let n = meta[2] as usize;
+        let wi = meta[3] as u32;
+        if n <= in_buf.len() && n <= out_buf.len() {
+            let t0 = lab06_now_ns();
+            let _ = lab06_shm_read_in(&mut in_buf, n);
+            let h = deterministic_stage_work(&in_buf, &mut out_buf, n, wi);
+            let dt = lab06_now_ns() - t0;
+            assert!(n <= out_buf.len());
+            let _ = lab06_shm_commit_resp(&out_buf, n, seq, h, dt);
+        }
+    }
+    lab06_shm_detach();
+}
+
+fn run_uds_worker(sock_path: &str) {
+    let lfd = lab06_uds_listen(sock_path.as_bytes());
+    assert!(lfd >= 0, "lab06_uds_listen failed");
+    println!("READY");
+    lab06_flush_stdout();
+
+    let cfd = lab06_uds_accept(lfd);
+    assert!(cfd >= 0, "lab06_uds_accept failed");
+
+    let mut meta = vec![0u64; 4];
+    let mut in_buf = vec![0.0_f32; SHM_MAX_FLOATS];
+    let mut out_buf = vec![0.0_f32; SHM_MAX_FLOATS];
+
+    loop {
+        assert!(meta.len() >= 3);
+        let rc = lab06_uds_recv_req(cfd, &mut meta, &mut in_buf);
+        if rc != 0 {
+            break;
+        }
+        let cmd = meta[0] as u32;
+        let wi = meta[1] as u32;
+        let n = meta[2] as usize;
+        if n <= out_buf.len() {
+            let t0 = lab06_now_ns();
+            let h = deterministic_stage_work(&in_buf, &mut out_buf, n, wi);
+            let dt = (lab06_now_ns() - t0) as u32;
+            assert!(n <= out_buf.len());
+            let s_rc = lab06_uds_send_resp(cfd, cmd, dt, h, &out_buf, n);
+            if s_rc != 0 {
+                break;
+            }
+        }
+    }
+    lab06_fd_close(cfd);
+    lab06_fd_close(lfd);
+}
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    if args.len() < 3 {
+        eprintln!("Usage: rattle_ipc_worker <ffi|shm|uds> <arg>");
+        return;
+    }
+    if args[1] == "ffi" {
+        run_ffi_bench(&args[2]);
+    } else if args[1] == "shm" {
+        run_shm_worker(&args[2]);
+    } else if args[1] == "uds" {
+        run_uds_worker(&args[2]);
+    }
+}

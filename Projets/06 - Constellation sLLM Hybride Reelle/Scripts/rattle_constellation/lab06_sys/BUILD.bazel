@@ -1,0 +1,17 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+cc_library(
+    name = "lab06_shim_c",
+    srcs = ["lab06_shim.c"],
+    copts = ["-O3"],
+    linkopts = ["-ldl", "-lrt"],
+    visibility = ["//visibility:public"],
+)
+
+rattle_library(
+    name = "lab06_sys",
+    cc_deps = [":lab06_shim_c"],
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)

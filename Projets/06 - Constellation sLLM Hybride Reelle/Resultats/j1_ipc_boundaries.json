@@ -1,0 +1,641 @@
+{
+  "all_checksums_exact": true,
+  "benchmark": "lab06_j1_ipc_boundaries",
+  "cases": [
+    {
+      "case": "transport_1.5KiB_minilm_emb",
+      "grpc_h2_proto_rust": {
+        "count": 1000,
+        "max_us": 147.946,
+        "mean_us": 37.770345999999996,
+        "min_us": 28.002,
+        "p50_us": 33.032,
+        "p95_us": 65.472,
+        "p999_us": 135.985,
+        "p99_us": 87.863
+      },
+      "http1_json_rust": {
+        "count": 300,
+        "max_us": 101.289,
+        "mean_us": 51.20738000000002,
+        "min_us": 40.239,
+        "p50_us": 45.747,
+        "p95_us": 71.868,
+        "p999_us": 101.289,
+        "p99_us": 94.506
+      },
+      "mono_rust": {
+        "count": 1000,
+        "max_us": 0.092,
+        "mean_us": 0.06354199999999975,
+        "min_us": 0.062,
+        "p50_us": 0.063,
+        "p95_us": 0.065,
+        "p999_us": 0.072,
+        "p99_us": 0.065
+      },
+      "n_floats": 384,
+      "payload_bytes": 1536,
+      "ref_checksum": "6296c4c3a04aee78",
+      "shm_rattle_checksum": "6296c4c3a04aee78",
+      "shm_rattle_proved_o3": {
+        "count": 1000,
+        "max_us": 0.492,
+        "mean_us": 0.45117300000000155,
+        "min_us": 0.427,
+        "p50_us": 0.449,
+        "p95_us": 0.474,
+        "p999_us": 0.492,
+        "p99_us": 0.485
+      },
+      "shm_rust": {
+        "count": 1000,
+        "max_us": 16.405,
+        "mean_us": 0.4219119999999989,
+        "min_us": 0.347,
+        "p50_us": 0.39,
+        "p95_us": 0.452,
+        "p999_us": 7.757,
+        "p99_us": 0.508
+      },
+      "uds_bin_rattle_proved_o3": {
+        "count": 1000,
+        "max_us": 72.964,
+        "mean_us": 8.880239,
+        "min_us": 5.703,
+        "p50_us": 8.995,
+        "p95_us": 11.031,
+        "p999_us": 18.189,
+        "p99_us": 12.368
+      },
+      "uds_bin_rust": {
+        "count": 1000,
+        "max_us": 58.916,
+        "mean_us": 6.8014119999999965,
+        "min_us": 3.056,
+        "p50_us": 5.809,
+        "p95_us": 10.639,
+        "p999_us": 50.3,
+        "p99_us": 12.626
+      },
+      "uds_json_rust": {
+        "count": 300,
+        "max_us": 109.691,
+        "mean_us": 28.942173333333347,
+        "min_us": 26.055,
+        "p50_us": 27.822,
+        "p95_us": 32.231,
+        "p999_us": 109.691,
+        "p99_us": 61.312
+      },
+      "uds_rattle_checksum": "6296c4c3a04aee78",
+      "validation_ok": true,
+      "work_iters": 0
+    },
+    {
+      "case": "transport_3.5KiB_qwen_hidden",
+      "grpc_h2_proto_rust": {
+        "count": 1000,
+        "max_us": 159.256,
+        "mean_us": 47.87886100000003,
+        "min_us": 29.795,
+        "p50_us": 42.131,
+        "p95_us": 80.659,
+        "p999_us": 154.07,
+        "p99_us": 109.164
+      },
+      "http1_json_rust": {
+        "count": 300,
+        "max_us": 656.059,
+        "mean_us": 102.7232766666667,
+        "min_us": 77.835,
+        "p50_us": 87.8,
+        "p95_us": 145.521,
+        "p999_us": 656.059,
+        "p99_us": 170.148
+      },
+      "mono_rust": {
+        "count": 1000,
+        "max_us": 0.129,
+        "mean_us": 0.1275370000000007,
+        "min_us": 0.126,
+        "p50_us": 0.128,
+        "p95_us": 0.128,
+        "p999_us": 0.129,
+        "p99_us": 0.129
+      },
+      "n_floats": 896,
+      "payload_bytes": 3584,
+      "ref_checksum": "f2f647f2a93dee98",
+      "shm_rattle_checksum": "f2f647f2a93dee98",
+      "shm_rattle_proved_o3": {
+        "count": 1000,
+        "max_us": 33.802,
+        "mean_us": 0.7195119999999988,
+        "min_us": 0.592,
+        "p50_us": 0.655,
+        "p95_us": 0.73,
+        "p999_us": 6.934,
+        "p99_us": 0.808
+      },
+      "shm_rust": {
+        "count": 1000,
+        "max_us": 17.725,
+        "mean_us": 0.6432000000000015,
+        "min_us": 0.571,
+        "p50_us": 0.609,
+        "p95_us": 0.643,
+        "p999_us": 6.602,
+        "p99_us": 0.712
+      },
+      "uds_bin_rattle_proved_o3": {
+        "count": 1000,
+        "max_us": 72.947,
+        "mean_us": 5.452692999999997,
+        "min_us": 3.445,
+        "p50_us": 5.163,
+        "p95_us": 7.956,
+        "p999_us": 48.414,
+        "p99_us": 11.312
+      },
+      "uds_bin_rust": {
+        "count": 1000,
+        "max_us": 16.639,
+        "mean_us": 4.7597239999999985,
+        "min_us": 3.274,
+        "p50_us": 4.736,
+        "p95_us": 6.043,
+        "p999_us": 15.902,
+        "p99_us": 8.764
+      },
+      "uds_json_rust": {
+        "count": 300,
+        "max_us": 145.776,
+        "mean_us": 66.84856666666668,
+        "min_us": 61.383,
+        "p50_us": 65.107,
+        "p95_us": 75.001,
+        "p999_us": 145.776,
+        "p99_us": 111.704
+      },
+      "uds_rattle_checksum": "f2f647f2a93dee98",
+      "validation_ok": true,
+      "work_iters": 0
+    },
+    {
+      "case": "transport_384KiB_seq128x768",
+      "grpc_h2_proto_rust": {
+        "count": 200,
+        "max_us": 1362.049,
+        "mean_us": 923.6307599999996,
+        "min_us": 624.046,
+        "p50_us": 911.089,
+        "p95_us": 1191.899,
+        "p999_us": 1362.049,
+        "p99_us": 1264.794
+      },
+      "http1_json_rust": {
+        "count": 25,
+        "max_us": 10185.4,
+        "mean_us": 9064.025199999998,
+        "min_us": 8372.949,
+        "p50_us": 8938.907,
+        "p95_us": 10177.685,
+        "p999_us": 10185.4,
+        "p99_us": 10185.4
+      },
+      "mono_rust": {
+        "count": 200,
+        "max_us": 19.122,
+        "mean_us": 12.811255000000008,
+        "min_us": 12.455,
+        "p50_us": 12.696,
+        "p95_us": 12.898,
+        "p999_us": 19.122,
+        "p99_us": 15.483
+      },
+      "n_floats": 98304,
+      "payload_bytes": 393216,
+      "ref_checksum": "f8795148f11c298c",
+      "shm_rattle_checksum": "f8795148f11c298c",
+      "shm_rattle_proved_o3": {
+        "count": 200,
+        "max_us": 56.542,
+        "mean_us": 38.558049999999994,
+        "min_us": 36.268,
+        "p50_us": 37.903,
+        "p95_us": 41.961,
+        "p999_us": 56.542,
+        "p99_us": 43.894
+      },
+      "shm_rust": {
+        "count": 200,
+        "max_us": 25.038,
+        "mean_us": 21.219885000000005,
+        "min_us": 20.028,
+        "p50_us": 20.528,
+        "p95_us": 23.882,
+        "p999_us": 25.038,
+        "p99_us": 25.006
+      },
+      "uds_bin_rattle_proved_o3": {
+        "count": 200,
+        "max_us": 574.882,
+        "mean_us": 54.98791500000002,
+        "min_us": 48.474,
+        "p50_us": 51.49,
+        "p95_us": 60.924,
+        "p999_us": 574.882,
+        "p99_us": 64.405
+      },
+      "uds_bin_rust": {
+        "count": 200,
+        "max_us": 82.866,
+        "mean_us": 52.912995000000016,
+        "min_us": 47.883,
+        "p50_us": 51.758,
+        "p95_us": 64.806,
+        "p999_us": 82.866,
+        "p99_us": 75.561
+      },
+      "uds_json_rust": {
+        "count": 25,
+        "max_us": 8336.46,
+        "mean_us": 7947.44396,
+        "min_us": 7790.497,
+        "p50_us": 7956.406,
+        "p95_us": 8110.074,
+        "p999_us": 8336.46,
+        "p99_us": 8336.46
+      },
+      "uds_rattle_checksum": "f8795148f11c298c",
+      "validation_ok": true,
+      "work_iters": 0
+    },
+    {
+      "case": "transport_2MiB_kv_slice",
+      "grpc_h2_proto_rust": {
+        "count": 60,
+        "max_us": 8753.208,
+        "mean_us": 5865.296533333333,
+        "min_us": 4684.832,
+        "p50_us": 5598.214,
+        "p95_us": 7964.725,
+        "p999_us": 8753.208,
+        "p99_us": 8427.909
+      },
+      "http1_json_rust": {
+        "count": 10,
+        "max_us": 48844.01,
+        "mean_us": 46795.159499999994,
+        "min_us": 46037.247,
+        "p50_us": 46707.099,
+        "p95_us": 48844.01,
+        "p999_us": 48844.01,
+        "p99_us": 48844.01
+      },
+      "mono_rust": {
+        "count": 60,
+        "max_us": 169.327,
+        "mean_us": 77.62825000000001,
+        "min_us": 64.788,
+        "p50_us": 71.375,
+        "p95_us": 102.304,
+        "p999_us": 169.327,
+        "p99_us": 104.401
+      },
+      "n_floats": 524288,
+      "payload_bytes": 2097152,
+      "ref_checksum": "f9f4199d4d9245ce",
+      "shm_rattle_checksum": "f9f4199d4d9245ce",
+      "shm_rattle_proved_o3": {
+        "count": 60,
+        "max_us": 402.127,
+        "mean_us": 327.1379833333332,
+        "min_us": 309.847,
+        "p50_us": 327.15,
+        "p95_us": 341.19,
+        "p999_us": 402.127,
+        "p99_us": 357.062
+      },
+      "shm_rust": {
+        "count": 60,
+        "max_us": 172.412,
+        "mean_us": 155.71583333333328,
+        "min_us": 148.429,
+        "p50_us": 155.408,
+        "p95_us": 167.128,
+        "p999_us": 172.412,
+        "p99_us": 172.033
+      },
+      "uds_bin_rattle_proved_o3": {
+        "count": 60,
+        "max_us": 397.011,
+        "mean_us": 329.9457,
+        "min_us": 307.57,
+        "p50_us": 327.616,
+        "p95_us": 360.551,
+        "p999_us": 397.011,
+        "p99_us": 386.864
+      },
+      "uds_bin_rust": {
+        "count": 60,
+        "max_us": 397.215,
+        "mean_us": 331.5176333333333,
+        "min_us": 313.18,
+        "p50_us": 328.168,
+        "p95_us": 363.651,
+        "p999_us": 397.215,
+        "p99_us": 376.3
+      },
+      "uds_json_rust": {
+        "count": 10,
+        "max_us": 48702.513,
+        "mean_us": 46316.566199999994,
+        "min_us": 44714.804,
+        "p50_us": 45878.581,
+        "p95_us": 48702.513,
+        "p999_us": 48702.513,
+        "p99_us": 48702.513
+      },
+      "uds_rattle_checksum": "f9f4199d4d9245ce",
+      "validation_ok": true,
+      "work_iters": 0
+    },
+    {
+      "case": "stage_router_1.5KiB_~50us",
+      "grpc_h2_proto_rust": {
+        "count": 400,
+        "max_us": 241.636,
+        "mean_us": 105.42072749999994,
+        "min_us": 54.222,
+        "p50_us": 106.297,
+        "p95_us": 147.235,
+        "p999_us": 241.636,
+        "p99_us": 198.242
+      },
+      "http1_json_rust": {
+        "count": 300,
+        "max_us": 365.201,
+        "mean_us": 95.74912666666664,
+        "min_us": 63.861,
+        "p50_us": 84.566,
+        "p95_us": 163.542,
+        "p999_us": 365.201,
+        "p99_us": 244.639
+      },
+      "mono_rust": {
+        "count": 400,
+        "max_us": 37.03,
+        "mean_us": 24.9863125,
+        "min_us": 24.205,
+        "p50_us": 24.436,
+        "p95_us": 26.507,
+        "p999_us": 37.03,
+        "p99_us": 28.871
+      },
+      "n_floats": 384,
+      "payload_bytes": 1536,
+      "ref_checksum": "37b718caf6c54ae7",
+      "shm_rattle_checksum": "37b718caf6c54ae7",
+      "shm_rattle_proved_o3": {
+        "count": 400,
+        "max_us": 61.663,
+        "mean_us": 33.66639500000001,
+        "min_us": 32.152,
+        "p50_us": 33.704,
+        "p95_us": 35.139,
+        "p999_us": 61.663,
+        "p99_us": 36.7
+      },
+      "shm_rust": {
+        "count": 400,
+        "max_us": 29.113,
+        "mean_us": 25.330959999999983,
+        "min_us": 24.393,
+        "p50_us": 25.467,
+        "p95_us": 26.664,
+        "p999_us": 29.113,
+        "p99_us": 27.603
+      },
+      "uds_bin_rattle_proved_o3": {
+        "count": 400,
+        "max_us": 72.061,
+        "mean_us": 38.28593999999998,
+        "min_us": 35.722,
+        "p50_us": 38.133,
+        "p95_us": 40.679,
+        "p999_us": 72.061,
+        "p99_us": 49.322
+      },
+      "uds_bin_rust": {
+        "count": 400,
+        "max_us": 83.926,
+        "mean_us": 30.724275000000006,
+        "min_us": 28.033,
+        "p50_us": 30.095,
+        "p95_us": 32.773,
+        "p999_us": 83.926,
+        "p99_us": 47.75
+      },
+      "uds_json_rust": {
+        "count": 300,
+        "max_us": 218.389,
+        "mean_us": 71.49156333333327,
+        "min_us": 50.835,
+        "p50_us": 54.007,
+        "p95_us": 115.196,
+        "p999_us": 218.389,
+        "p99_us": 165.465
+      },
+      "uds_rattle_checksum": "37b718caf6c54ae7",
+      "validation_ok": true,
+      "work_iters": 80
+    },
+    {
+      "case": "stage_bitnet_3.5KiB_~500us",
+      "grpc_h2_proto_rust": {
+        "count": 250,
+        "max_us": 831.091,
+        "mean_us": 489.7084679999995,
+        "min_us": 300.989,
+        "p50_us": 423.839,
+        "p95_us": 726.252,
+        "p999_us": 831.091,
+        "p99_us": 769.567
+      },
+      "http1_json_rust": {
+        "count": 250,
+        "max_us": 853.12,
+        "mean_us": 427.219432,
+        "min_us": 336.693,
+        "p50_us": 414.3,
+        "p95_us": 604.032,
+        "p999_us": 853.12,
+        "p99_us": 740.813
+      },
+      "mono_rust": {
+        "count": 250,
+        "max_us": 281.35,
+        "mean_us": 256.12305200000003,
+        "min_us": 248.022,
+        "p50_us": 256.416,
+        "p95_us": 266.299,
+        "p999_us": 281.35,
+        "p99_us": 273.041
+      },
+      "n_floats": 896,
+      "payload_bytes": 3584,
+      "ref_checksum": "ec6db1c3dd20f35a",
+      "shm_rattle_checksum": "ec6db1c3dd20f35a",
+      "shm_rattle_proved_o3": {
+        "count": 250,
+        "max_us": 530.671,
+        "mean_us": 331.8296600000001,
+        "min_us": 318.485,
+        "p50_us": 331.924,
+        "p95_us": 339.756,
+        "p999_us": 530.671,
+        "p99_us": 343.385
+      },
+      "shm_rust": {
+        "count": 250,
+        "max_us": 304.162,
+        "mean_us": 258.38209200000017,
+        "min_us": 248.78,
+        "p50_us": 259.257,
+        "p95_us": 266.081,
+        "p999_us": 304.162,
+        "p99_us": 269.713
+      },
+      "uds_bin_rattle_proved_o3": {
+        "count": 250,
+        "max_us": 817.521,
+        "mean_us": 367.8520999999997,
+        "min_us": 326.639,
+        "p50_us": 357.572,
+        "p95_us": 399.917,
+        "p999_us": 817.521,
+        "p99_us": 760.416
+      },
+      "uds_bin_rust": {
+        "count": 250,
+        "max_us": 331.351,
+        "mean_us": 269.83037200000007,
+        "min_us": 253.04,
+        "p50_us": 267.873,
+        "p95_us": 287.65,
+        "p999_us": 331.351,
+        "p99_us": 299.395
+      },
+      "uds_json_rust": {
+        "count": 250,
+        "max_us": 520.01,
+        "mean_us": 344.30074799999994,
+        "min_us": 305.917,
+        "p50_us": 335.724,
+        "p95_us": 404.707,
+        "p999_us": 520.01,
+        "p99_us": 426.685
+      },
+      "uds_rattle_checksum": "ec6db1c3dd20f35a",
+      "validation_ok": true,
+      "work_iters": 350
+    },
+    {
+      "case": "stage_mamba_3.5KiB_~5ms",
+      "grpc_h2_proto_rust": {
+        "count": 60,
+        "max_us": 5374.13,
+        "mean_us": 3144.654966666667,
+        "min_us": 2675.986,
+        "p50_us": 2839.665,
+        "p95_us": 5115.95,
+        "p999_us": 5374.13,
+        "p99_us": 5345.193
+      },
+      "http1_json_rust": {
+        "count": 60,
+        "max_us": 3120.428,
+        "mean_us": 2870.3945999999996,
+        "min_us": 2654.968,
+        "p50_us": 2866.383,
+        "p95_us": 3071.403,
+        "p999_us": 3120.428,
+        "p99_us": 3101.876
+      },
+      "mono_rust": {
+        "count": 60,
+        "max_us": 2747.94,
+        "mean_us": 2580.4118,
+        "min_us": 2494.257,
+        "p50_us": 2584.165,
+        "p95_us": 2658.742,
+        "p999_us": 2747.94,
+        "p99_us": 2679.341
+      },
+      "n_floats": 896,
+      "payload_bytes": 3584,
+      "ref_checksum": "40f041c894e4771a",
+      "shm_rattle_checksum": "40f041c894e4771a",
+      "shm_rattle_proved_o3": {
+        "count": 60,
+        "max_us": 3334.942,
+        "mean_us": 3284.4027666666675,
+        "min_us": 3236.898,
+        "p50_us": 3285.691,
+        "p95_us": 3324.513,
+        "p999_us": 3334.942,
+        "p99_us": 3327.822
+      },
+      "shm_rust": {
+        "count": 60,
+        "max_us": 3076.178,
+        "mean_us": 2578.9475000000007,
+        "min_us": 2515.884,
+        "p50_us": 2567.777,
+        "p95_us": 2623.984,
+        "p999_us": 3076.178,
+        "p99_us": 2646.878
+      },
+      "uds_bin_rattle_proved_o3": {
+        "count": 60,
+        "max_us": 3443.555,
+        "mean_us": 3337.1613666666667,
+        "min_us": 3248.496,
+        "p50_us": 3331.237,
+        "p95_us": 3415.814,
+        "p999_us": 3443.555,
+        "p99_us": 3428.77
+      },
+      "uds_bin_rust": {
+        "count": 60,
+        "max_us": 2683.292,
+        "mean_us": 2610.3483666666666,
+        "min_us": 2548.889,
+        "p50_us": 2606.681,
+        "p95_us": 2668.906,
+        "p999_us": 2683.292,
+        "p99_us": 2674.051
+      },
+      "uds_json_rust": {
+        "count": 60,
+        "max_us": 2974.421,
+        "mean_us": 2690.9795,
+        "min_us": 2605.565,
+        "p50_us": 2675.374,
+        "p95_us": 2858.123,
+        "p999_us": 2974.421,
+        "p99_us": 2968.536
+      },
+      "uds_rattle_checksum": "40f041c894e4771a",
+      "validation_ok": true,
+      "work_iters": 3500
+    }
+  ],
+  "client_mem_mb": {
+    "hwm": 36.46875,
+    "pss": 33.16015625,
+    "rss": 35.5234375
+  }
+}

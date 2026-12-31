@@ -1,0 +1,21 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "rattle_cuda_qwen",
+    axioms = [
+        "lab06_sys",
+        "rcuda_sys",
+    ],
+    cc_deps = [
+        "//lab06_sys:lab06_shim_c",
+        "//rcuda_sys:rcuda_shim_c",
+    ],
+    o3 = True,
+    proved = True,
+    deps = [
+        "//lab06_sys",
+        "//rattle_safe_contracts",
+        "//rcuda_sys",
+        "@rattle//library/std",
+    ],
+)

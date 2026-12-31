@@ -1,0 +1,11 @@
+[package]
+name = "lab06_ffi_cdylib"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+lab06_common = { path = "../lab06_common" }
+rayon.workspace = true

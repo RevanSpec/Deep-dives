@@ -1,0 +1,104 @@
+#![targets("x86_64-linux")]
+
+//! lab06_sys — Bindings FFI C-ABI, POSIX SHM, AF_UNIX UDS et mmap pour Rattle `proved-o3`.
+//! Les préconditions `requires` sont vérifiées statiquement par AnTT à chaque point d'appel.
+
+unsafe extern "C" {
+    #[total]
+    pub safe fn lab06_ffi_load(path: &[u8]) -> i32;
+
+    #[total]
+    pub safe fn lab06_ffi_noop(x: u64) -> u64;
+
+    #[total]
+    pub safe fn lab06_ffi_stage_work(
+        inp: &[f32],
+        out: &mut [f32],
+        n: usize,
+        work_iters: u32,
+    ) -> u64
+        requires { n ≤ length inp.now }
+        requires { n ≤ length out.old };
+
+    #[total]
+    pub safe fn lab06_ffi_dot_f32(
+        a: &[f32],
+        b: &[f32],
+        n: usize,
+    ) -> f32
+        requires { n ≤ length a.now }
+        requires { n ≤ length b.now };
+
+    #[total]
+    pub safe fn lab06_shm_attach(name: &[u8]) -> i32;
+
+    #[total]
+    pub safe fn lab06_shm_wait_req(seen_seq: u64, meta: &mut [u64]) -> u64
+        requires { 4 ≤ length meta.old };
+
+    #[total]
+    pub safe fn lab06_shm_read_in(dst: &mut [f32], n: usize) -> i32
+        requires { n ≤ length dst.old };
+
+    #[total]
+    pub safe fn lab06_shm_commit_resp(
+        src: &[f32],
+        n: usize,
+        seq: u64,
+        checksum: u64,
+        worker_ns: u64,
+    ) -> i32
+        requires { n ≤ length src.now };
+
+    #[total]
+    pub safe fn lab06_shm_detach();
+
+    #[total]
+    pub safe fn lab06_uds_listen(path: &[u8]) -> i32;
+
+    #[total]
+    pub safe fn lab06_uds_accept(listen_fd: i32) -> i32;
+
+    #[total]
+    pub safe fn lab06_uds_recv_req(conn_fd: i32, meta: &mut [u64], dst: &mut [f32]) -> i32
+        requires { 3 ≤ length meta.old };
+
+    #[total]
+    pub safe fn lab06_uds_send_resp(
+        conn_fd: i32,
+        cmd: u32,
+        worker_ns: u32,
+        checksum: u64,
+        src: &[f32],
+        n: usize,
+    ) -> i32
+        requires { n ≤ length src.now };
+
+    #[total]
+    pub safe fn lab06_fd_close(fd: i32);
+
+    #[total]
+    pub safe fn lab06_mmap_open(path: &[u8], advice: i32) -> i32;
+
+    #[total]
+    pub safe fn lab06_mmap_size(slot: i32) -> u64;
+
+    #[total]
+    pub safe fn lab06_mmap_read(slot: i32, offset: u64, dst: &mut [u8], n: usize) -> i32
+        requires { n ≤ length dst.old };
+
+    #[total]
+    pub safe fn lab06_mmap_close(slot: i32);
+
+    #[total]
+    pub safe fn lab06_now_ns() -> u64;
+
+    #[total]
+    pub safe fn lab06_flush_stdout();
+
+    #[total]
+    pub safe fn lab06_vm_rss_kb() -> u64;
+
+    #[total]
+    pub safe fn lab06_vm_hwm_kb() -> u64;
+}

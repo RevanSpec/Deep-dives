@@ -1,0 +1,73 @@
+#![targets("x86_64-linux")]
+
+//! rattle_safe_contracts — Contrats formels AnTT `proved-o3` (0 `unsafe`, 0 axiome externe)
+//! protégeant les invariants critiques de la Constellation sLLM LAB-06 :
+//!   1. Bornes de lecture `mmap` (GGUF / SafeTensors) : offset + len <= file_size
+//!   2. Budget VRAM strict (<= 6 144 MiB) sous charge concurrente : used + req <= budget
+//!   3. Validité statique de l'index d'expert routé : route < 3 (BitNet / Mamba / Qwen2.5)
+
+/// Vérifie qu'une tranche [offset, offset + len) tient dans le fichier mappé sans débordement entier.
+#[total]
+pub fn check_mmap_slice(file_size: usize, offset: usize, len: usize) -> bool
+    ensures { result ≡ true → offset ≤ file_size × len ≤ file_size - offset }
+{
+    if offset <= file_size {
+        len <= file_size - offset
+    } else {
+        false
+    }
+}
+
+/// Admission d'une requête concurrente sous budget VRAM strict (ex. 6 144 MiB sur RTX A1000).
+#[total]
+pub fn admit_vram_request(used_mib: usize, kv_mib: usize, budget_mib: usize) -> bool
+    ensures { result ≡ true → used_mib ≤ budget_mib × kv_mib ≤ budget_mib - used_mib }
+{
+    if used_mib <= budget_mib {
+        kv_mib <= budget_mib - used_mib
+    } else {
+        false
+    }
+}
+
+/// Réserve un bloc VRAM uniquement si l'appelant a prouvé que le budget 6 GiB est respecté.
+#[total]
+pub fn commit_vram_budget(used_mib: usize, kv_mib: usize, budget_mib: usize) -> usize
+    requires { used_mib ≤ budget_mib }
+    requires { kv_mib ≤ budget_mib - used_mib }
+    ensures { result ≤ budget_mib }
+{
+    used_mib + kv_mib
+}
+
+/// Argmax 3 classes (Route 0=BitNet, 1=Mamba, 2=Qwen2.5) avec garantie mathématique `result < 3`.
+#[total]
+pub fn checked_route_argmax3(s0: f32, s1: f32, s2: f32) -> usize
+    ensures { result < 3 }
+{
+    if s0 >= s1 && s0 >= s2 {
+        0
+    } else if s1 >= s2 {
+        1
+    } else {
+        2
+    }
+}
+
+/// Lecture sûre d'un descripteur d'expert garanti dans les bornes par l'appelant.
+#[total]
+pub fn select_expert_id(route: usize, expert_ids: &[u64; 3]) -> u64
+    requires { route < 3 }
+{
+    expert_ids[route]
+}
+
+/// Garde-fou de lecture SafeTensors / GGUF qui exige une preuve préalable d'appartenance aux bornes.
+#[total]
+pub fn checked_mmap_end(file_size: usize, offset: usize, len: usize) -> usize
+    requires { offset ≤ file_size }
+    requires { len ≤ file_size - offset }
+    ensures { result ≤ file_size }
+{
+    offset + len
+}

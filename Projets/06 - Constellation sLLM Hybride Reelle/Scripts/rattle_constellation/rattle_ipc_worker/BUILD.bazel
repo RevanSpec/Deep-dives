@@ -1,0 +1,24 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "rattle_ipc_worker_unproved",
+    cc_deps = ["//lab06_sys:lab06_shim_c"],
+    o3 = True,
+    proved = False,
+    deps = [
+        "//lab06_sys",
+        "@rattle//library/std",
+    ],
+)
+
+rattle_binary(
+    name = "rattle_ipc_worker",
+    axioms = ["lab06_sys"],
+    cc_deps = ["//lab06_sys:lab06_shim_c"],
+    o3 = True,
+    proved = True,
+    deps = [
+        "//lab06_sys",
+        "@rattle//library/std",
+    ],
+)

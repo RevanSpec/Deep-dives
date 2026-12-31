@@ -1,0 +1,564 @@
+#![dialect(Rust)]
+
+//! rattle_cuda_qwen — Décodeur GQA réel `Qwen2.5-0.5B-Instruct` (`Q4_0` + `Q8_0`)
+//! en `Rattle-CUDA proved-o3` :
+//!   - Parseur GGUF v3 *from scratch* sur fichier réel `mmap` vérifié `AnTT`
+//!   - Mêmes kernels `.ptx` `sm_86` (`lab06_llm_kernels.ptx`) que `Rust/CUDA`
+//!   - Garde-fou formel `AnTT` sur budget `<= 6 144 MiB VRAM` & offsets `mmap`
+
+use lab06_sys::*;
+use rattle_safe_contracts::*;
+use rcuda_sys::*;
+use std::env;
+
+const N_LAYERS: usize = 24;
+const DIM: usize = 896;
+const FFN_DIM: usize = 4864;
+const N_HEADS: usize = 14;
+const N_KV_HEADS: usize = 2;
+const HEAD_DIM: usize = 64;
+const KV_DIM: usize = 128;
+const VOCAB_SIZE: usize = 151_936;
+const ROPE_THETA: f32 = 1_000_000.0;
+const RMS_EPS: f32 = 1e-6;
+const VRAM_BUDGET_MIB: usize = 6144;
+
+fn u32_le(b: &[u8], off: usize) -> u32 {
+    (b[off] as u32)
+        | ((b[off + 1] as u32) << 8)
+        | ((b[off + 2] as u32) << 16)
+        | ((b[off + 3] as u32) << 24)
+}
+
+fn u64_le(b: &[u8], off: usize) -> u64 {
+    let lo = u32_le(b, off) as u64;
+    let hi = u32_le(b, off + 4) as u64;
+    lo | (hi << 32)
+}
+
+fn fp16_to_f32(h: u16) -> f32 {
+    let sign = ((h & 0x8000) as u32) << 16;
+    let mut exp = ((h >> 10) & 0x1F) as u32;
+    let mut mant = (h & 0x03FF) as u32;
+    let bits = if exp == 0 {
+        if mant == 0 {
+            sign
+        } else {
+            exp = 1;
+            while (mant & 0x0400) == 0 {
+                mant <<= 1;
+                exp -= 1;
+            }
+            mant &= 0x03FF;
+            sign | ((exp + 112) << 23) | (mant << 13)
+        }
+    } else if exp == 31 {
+        sign | 0x7F800000 | (mant << 13)
+    } else {
+        sign | ((exp + 112) << 23) | (mant << 13)
+    };
+    f32::from_bits(bits)
+}
+
+fn skip_gguf_val(hdr: &[u8], pos: &mut usize, vt: u32) {
+    if vt == 0 || vt == 1 || vt == 7 {
+        *pos += 1;
+    } else if vt == 2 || vt == 3 {
+        *pos += 2;
+    } else if vt == 4 || vt == 5 || vt == 6 {
+        *pos += 4;
+    } else if vt == 10 || vt == 11 || vt == 12 {
+        *pos += 8;
+    } else if vt == 8 {
+        let ln = u64_le(hdr, *pos) as usize;
+        *pos += 8 + ln;
+    } else if vt == 9 {
+        let et = u32_le(hdr, *pos);
+        let ln = u64_le(hdr, *pos + 4) as usize;
+        *pos += 12;
+        if et == 0 || et == 1 || et == 7 {
+            *pos += ln;
+        } else if et == 2 || et == 3 {
+            *pos += ln * 2;
+        } else if et == 4 || et == 5 || et == 6 {
+            *pos += ln * 4;
+        } else if et == 10 || et == 11 || et == 12 {
+            *pos += ln * 8;
+        } else if et == 8 {
+            let mut k = 0usize;
+            while k < ln {
+                let sl = u64_le(hdr, *pos) as usize;
+                *pos += 8 + sl;
+                k += 1;
+            }
+        }
+    }
+}
+
+fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0usize;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+fn tensor_byte_len(raw_type: u32, nel: usize) -> usize {
+    if raw_type == 0 {
+        nel * 4
+    } else if raw_type == 1 {
+        nel * 2
+    } else if raw_type == 2 {
+        (nel / 32) * 18
+    } else if raw_type == 8 {
+        (nel / 32) * 34
+    } else {
+        0
+    }
+}
+
+struct TensorEntry {
+    name: Vec<u8>,
+    offset: usize,
+    byte_len: usize,
+}
+
+fn find_tensor(entries: &[TensorEntry], name: &[u8]) -> (usize, usize) {
+    let mut i = 0usize;
+    while i < entries.len() {
+        if bytes_eq(&entries[i].name, name) {
+            return (entries[i].offset, entries[i].byte_len);
+        }
+        i += 1;
+    }
+    assert!(false, "missing GGUF tensor");
+    (0, 0)
+}
+
+fn upload_tensor_vram(
+    slot: i32,
+    file_sz: usize,
+    data_base: usize,
+    off: usize,
+    blen: usize,
+    vram_bytes: &mut usize,
+) -> u64 {
+    let abs_off = data_base + off;
+    // Vérification formelle AnTT : bornes mmap exactes avant lecture
+    assert!(check_mmap_slice(file_sz, abs_off, blen), "GGUF tensor out of bounds");
+    let _end = checked_mmap_end(file_sz, abs_off, blen);
+    // Vérification formelle AnTT : budget VRAM <= 6 144 MiB
+    let used_mib = *vram_bytes / (1024 * 1024);
+    let add_mib = (blen + (1024 * 1024) - 1) / (1024 * 1024);
+    assert!(admit_vram_request(used_mib, add_mib, VRAM_BUDGET_MIB), "VRAM budget 6GiB exceeded");
+    let _new_mib = commit_vram_budget(used_mib, add_mib, VRAM_BUDGET_MIB);
+
+    let dptr = rcuda_mem_alloc(blen);
+    assert!(dptr != 0, "cuMemAlloc failed");
+    // Upload par blocs de 16 MiB pour garder le RSS hôte Rattle minimal !
+    let chunk_max: usize = 16 * 1024 * 1024;
+    let mut done = 0usize;
+    let mut buf = vec![0u8; if blen < chunk_max { blen } else { chunk_max }];
+    while done < blen {
+        let rem = blen - done;
+        let step = if rem < buf.len() { rem } else { buf.len() };
+        assert!(step <= buf.len());
+        assert!(lab06_mmap_read(slot, (abs_off + done) as u64, &mut buf, step) == 0);
+        assert!(rcuda_htod_u8(dptr + (done as u64), &buf[..step], 0) == 0);
+        done += step;
+    }
+    *vram_bytes += blen;
+    dptr
+}
+
+fn make_args() -> RcKernelArgs {
+    RcKernelArgs { slots: [0u64; 24], count: 0, _pad: 0 }
+}
+
+fn launch_rms(f: u64, x: u64, w: u64, out: u64, dim: i32, eps: f32) {
+    let mut a = make_args();
+    a.slots[0] = x;
+    a.slots[1] = w;
+    a.slots[2] = out;
+    a.slots[3] = (dim as u32) as u64;
+    a.slots[4] = eps.to_bits() as u64;
+    a.count = 5;
+    assert!(rcuda_launch_generic(f, 1, 1, 1, 256, 1, 1, 0, 0, &a) == 0);
+}
+
+fn launch_q4(f: u64, w: u64, x: u64, bias: u64, y: u64, rows: i32, cols: i32) {
+    let mut a = make_args();
+    a.slots[0] = w;
+    a.slots[1] = x;
+    a.slots[2] = bias;
+    a.slots[3] = y;
+    a.slots[4] = (rows as u32) as u64;
+    a.slots[5] = (cols as u32) as u64;
+    a.count = 6;
+    let gx = ((rows as u32) + 3) / 4;
+    assert!(rcuda_launch_generic(f, gx, 1, 1, 128, 1, 1, 0, 0, &a) == 0);
+}
+
+fn launch_q8(f: u64, w: u64, x: u64, y: u64, rows: i32, cols: i32) {
+    let mut a = make_args();
+    a.slots[0] = w;
+    a.slots[1] = x;
+    a.slots[2] = y;
+    a.slots[3] = (rows as u32) as u64;
+    a.slots[4] = (cols as u32) as u64;
+    a.count = 5;
+    let gx = ((rows as u32) + 3) / 4;
+    assert!(rcuda_launch_generic(f, gx, 1, 1, 128, 1, 1, 0, 0, &a) == 0);
+}
+
+fn launch_rope(f: u64, q: u64, k: u64, v: u64, kc: u64, vc: u64, pos: i32) {
+    let mut a = make_args();
+    a.slots[0] = q;
+    a.slots[1] = k;
+    a.slots[2] = v;
+    a.slots[3] = kc;
+    a.slots[4] = vc;
+    a.slots[5] = N_HEADS as u64;
+    a.slots[6] = N_KV_HEADS as u64;
+    a.slots[7] = HEAD_DIM as u64;
+    a.slots[8] = (pos as u32) as u64;
+    a.slots[9] = ROPE_THETA.to_bits() as u64;
+    a.count = 10;
+    let total = (N_HEADS * (HEAD_DIM / 2)) as u32;
+    let gx = (total + 127) / 128;
+    assert!(rcuda_launch_generic(f, gx, 1, 1, 128, 1, 1, 0, 0, &a) == 0);
+}
+
+fn launch_gqa(f: u64, q: u64, kc: u64, vc: u64, out: u64, seq_len: i32) {
+    let mut a = make_args();
+    a.slots[0] = q;
+    a.slots[1] = kc;
+    a.slots[2] = vc;
+    a.slots[3] = out;
+    a.slots[4] = N_HEADS as u64;
+    a.slots[5] = N_KV_HEADS as u64;
+    a.slots[6] = HEAD_DIM as u64;
+    a.slots[7] = (seq_len as u32) as u64;
+    a.count = 8;
+    assert!(rcuda_launch_generic(f, N_HEADS as u32, 1, 1, HEAD_DIM as u32, 1, 1, 0, 0, &a) == 0);
+}
+
+fn launch_swiglu(f: u64, gate: u64, up: u64, out: u64, n: i32) {
+    let mut a = make_args();
+    a.slots[0] = gate;
+    a.slots[1] = up;
+    a.slots[2] = out;
+    a.slots[3] = (n as u32) as u64;
+    a.count = 4;
+    let gx = ((n as u32) + 255) / 256;
+    assert!(rcuda_launch_generic(f, gx, 1, 1, 256, 1, 1, 0, 0, &a) == 0);
+}
+
+fn launch_add(f: u64, dst: u64, src: u64, n: i32) {
+    let mut a = make_args();
+    a.slots[0] = dst;
+    a.slots[1] = src;
+    a.slots[2] = (n as u32) as u64;
+    a.count = 3;
+    let gx = ((n as u32) + 255) / 256;
+    assert!(rcuda_launch_generic(f, gx, 1, 1, 256, 1, 1, 0, 0, &a) == 0);
+}
+
+fn launch_argmax(f: u64, logits: u64, n: i32, out_idx: u64, out_val: u64) {
+    let mut a = make_args();
+    a.slots[0] = logits;
+    a.slots[1] = (n as u32) as u64;
+    a.slots[2] = out_idx;
+    a.slots[3] = out_val;
+    a.count = 4;
+    assert!(rcuda_launch_generic(f, 1, 1, 1, 256, 1, 1, 0, 0, &a) == 0);
+}
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    if args.len() < 3 {
+        eprintln!("Usage: rattle_cuda_qwen <qwen2.5-0.5b-q4_0.gguf> <lab06_llm_kernels.ptx>");
+        return;
+    }
+    let gguf_path = &args[1];
+    let ptx_path = &args[2];
+
+    let rss_before_mb = (lab06_vm_rss_kb() as f64) / 1024.0;
+    let t_open = lab06_now_ns();
+    let slot = lab06_mmap_open(gguf_path.as_bytes(), 0);
+    assert!(slot >= 0, "mmap open GGUF failed");
+    let file_sz = lab06_mmap_size(slot) as usize;
+
+    // Parse GGUF v3 header (first 8 MiB covers entire metadata + tensor index)
+    let hdr_cap: usize = if file_sz < 8 * 1024 * 1024 { file_sz } else { 8 * 1024 * 1024 };
+    assert!(check_mmap_slice(file_sz, 0, hdr_cap));
+    let mut hdr = vec![0u8; hdr_cap];
+    assert!(hdr_cap <= hdr.len());
+    assert!(lab06_mmap_read(slot, 0, &mut hdr, hdr_cap) == 0);
+    assert!(hdr[0] == b'G' && hdr[1] == b'G' && hdr[2] == b'U' && hdr[3] == b'F', "bad GGUF magic");
+
+    let n_tensors = u64_le(&hdr, 8) as usize;
+    let n_kv = u64_le(&hdr, 16) as usize;
+    let mut pos: usize = 24;
+    let mut k_idx = 0usize;
+    while k_idx < n_kv {
+        let kl = u64_le(&hdr, pos) as usize;
+        pos += 8 + kl;
+        let vt = u32_le(&hdr, pos);
+        pos += 4;
+        skip_gguf_val(&hdr, &mut pos, vt);
+        k_idx += 1;
+    }
+
+    let mut entries: Vec<TensorEntry> = Vec::new();
+    let mut t_idx = 0usize;
+    while t_idx < n_tensors {
+        let nl = u64_le(&hdr, pos) as usize;
+        pos += 8;
+        let name = hdr[pos..pos + nl].to_vec();
+        pos += nl;
+        let nd = u32_le(&hdr, pos) as usize;
+        pos += 4;
+        let mut nel: usize = 1;
+        let mut d = 0usize;
+        while d < nd {
+            nel *= u64_le(&hdr, pos) as usize;
+            pos += 8;
+            d += 1;
+        }
+        let raw_type = u32_le(&hdr, pos);
+        pos += 4;
+        let off = u64_le(&hdr, pos) as usize;
+        pos += 8;
+        let blen = tensor_byte_len(raw_type, nel);
+        entries.push(TensorEntry { name, offset: off, byte_len: blen });
+        t_idx += 1;
+    }
+    let rem = pos % 32;
+    let data_base = if rem == 0 { pos } else { pos + (32 - rem) };
+    let parse_ms = ((lab06_now_ns() - t_open) as f64) / 1_000_000.0;
+
+    // Init CUDA Driver API & load exact same .ptx sm_86 as Rust/CUDA
+    let t_cuda = lab06_now_ns();
+    assert!(rcuda_init(0) == 0);
+    let ctx = rcuda_ctx_create(0, 0);
+    assert!(ctx != 0);
+    let module = rcuda_module_load_ptx_file(ptx_path.as_bytes());
+    assert!(module != 0);
+    let f_q4 = rcuda_module_get_func(module, b"gemv_q4_0_f32");
+    let f_q8 = rcuda_module_get_func(module, b"gemv_q8_0_f32");
+    let f_rms = rcuda_module_get_func(module, b"rms_norm_f32");
+    let f_rope = rcuda_module_get_func(module, b"rope_and_kv_store_f32");
+    let f_gqa = rcuda_module_get_func(module, b"gqa_decode_attn_f32");
+    let f_swi = rcuda_module_get_func(module, b"swiglu_mul_f32");
+    let f_add = rcuda_module_get_func(module, b"vec_add_inplace_f32");
+    let f_arg = rcuda_module_get_func(module, b"argmax_f32");
+    assert!(f_q4 != 0 && f_q8 != 0 && f_rms != 0 && f_rope != 0 && f_gqa != 0 && f_swi != 0 && f_add != 0 && f_arg != 0);
+
+    // Upload all 24 layers + output_norm + output.weight to VRAM with AnTT 6 GiB guard
+    let mut vram_bytes: usize = 0;
+    let mut l_attn_norm = vec![0u64; N_LAYERS];
+    let mut l_wq = vec![0u64; N_LAYERS];
+    let mut l_bq = vec![0u64; N_LAYERS];
+    let mut l_wk = vec![0u64; N_LAYERS];
+    let mut l_bk = vec![0u64; N_LAYERS];
+    let mut l_wv = vec![0u64; N_LAYERS];
+    let mut l_bv = vec![0u64; N_LAYERS];
+    let mut l_wo = vec![0u64; N_LAYERS];
+    let mut l_ffn_norm = vec![0u64; N_LAYERS];
+    let mut l_wgate = vec![0u64; N_LAYERS];
+    let mut l_wup = vec![0u64; N_LAYERS];
+    let mut l_wdown = vec![0u64; N_LAYERS];
+
+    let mut l = 0usize;
+    while l < N_LAYERS {
+        let s_an = format!("blk.{}.attn_norm.weight", l);
+        let s_wq = format!("blk.{}.attn_q.weight", l);
+        let s_bq = format!("blk.{}.attn_q.bias", l);
+        let s_wk = format!("blk.{}.attn_k.weight", l);
+        let s_bk = format!("blk.{}.attn_k.bias", l);
+        let s_wv = format!("blk.{}.attn_v.weight", l);
+        let s_bv = format!("blk.{}.attn_v.bias", l);
+        let s_wo = format!("blk.{}.attn_output.weight", l);
+        let s_fn = format!("blk.{}.ffn_norm.weight", l);
+        let s_wg = format!("blk.{}.ffn_gate.weight", l);
+        let s_wu = format!("blk.{}.ffn_up.weight", l);
+        let s_wd = format!("blk.{}.ffn_down.weight", l);
+
+        let (o, b) = find_tensor(&entries, s_an.as_bytes()); l_attn_norm[l] = upload_tensor_vram(slot, file_sz, data_base, o, b, &mut vram_bytes);
+        let (o, b) = find_tensor(&entries, s_wq.as_bytes()); l_wq[l] = upload_tensor_vram(slot, file_sz, data_base, o, b, &mut vram_bytes);
+        let (o, b) = find_tensor(&entries, s_bq.as_bytes()); l_bq[l] = upload_tensor_vram(slot, file_sz, data_base, o, b, &mut vram_bytes);
+        let (o, b) = find_tensor(&entries, s_wk.as_bytes()); l_wk[l] = upload_tensor_vram(slot, file_sz, data_base, o, b, &mut vram_bytes);
+        let (o, b) = find_tensor(&entries, s_bk.as_bytes()); l_bk[l] = upload_tensor_vram(slot, file_sz, data_base, o, b, &mut vram_bytes);
+        let (o, b) = find_tensor(&entries, s_wv.as_bytes()); l_wv[l] = upload_tensor_vram(slot, file_sz, data_base, o, b, &mut vram_bytes);
+        let (o, b) = find_tensor(&entries, s_bv.as_bytes()); l_bv[l] = upload_tensor_vram(slot, file_sz, data_base, o, b, &mut vram_bytes);
+        let (o, b) = find_tensor(&entries, s_wo.as_bytes()); l_wo[l] = upload_tensor_vram(slot, file_sz, data_base, o, b, &mut vram_bytes);
+        let (o, b) = find_tensor(&entries, s_fn.as_bytes()); l_ffn_norm[l] = upload_tensor_vram(slot, file_sz, data_base, o, b, &mut vram_bytes);
+        let (o, b) = find_tensor(&entries, s_wg.as_bytes()); l_wgate[l] = upload_tensor_vram(slot, file_sz, data_base, o, b, &mut vram_bytes);
+        let (o, b) = find_tensor(&entries, s_wu.as_bytes()); l_wup[l] = upload_tensor_vram(slot, file_sz, data_base, o, b, &mut vram_bytes);
+        let (o, b) = find_tensor(&entries, s_wd.as_bytes()); l_wdown[l] = upload_tensor_vram(slot, file_sz, data_base, o, b, &mut vram_bytes);
+        l += 1;
+    }
+    let (on_o, on_b) = find_tensor(&entries, b"output_norm.weight");
+    let d_out_norm = upload_tensor_vram(slot, file_sz, data_base, on_o, on_b, &mut vram_bytes);
+    let (lm_o, lm_b) = find_tensor(&entries, b"output.weight");
+    let d_lm_head = upload_tensor_vram(slot, file_sz, data_base, lm_o, lm_b, &mut vram_bytes);
+    let (emb_off, _emb_blen) = find_tensor(&entries, b"token_embd.weight");
+    assert!(rcuda_ctx_sync() == 0);
+    let vram_load_ms = ((lab06_now_ns() - t_cuda) as f64) / 1_000_000.0;
+
+    // Alloc scratch + KV-cache
+    let max_seq: usize = 64;
+    let mut d_kcache = vec![0u64; N_LAYERS];
+    let mut d_vcache = vec![0u64; N_LAYERS];
+    l = 0;
+    while l < N_LAYERS {
+        d_kcache[l] = rcuda_mem_alloc_zero(max_seq * KV_DIM * 4);
+        d_vcache[l] = rcuda_mem_alloc_zero(max_seq * KV_DIM * 4);
+        l += 1;
+    }
+    let d_x = rcuda_mem_alloc_zero(DIM * 4);
+    let d_xn = rcuda_mem_alloc_zero(DIM * 4);
+    let d_q = rcuda_mem_alloc_zero(DIM * 4);
+    let d_k = rcuda_mem_alloc_zero(KV_DIM * 4);
+    let d_v = rcuda_mem_alloc_zero(KV_DIM * 4);
+    let d_attn = rcuda_mem_alloc_zero(DIM * 4);
+    let d_proj = rcuda_mem_alloc_zero(DIM * 4);
+    let d_gate = rcuda_mem_alloc_zero(FFN_DIM * 4);
+    let d_up = rcuda_mem_alloc_zero(FFN_DIM * 4);
+    let d_ffn_act = rcuda_mem_alloc_zero(FFN_DIM * 4);
+    let d_logits = rcuda_mem_alloc_zero(VOCAB_SIZE * 4);
+    let d_top_idx = rcuda_mem_alloc_zero(4);
+    let d_top_val = rcuda_mem_alloc_zero(4);
+
+    // Same exact prompt tokens as Rust/CUDA (`<|im_start|>user\nWhat is the capital of France?<|im_end|>\n<|im_start|>assistant\n`)
+    // Passed via args[3..] or default IDs
+    let mut prompt_ids: Vec<usize> = Vec::new();
+    if args.len() > 3 {
+        let mut ai = 3usize;
+        while ai < args.len() {
+            if let Ok(v) = args[ai].parse::<usize>() {
+                prompt_ids.push(v);
+            }
+            ai += 1;
+        }
+    } else {
+        let def: [usize; 15] = [151644, 872, 198, 3838, 374, 279, 6722, 315, 9625, 30, 151645, 198, 151644, 77091, 198];
+        let mut k = 0usize;
+        while k < 15 {
+            prompt_ids.push(def[k]);
+            k += 1;
+        }
+    }
+
+    let row_stride = (DIM / 32) * 18;
+    let mut emb_row_raw = vec![0u8; row_stride];
+    let mut x_host = vec![0.0_f32; DIM];
+    let mut top_host = vec![0i32; 1];
+
+    // Helper closure-free step loop (warmup + timed prefill + 16 tokens decode)
+    let gen_toks: usize = 16;
+    let mut gen_ids = vec![0usize; gen_toks];
+    let mut ttft_ms = 0.0_f64;
+    let mut tpot_ms = 0.0_f64;
+
+    // 0 = warmup single token, 1 = real measured run
+    let mut pass = 0usize;
+    while pass < 2 {
+        let t_pre = lab06_now_ns();
+        let n_steps = if pass == 0 { 1 } else { prompt_ids.len() + gen_toks - 1 };
+        let mut cur_tok = prompt_ids[0];
+        let mut step = 0usize;
+        while step < n_steps {
+            let tid = if step < prompt_ids.len() { prompt_ids[step] } else { cur_tok };
+            let need_logits = (pass == 0) || (step + 1 >= prompt_ids.len());
+
+            // Dequantize token embedding row directly from mmap (AnTT-checked)
+            let abs_row = data_base + emb_off + tid * row_stride;
+            assert!(check_mmap_slice(file_sz, abs_row, row_stride));
+            assert!(row_stride <= emb_row_raw.len());
+            assert!(lab06_mmap_read(slot, abs_row as u64, &mut emb_row_raw, row_stride) == 0);
+            let mut b = 0usize;
+            while b < DIM / 32 {
+                let bo = b * 18;
+                let hbits = (emb_row_raw[bo] as u16) | ((emb_row_raw[bo + 1] as u16) << 8);
+                let d_scale = fp16_to_f32(hbits);
+                let mut j = 0usize;
+                while j < 16 {
+                    let byte = emb_row_raw[bo + 2 + j];
+                    x_host[b * 32 + j] = (((byte & 0x0F) as i32 - 8) as f32) * d_scale;
+                    x_host[b * 32 + j + 16] = (((byte >> 4) as i32 - 8) as f32) * d_scale;
+                    j += 1;
+                }
+                b += 1;
+            }
+            assert!(rcuda_htod_f32(d_x, &x_host, 0) == 0);
+
+            l = 0;
+            while l < N_LAYERS {
+                launch_rms(f_rms, d_x, l_attn_norm[l], d_xn, DIM as i32, RMS_EPS);
+                launch_q4(f_q4, l_wq[l], d_xn, l_bq[l], d_q, DIM as i32, DIM as i32);
+                launch_q4(f_q4, l_wk[l], d_xn, l_bk[l], d_k, KV_DIM as i32, DIM as i32);
+                launch_q4(f_q4, l_wv[l], d_xn, l_bv[l], d_v, KV_DIM as i32, DIM as i32);
+                launch_rope(f_rope, d_q, d_k, d_v, d_kcache[l], d_vcache[l], step as i32);
+                launch_gqa(f_gqa, d_q, d_kcache[l], d_vcache[l], d_attn, (step + 1) as i32);
+                launch_q4(f_q4, l_wo[l], d_attn, 0, d_proj, DIM as i32, DIM as i32);
+                launch_add(f_add, d_x, d_proj, DIM as i32);
+
+                launch_rms(f_rms, d_x, l_ffn_norm[l], d_xn, DIM as i32, RMS_EPS);
+                launch_q4(f_q4, l_wgate[l], d_xn, 0, d_gate, FFN_DIM as i32, DIM as i32);
+                launch_q4(f_q4, l_wup[l], d_xn, 0, d_up, FFN_DIM as i32, DIM as i32);
+                launch_swiglu(f_swi, d_gate, d_up, d_ffn_act, FFN_DIM as i32);
+                launch_q4(f_q4, l_wdown[l], d_ffn_act, 0, d_proj, DIM as i32, FFN_DIM as i32);
+                launch_add(f_add, d_x, d_proj, DIM as i32);
+                l += 1;
+            }
+
+            if need_logits {
+                launch_rms(f_rms, d_x, d_out_norm, d_xn, DIM as i32, RMS_EPS);
+                launch_q8(f_q8, d_lm_head, d_xn, d_logits, VOCAB_SIZE as i32, DIM as i32);
+                launch_argmax(f_arg, d_logits, VOCAB_SIZE as i32, d_top_idx, d_top_val);
+                assert!(rcuda_dtoh_i32(&mut top_host, d_top_idx, 0) == 0);
+                assert!(rcuda_ctx_sync() == 0);
+                cur_tok = top_host[0] as usize;
+                if pass == 1 {
+                    let gidx = step + 1 - prompt_ids.len();
+                    if gidx == 0 {
+                        ttft_ms = ((lab06_now_ns() - t_pre) as f64) / 1_000_000.0;
+                    }
+                    if gidx < gen_toks {
+                        gen_ids[gidx] = cur_tok;
+                    }
+                }
+            }
+            step += 1;
+        }
+        if pass == 1 {
+            let total_ms = ((lab06_now_ns() - t_pre) as f64) / 1_000_000.0;
+            tpot_ms = (total_ms - ttft_ms) / ((gen_toks - 1) as f64);
+        }
+        pass += 1;
+    }
+
+    let rss_after_mb = (lab06_vm_rss_kb() as f64) / 1024.0;
+    let hwm_mb = (lab06_vm_hwm_kb() as f64) / 1024.0;
+    let vram_weights_mib = (vram_bytes as f64) / (1024.0 * 1024.0);
+    lab06_mmap_close(slot);
+
+    print!("{{\"component\":\"rattle_cuda_qwen25_05b\",\"mode\":\"proved-o3\",\"gguf_parse_ms\":{:.3},\"vram_load_ms\":{:.3},\"vram_weights_mib\":{:.2},\"ttft_ms\":{:.3},\"tpot_ms\":{:.3},\"tok_per_s\":{:.2},\"rss_before_mb\":{:.2},\"rss_after_mb\":{:.2},\"hwm_mb\":{:.2},\"tokens\":[",
+        parse_ms, vram_load_ms, vram_weights_mib, ttft_ms, tpot_ms, 1000.0 / tpot_ms, rss_before_mb, rss_after_mb, hwm_mb);
+    let mut gi = 0usize;
+    while gi < gen_toks {
+        if gi > 0 { print!(","); }
+        print!("{}", gen_ids[gi]);
+        gi += 1;
+    }
+    println!("]}}");
+    lab06_flush_stdout();
+}

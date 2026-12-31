@@ -1,0 +1,14 @@
+[package]
+name = "lab06_j2_mmap_infer"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+cudarc.workspace = true
+lab06_common = { path = "../lab06_common" }
+lab06_loaders = { path = "../lab06_loaders" }
+libc.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

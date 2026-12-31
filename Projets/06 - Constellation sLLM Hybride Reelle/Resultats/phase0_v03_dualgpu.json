@@ -1,0 +1,47 @@
+{
+  "contention_ratio": {
+    "cpu_slowdown": 1.2570915027824126,
+    "dgpu_slowdown": 0.9987369123611439,
+    "igpu_slowdown": 1.347795950375748,
+    "net_3way_speedup_vs_seq": 1.2712505643556435
+  },
+  "cuda_init_ms": 2063.413759,
+  "igpu_adapter": "Intel(R) Graphics (RPL-P) (IntegratedGpu, Vulkan)",
+  "igpu_init_ms": 188.209782,
+  "isolated_ms": {
+    "cpu_ddr5": 2.288302,
+    "dgpu_rtx": 49.850856,
+    "igpu_uhd": 11.222819,
+    "sequential_sum": 63.361976999999996
+  },
+  "matrix_mib": 32.0,
+  "simultaneous_ms": {
+    "cpu_ddr5": 2.876605,
+    "dgpu_rtx": 49.787890000000004,
+    "igpu_uhd": 15.12607,
+    "wall_3way": 49.842241
+  },
+  "telemetry": {
+    "cpu_mhz": 2877.2899500000003,
+    "cpu_temp_c": 64.0,
+    "ddr5_temp_c": 45.25,
+    "dgpu_power_w": 20.77,
+    "dgpu_sm_mhz": 1770.0,
+    "dgpu_temp_c": 42.25,
+    "dgpu_vram_total_mib": 6144.0,
+    "dgpu_vram_used_mib": 188.0,
+    "igpu_mhz": 0.0,
+    "proc_hwm_mb": 352.64453125,
+    "proc_pss_mb": 217.8330078125,
+    "proc_rss_mb": 352.64453125
+  },
+  "test": "phase0_v03_dual_gpu_simultaneous",
+  "validation": {
+    "hash_cpu": "cc6423d7f5688331",
+    "hash_dgpu": "7fd91751e66d5a77",
+    "hash_igpu": "4c05d64707eae486",
+    "max_abs_diff_cpu_vs_dgpu": 0.0000457763671875,
+    "max_abs_diff_cpu_vs_igpu": 0.000019073486328125,
+    "ok": true
+  }
+}

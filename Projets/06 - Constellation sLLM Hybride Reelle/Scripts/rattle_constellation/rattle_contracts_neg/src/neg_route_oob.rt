@@ -1,0 +1,10 @@
+#![targets("x86_64-linux")]
+use rattle_safe_contracts::select_expert_id;
+
+// Bug volontaire #3 : index d'expert hors bornes (3 sur constellation à 3 experts 0..2)
+#[unconfined]
+fn main() {
+    let ids: [u64; 3] = [100, 200, 300];
+    let eid = select_expert_id(3, &ids);
+    println!("{}", eid);
+}

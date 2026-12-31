@@ -1,0 +1,37 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "neg_vram_overflow",
+    o3 = True,
+    proved = True,
+    root = "src/neg_vram_overflow.rt",
+    srcs = ["src/neg_vram_overflow.rt"],
+    deps = [
+        "//rattle_safe_contracts",
+        "@rattle//library/std",
+    ],
+)
+
+rattle_binary(
+    name = "neg_mmap_oob",
+    o3 = True,
+    proved = True,
+    root = "src/neg_mmap_oob.rt",
+    srcs = ["src/neg_mmap_oob.rt"],
+    deps = [
+        "//rattle_safe_contracts",
+        "@rattle//library/std",
+    ],
+)
+
+rattle_binary(
+    name = "neg_route_oob",
+    o3 = True,
+    proved = True,
+    root = "src/neg_route_oob.rt",
+    srcs = ["src/neg_route_oob.rt"],
+    deps = [
+        "//rattle_safe_contracts",
+        "@rattle//library/std",
+    ],
+)
