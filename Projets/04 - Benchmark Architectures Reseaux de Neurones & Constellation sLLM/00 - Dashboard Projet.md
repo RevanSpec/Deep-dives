@@ -27,10 +27,10 @@ tags:
 
 ← Retour au [[00 - Dashboard Lab|Dashboard Général du Lab]] | [[03 - Synthese Globale LAB-04 & Guide Constellation sLLM|03 - Synthèse Globale & Guide Constellation sLLM]] | [[Synthese - LAB-04 - i5-10600KF + RTX 3070 + 32 Go DDR4|Fiche i5-10600KF]] | [[Synthese - LAB-04 - i7-13700H + RTX A1000 + 32 Go DDR5|Fiche i7-13700H]] | [[02 - Cartographie & Protocole LAB-04|02 - Protocole]]
 
-> [!summary] 🏆 Verdict `LAB-04` (`24 / 24` architectures validées · `24 / 24` Rattle `proved-o3` · `i5-10600KF` WSL2)
-> - **Victoires Calcul `MT` (`8T`)** : **Rust `10`** · **Python+ `8`** · **Rattle `proved-o3` `6`** — spécialisation nette par famille (voir [[03 - Synthese Globale LAB-04 & Guide Constellation sLLM|Synthèse Globale & Guide Constellation sLLM]]).
-> - **Temps cumulé calcul `MT`** : **Rattle `8 415 ms`** · **Rust `8 535 ms`** (`GM 1,71×`) vs `Python+` `14 286 ms` (**`Wall` boot inclus** : **`8,62 s` Rattle** / `8,75 s` Rust vs **`40,41 s` `Python+`**).
-> - **Latence `B=1 P99` & Sobriété `Max RSS`** : **Rust `13/24` P99** (`GM 2,23×`) · **Rattle `18/24` RAM** (`15,4 Mo` moy. vs `177,4 Mo` `Python+`, `0,83 Mo` min) · **`EX24` Constellation sLLM** : **Rust `62,2 ms`** (`8,1 Mo`), **Rattle `74,5 ms`** (`5,7 Mo`) vs `Python+` `460,9 ms` (`178,7 Mo`), hybride `Rust + Rattle` **`33,2 ms`** en streaming (`8,98×` vs `Py+`).
+> [!summary] 🏆 Verdict `LAB-04` (`24 / 24` architectures validées · `24 / 24` Rattle `proved-o3` · **`2` machines / `1 728` runs**)
+> - 🖥️ **`i5-10600KF` (WSL2, `864` runs)** : **Rust `10` · Python+ `8` · Rattle `6`** (`MT 8T`) · cumul **`8 415 ms` Rattle** / `8 535 ms` Rust vs `14 286 ms` `Py+` (`Wall` : **`8,62 s`** vs `40,41 s`) · `Max RSS` **`15,4 Mo`** vs `177,4 Mo` · **`EX24`** : **Rust `62,2 ms`** / **Rattle `74,5 ms`** vs `Py+` `460,9 ms` (hybride **`33,2 ms`** streaming, `8,98×`).
+> - 💻 **`i7-13700H` (Fedora 44 natif, `864` runs)** : **Rust `12` · Python+ `8` · Rattle `4`** (`MT 8T`) · cumul **`3 086 ms` Rust** / `3 605 ms` Rattle vs `4 173 ms` `Py+` (`Wall` : **`3,25 s` Rust** / `3,74 s` Rattle vs `12,28 s` `Py+`) · `Max RSS` **`15,3 Mo` Rattle** (`18/24` RAM) vs `176,8 Mo` `Py+` · **`EX24`** : **Rust `34,7 ms`** (`4 611 req/s`) / **Rattle `41,9 ms`** (meilleur `P99 1 103 µs`, `5,5 Mo`) vs `Py+` `211,1 ms` (hybride **`16,77 ms`** streaming, `7,32×`).
+> - Voir [[03 - Synthese Globale LAB-04 & Guide Constellation sLLM|Synthèse Globale & Guide Constellation sLLM]] · [[Synthese - LAB-04 - i5-10600KF + RTX 3070 + 32 Go DDR4|Fiche i5]] · [[Synthese - LAB-04 - i7-13700H + RTX A1000 + 32 Go DDR5|Fiche i7]]. *(Le tableau détaillé ci-dessous affiche la campagne de référence `i5-10600KF`.)*
 
 ![[Assets/lab04_constellation_sllm_hybrid.png]]
 

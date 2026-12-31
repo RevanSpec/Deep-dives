@@ -3,7 +3,7 @@ type: analyse-globale
 projet: LAB-04
 titre: Synthèse Globale LAB-04 & Guide d'Architecture Constellation sLLM
 date_creation: 2026-12-29
-date_maj: 2026-12-29
+date_maj: 2026-12-31
 statut: termine
 tags:
   - cat/analyse
@@ -15,17 +15,16 @@ tags:
 
 # 🧠 Synthèse Globale LAB-04 — Architectures de Réseaux de Neurones & Guide Constellation sLLM
 
-← [[00 - Dashboard Projet|Dashboard LAB-04]] | [[02 - Cartographie & Protocole LAB-04|Cartographie & Protocole]] | [[Synthese - LAB-04 - i5-10600KF + RTX 3070 + 32 Go DDR4|Fiche Machine i5-10600KF]] | [[00 - Dashboard Lab|Dashboard Lab]]
+← [[00 - Dashboard Projet|Dashboard LAB-04]] | [[02 - Cartographie & Protocole LAB-04|Cartographie & Protocole]] | [[Synthese - LAB-04 - i5-10600KF + RTX 3070 + 32 Go DDR4|Fiche i5-10600KF]] | [[Synthese - LAB-04 - i7-13700H + RTX A1000 + 32 Go DDR5|Fiche i7-13700H]] | [[00 - Dashboard Lab|Dashboard Lab]]
 
-> [!summary] Verdict Exécutif — `24` Architectures × `3` Langages (`72` implémentations *from scratch* · `24/24` prouvées `proved-o3` · `100 %` validées)
-> Exécuté sur **`Intel Core i5-10600KF` (`8T` MT réel + `1T` référence · WSL2 `Ubuntu-26.04`)**, sans aucun framework DL externe (`Python+` = `NumPy 2.5.5 / SciPy 1.18.1 / Numba 0.68.1`, `Rust 1.100.1 -C target-cpu=native + Rayon`, `Rattle proved-o3` zéro `unsafe` avec `Simd<f32, 8>` et preuve formelle **AnTT**) :
+> [!summary] Verdict Exécutif — `24` Architectures × `3` Langages × **`2` Machines** (`1 728` exécutions · `48/48` validées & **`24/24` prouvées `proved-o3` sur les 2 plateformes**)
+> Exécuté en conditions réelles (`8T` MT + `1T` référence, zéro framework DL externe) sur **`Intel Core i5-10600KF` DDR4 (WSL2 `Ubuntu-26.04`)** **et** **`Intel Core i7-13700H` DDR5 (Fedora 44 Linux natif)** :
 >
-> - **Victoires calcul pur `MT` (`8T`, `24` architectures)** : **Rust `10`** · **Python+ `8`** · **Rattle `proved-o3` `6`** — *aucun langage ne domine uniformément toutes les architectures !*
-> - **Temps cumulé calcul `MT` (somme des 24 médianes)** : **Rattle `8 414,7 ms`** (`1,70×` vs `Py+`) · **Rust `8 534,9 ms`** (**GM `1,714×`**) · `Python+` `14 285,9 ms`.
-> - **Temps cumulé réel `Wall` (démarrages inclus)** : **Rattle `8 619,5 ms`** (`boot` moy. `8,5 ms`) · **Rust `8 753,3 ms`** (`9,1 ms`) vs `Python+` **`40 410,4 ms`** (`1 088,5 ms` de boot, **`128×` plus lent au démarrage**).
-> - **Latence Streaming `B=1` `P99`** : **Rust `13/24`** (GM **`2,23×`** vs `Py+`) · **Rattle `6/24`** (GM **`1,96×`**) · `Python+` `5/24` — en mono-thread `1T`, le natif (`Rust + Rattle`) remporte **`21/24` (`87,5 %`)** des latences `B=1 P99`.
-> - **Empreinte mémoire pic (`Max RSS`)** : **Rattle `18/24`** (`15,44 Mo` en moyenne, plancher **`0,83 Mo`** sur `EX04`) · **Rust `6/24`** (`16,74 Mo`) · `Python+` **`0/24`** (`177,44 Mo`, **`11,5×` plus gourmand**).
-> - **Constellation sLLM bout-en-bout (`EX24`, 6 micro-modèles)** : **Rust `62,15 ms` (`8,1 Mo` RAM)** et **Rattle `74,51 ms` (`5,7 Mo` RAM)** écrasent `Python+` (`460,85 ms`, `178,7 Mo` RAM) d'un facteur **`6,2×` à `7,4×`** ; l'architecture **hybride polyglotte `Rust + Rattle`** atteint **`33,15 ms`** en streaming 32 requêtes (`8,98×` vs `Python+`).
+> - **Victoires calcul pur `MT` (`8T`, `24` archis)** : `i5` → **Rust `10` · Python+ `8` · Rattle `6`** | `i7` → **Rust `12` · Python+ `8` · Rattle `4`** — *sur les deux machines, le natif remporte **`16 / 24`** et aucun langage ne domine uniformément toutes les familles.*
+> - **Temps cumulé calcul `MT` (24 exos)** : `i5` → **Rattle `8 415 ms`** · **Rust `8 535 ms`** vs `Python+` `14 286 ms` | `i7` → **Rust `3 086 ms`** · **Rattle `3 605 ms`** vs `Python+` `4 173 ms` (`2,3×` à `3,4×` plus rapide sur `i7` DDR5 Fedora 44).
+> - **Temps cumulé réel `Wall` (boot inclus)** : `i5` → **Rattle `8 620 ms`** (`8,5 ms` boot) / `Rust 8 753 ms` vs `Python+` **`40 410 ms`** (`1 089 ms` boot) | `i7` → **Rust `3 254 ms`** / **Rattle `3 737 ms`** (**`5,5 ms` boot**) vs `Python+` **`12 278 ms`** (`338 ms` boot).
+> - **Latence Streaming `B=1` `P99` & Sobriété `Max RSS`** : le natif remporte **`19/24` (`i5`) et `18/24` (`i7`)** des `P99` (`Rust 13/10`, `Rattle 6/8`) ; **Rattle** remporte **`18/24` RAM sur les deux machines** (`15,44 / 15,32 Mo` moy., plancher `0,83 / 0,79 Mo`) contre `16,74 / 16,14 Mo` Rust et **`177,4 / 176,8 Mo`** `Python+` (`11,5×` plus gourmand).
+> - **Constellation sLLM bout-en-bout (`EX24`, 6 micro-modèles)** : **Rust `62,2 ms` (`i5`) / `34,7 ms` (`i7`)** et **Rattle `74,5 ms` (`i5`) / `41,9 ms` (`i7`, meilleur `P99 1 103 µs`)** écrasent `Python+` (`460,9 / 211,1 ms`) d'un facteur **`5,0×` à `7,4×`**. Le **même découpage hybride `Rust + Rattle`** (`Rattle` sur `BitNet`, `Mamba S6` & `Vérif`) atteint **`33,15 ms` (`i5`, `8,98×`)** et **`16,77 ms` (`i7`, `7,32×`)** en streaming !
 
 ![[Assets/lab04_architectures_24_overview.png]]
 
@@ -117,6 +116,11 @@ Dans `EX24`, 32 requêtes hétérogènes traversent réellement **7 étages / 6 
 | **Batch Concurrent `MT` (`128` req.)** | `8` threads parallèles | `156,72 ms` | **`27,44 ms`** | `34,15 ms` | **Rust** | **5,71×** |
 | **Total `EX24` `MT` (Stream + Batch)** | **Débit global (`req/s`)** | `460,85 ms` (`347/s`) | **`62,15 ms` (`2 575/s`)** | `74,51 ms` (`2 147/s`) | **Rust** (`7,42×`) | — |
 | **Mémoire `Max RSS` / `Cold Boot`** | Ressources système | `178,7 Mo` / `1 064 ms` | `8,1 Mo` / `7,8 ms` | **`5,7 Mo` / `7,1 ms`** | **Rattle** | **`31×` RAM / `150×` boot** |
+
+> [!check] Confirmation Cross-Machine (`i7-13700H DDR5` Fedora 44 natif — [[Synthese - LAB-04 - i7-13700H + RTX A1000 + 32 Go DDR5|Fiche complète]])
+> Sur Linux natif (`14C/20T` DDR5), le *thrashing* WSL2 `OpenBLAS × Numba` disparaît (`EX11 Mamba` `32,4×` plus vite en `Py+`, `EX17 GNN` `17,5×`, `EX18 GAT` `14,1×`), mais **le verdict structurel reste rigoureusement identique** :
+> - **Natifs `16 / 24` en `MT`** (`Rust 12 · Rattle 4` vs `Py+ 8`, `5/5` sur F7 et `4/4` sur F5 Transformers !), **cumul `Wall`** `3,25 s` Rust / `3,74 s` Rattle (`boot 5,5 ms`) vs `12,28 s` `Py+`, **RAM** `15,3 Mo` Rattle (`18/24`) vs `176,8 Mo` `Py+`.
+> - **`EX24` Constellation sLLM** : `Rust 34,70 ms` (`4 611 req/s`, `7,8 Mo`) · `Rattle 41,88 ms` (**meilleur `P99 1 103 µs`**, `5,5 Mo`) vs `Python+ 211,07 ms` (`180,9 Mo`) — et **exactement le même découpage hybride `Rust + Rattle` (`BitNet 0,48 ms` + `Mamba 6,78 ms` + `Vérif 0,046 ms` en Rattle)** obtient le meilleur temps streaming absolu : **`16,77 ms`** (**`7,32×`** vs `Py+`, `-10,4 %` sous le tout-Rust !).
 
 ---
 

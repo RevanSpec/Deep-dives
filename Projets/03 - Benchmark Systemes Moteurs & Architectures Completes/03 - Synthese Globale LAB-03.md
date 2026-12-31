@@ -3,7 +3,7 @@ type: analyse
 titre: Synthèse Globale LAB-03 — Systèmes, Moteurs & Architectures Complètes (EX01 → EX16)
 projet: LAB-03
 date_creation: 2026-12-26
-date_maj: 2026-12-29
+date_maj: 2026-12-31
 tags:
   - cat/analyse
   - lab
@@ -27,15 +27,12 @@ tags:
 
 # 🏗️ Synthèse Globale LAB-03 — Systèmes, Moteurs & Architectures Complètes (`EX01` → `EX16`)
 
-← Retour au [[00 - Dashboard Projet|Dashboard Projet LAB-03]] | [[00 - Dashboard Lab|Dashboard Général du Lab]] | [[01 - Synthese Globale - LAB-01, LAB-01+ & LAB-02|Synthèse Globale du Lab]] | [[02 - Cartographie & Protocole LAB-03|Cartographie & Protocole]]
+← Retour au [[00 - Dashboard Projet|Dashboard Projet LAB-03]] | [[Synthese - LAB-03 - i5-10600KF + RTX 3070 + 32 Go DDR4|Fiche RTX 3070]] | [[Synthese - LAB-03 - i7-13700H + RTX A1000 + 32 Go DDR5|Fiche RTX A1000]] | [[00 - Dashboard Lab|Dashboard Général du Lab]] | [[01 - Synthese Globale - LAB-01, LAB-01+ & LAB-02|Synthèse Globale du Lab]] | [[02 - Cartographie & Protocole LAB-03|Cartographie & Protocole]]
 
-> [!abstract] Verdict exécutif — `16 / 16` exercices validés (`100 %`), `129` configurations de piles sur `RTX 3070` (dont **`29` `Rattle / Rattle-CUDA proved-o3` couvrant `16/16` exercices**) + `108` configs sur `RTX A1000`
+> [!abstract] Verdict exécutif — `16 / 16` exercices validés (`100 %`) sur **2 machines** : `129` configs sur `RTX 3070` + `133` configs sur `RTX A1000 + Intel UHD` (**`29` modes `Rattle / Rattle-CUDA proved-o3` couvrant `16/16` exercices sur chaque machine**)
 > En passant des micro-benchmarks isolés (`LAB-01` & `LAB-02`) aux **architectures systèmes et moteurs complets** (`Compilation DL`, `OS/IO Linux`, `Inférence LLM bout-en-bout`, `Rendu 3D & Physique`), **`LAB-03`** révèle un basculement majeur : **dès qu'un pipeline combine plusieurs couches (CPU + GPU + mémoire + ordonnanceur + I/O), l'avantage de l'écosystème natif (`Rust` / `CUDA` / `wgpu` / `Rattle` / `Rattle-CUDA`) passe d'un léger avantage kernel à un gouffre architectural (`2×` à `1 375×`)**.
-> - **Bilan des victoires (`16` exercices sur `i5-10600KF + RTX 3070`, `129` configs avec `Rattle-CUDA` intégré sur les 12 exos GPU)** :
->   - **Rust (`12 / 16`)** : **`Rust / CUDA` (`7`)** · **`Rust CPU / OS` (`3`)** · **`Rust / wgpu` Vulkan natif (`2`)**
->   - **`Rattle proved-o3` & `Rattle-CUDA` (`2 / 16`, présent sur `16/16` exercices)** : **`EX03` Dynamic Shapes (`Rattle-CUDA` `73,6 ms` tot., `0` recompil.)** et **`EX06` Sérialisation zéro-alloc (`7 735 Mo/s`)** — + bat `Rust/CUDA` sur `EX02` direct (`1,80×`), `EX04` (`3/4` modes), `EX14` Compute (`1 464` vs `1 407 FPS`), `EX15` `P99` (`0,420` vs `0,428 ms`), économise **`-48` à `-326 Mo` de RAM hôte sur `25/25` modes GPU**, et détient toujours `EX07` C10K **`0,19 KiB/conn`** et `EX08` **`P99 61,2 µs`**.
->   - **`Python / Triton` (`1 / 16`)** : `EX01` Fusion `FP32` (`2,39 ms`, `239,1 GB/s`) *(Rust CUDA gagnant en `FP16` à `0,80 ms`)*
->   - **`PyTorch torch.compile` (`1 / 16`)** : `EX04` Entraînement `8` couches (`108,5 ms/step`, `11,40 TFLOP/s` & `842 Mo` en *checkpointing*)
+> - **Machine 1 — `i5-10600KF + RTX 3070` (`129` configs, WSL2 + Win Vulkan)** : **Rust `12 / 16`** (`7` CUDA · `3` OS · `2` `wgpu`) · **`Rattle / Rattle-CUDA proved-o3` `2 / 16`** (`EX03` `73,6 ms`, `EX06` `7 735 Mo/s` + `EX02` direct `1,80×`, `EX04` `3/4` modes, `EX14` `+4,1 %`, `EX15` `P99 0,420 ms`, `-48` à `-326 Mo` RAM) · **Triton `1 / 16`** (`EX01`) · **`torch.compile` `1 / 16`** (`EX04`).
+> - **Machine 2 — `i7-13700H + RTX A1000 + Intel UHD` (`133` configs, Fedora 44 natif)** : **Rust `8 / 16`** (`3` CUDA · `3` OS · `2` `wgpu`) · **`Rattle / Rattle-CUDA proved-o3` `5 / 16`** (**`EX06` `11 850 Mo/s`**, **`EX11` `556,1 tok/s` / `17,06 tok/J`**, **`EX12` `174,2 tok/s E2E` / BPE `0,74 ms`**, **`EX13` `150,5 MRays/s`**, **`EX15` `P50 0,948 ms`** + `-45` à `-320 Mo` RAM sur `25/25` modes GPU) · **Triton `2 / 16`** (`EX01`, `EX09`) · **`torch.compile` `1 / 16`** (`EX04`) + **Dual-GPU `Intel UHD` `4/4`** battant `Triton` sur `RTX A1000` sur `3/4` exos Piste D !
 
 ---
 
@@ -104,22 +101,24 @@ tags:
 
 ---
 
-### 3.5 Retour complet de `Rattle-CUDA (proved-o3)` sur les `12` exercices GPU (`25` modes)
-Grâce au portage `rcuda_sys` (Driver API + `cuBLAS` + `.ptx` AOT `sm_86`, `axioms = ["rcuda_sys"]`) issu de `LAB-05`, **Rattle n'est plus disqualifié d'aucun exercice GPU de `LAB-03`** (`16/16` exercices couverts sur `i5 + RTX 3070`, `25/25` modes GPU validés dont le SHA-256 bit-exact `123c517340185166` sur le pipeline BPE `EX12`, les comptes LOD bit-exacts sur `EX14`, et `5/5` modes de quantification/spéculation sur `EX11`) :
-- **Parité GPU & victoires ciblées** : #1 absolu sur `EX03` (`73,6 ms` tot.), **`1,80×` plus rapide** que `Rust/CUDA` sur `EX02` direct (`11,4` vs `20,5 µs/node`), bat `Rust/CUDA` sur **`3/4` modes `EX04`** (`11,06` vs `10,73 TFLOP/s`), **`+4,1 %` sur `EX14` Compute** (`1 464` vs `1 407 FPS`), et **meilleur `P99` absolu sur `EX15`** (`0,420` vs `0,428 ms` en `cuGraph`, `1,175` vs `2,096 ms` en direct). Sur les moteurs lourds LLM/3D (`EX09`–`EX13`, `EX16`), `Rattle-CUDA` maintient **`91–97 %`** du débit de `Rust/CUDA` (par ex. `474,5 tok/s` `EX09`, `2 024 tok/s` `EX10`, `1 064 tok/s` `EX11`, `278,2 tok/s E2E` `EX12`, `479,7 MRays/s` `EX13` avec un *build* LBVH Rattle plus rapide : `4,00` vs `4,48 ms`).
-- **Sobriété RAM hôte systématique (`25 / 25` modes)** : **`-48` à `-326 Mo`** de `Max RSS` par rapport à `Rust / CUDA` (sans `libnvrtc.so.13` résident grâce au `.ptx` AOT), avec toute la logique hôte (ordonnanceur *PagedAttention*, BPE `32k` + UTF-8, tri radix LBVH, boucle XPBD/SPH) prouvée en `proved-o3`.
+### 3.5 Retour complet de `Rattle-CUDA (proved-o3)` sur les `12` exercices GPU (`25` modes) — Confirmé sur les `2` machines
+Grâce au portage `rcuda_sys` (Driver API + `cuBLAS` + `.ptx` AOT `sm_86`, `axioms = ["rcuda_sys"]`) issu de `LAB-05`, **Rattle couvre `16/16` exercices de `LAB-03` sur les DEUX machines** (`25/25` modes GPU validés à chaque fois, dont le SHA-256 bit-exact `123c517340185166` sur `EX12`, les comptes LOD bit-exacts sur `EX14`, et `5/5` modes `EX11`) :
+- **Sur `i5-10600KF + RTX 3070` (WSL2)** : **#1 absolu sur `EX03`** (`73,6 ms`), **`1,80×`** sur `EX02` direct (`11,4` vs `20,5 µs/node`), bat `Rust/CUDA` sur **`3/4` modes `EX04`**, **`+4,1 %` sur `EX14`**, et **meilleur `P99` sur `EX15`** (`0,420` vs `0,428 ms`), en maintenant `91–97 %` du débit sur les moteurs LLM/3D lourds (`-48` à `-326 Mo` RAM).
+- **Sur `i7-13700H + RTX A1000` (Fedora 44 natif)** : la suppression de WDDM/WSL2 propulse **`Rattle / Rattle-CUDA` à `5 / 16` victoires globales** : **`EX06`** (`11 850 Mo/s`), **`EX11` `Q4_0+Spec`** (**`556,1 tok/s`**, **`17,06 tok/J`** à `32,6 W` !), **`EX12`** (**`174,2 tok/s E2E`**, BPE Rattle `0,74 ms` vs `2,51 ms` Rust), **`EX13` Path Tracing** (**`150,5 MRays/s`** Wavefront, `build LBVH 2,34 ms`) et **`EX15` XPBD** (**`P50 0,948 ms`**) — tout en battant aussi `Rust/CUDA` sur `EX09` (`276,15` vs `276,06 tok/s`, **`-285` à `-320 Mo` RAM**) et `EX14` (`775,9` vs `773,8 FPS`) et en économisant **`-45` à `-320 Mo`** de RAM hôte sur `25/25` modes !
 
 ---
 
-## 4. Répartition visuelle des victoires LAB-03 par pile (`i5 + RTX 3070`)
+## 4. Répartition visuelle des victoires LAB-03 par pile (`RTX 3070` vs `RTX A1000`)
 
 ```mermaid
 xychart-beta
-    title "Victoires absolues sur les 16 exercices complets de LAB-03 (RTX 3070)"
-    x-axis ["Rust CUDA", "Rust CPU/OS", "Rust wgpu", "Rattle/CUDA", "Python Triton", "PyTorch compile", "Python+ / pur"]
+    title "Victoires absolues sur les 16 exercices complets de LAB-03 (RTX 3070 vs RTX A1000)"
+    x-axis ["Rust CUDA", "Rust CPU/OS", "Rust wgpu", "Rattle/CUDA", "Python Triton", "PyTorch compile"]
     y-axis "Nombre de victoires (sur 16)" 0 --> 10
-    bar [7, 3, 2, 2, 1, 1, 0]
+    bar [7, 3, 2, 2, 1, 1]
+    bar [3, 3, 2, 5, 2, 1]
 ```
+*(Barres 1 = `i5-10600KF + RTX 3070` WSL2 · Barres 2 = `i7-13700H + RTX A1000` Fedora 44 natif.)*
 
 ---
 
@@ -127,7 +126,7 @@ xychart-beta
 
 | Architecture complète à bâtir | Pile n° 1 recommandée | Alternative pertinente | Piège mesuré à éviter |
 |---|---|---|---|
-| **Entraînement DL statique & prototypage** | **`PyTorch` + `torch.compile` (+ *ckpt*)** | `Rust CUDA` *(si TTFS `< 1 s` critique)* | `torch.compile` sur formes dynamiques (`EX03` `P99 2,9 s`) |
-| **Moteur d'inférence LLM production** | **`Rust / CUDA`** (`PagedAttention` + `Q4_0` + `cuGraph` + `BPE` + `Sampling GPU`) | `Triton` + `HF tokenizers` (Rust) | Déquantification naïve `Q4_0` (`EX11` `22 tok/s`) & sampling CPU (`EX12` `41 %` hors-GPU) |
+| **Entraînement DL statique & prototypage** | **`PyTorch` + `torch.compile` (+ *ckpt*)** | `Rust CUDA` / `Rattle-CUDA` *(si TTFS `< 1 s` critique)* | `torch.compile` sur formes dynamiques (`EX03` `P99 2,9 s`) |
+| **Moteur d'inférence LLM production** | **`Rust / CUDA`** ou **`Rattle-CUDA` (`proved-o3`)** (`PagedAttention` + `Q4_0` + `cuGraph` + `BPE` + `Sampling GPU`) | `Triton` + `HF tokenizers` (Rust) | Déquantification naïve `Q4_0` (`EX11` `22 tok/s`) & sampling CPU (`EX12` `41–77 %` hors-GPU) |
 | **Stockage NVMe, Broker & Serveur C10K** | **`Rust`** (`io_uring` / `tokio` / `monoio` / `sendfile` / `rkyv`) | **`Rattle proved-o3`** *(sérialisation ultra-rapide & RAM `0,19 KiB/conn`)* | `tokio::fs` sur I/O aléatoires intensives (`294 %` sys) · `ASGI Python` sur C10K (`50k` vs `418k RPS`) |
 | **Moteur 3D GPU-Driven & Fluide/Physique portable** | **`Rust / wgpu`** (`Vulkan` Indirect / Compute batché) | **`Rust / CUDA` (`cuGraph`)** *(si Ray Tracing pur ou NVIDIA exclusif)* | Draw calls CPU (`EX14` `30×` lent) · Omettre le tri SoA Z-order (`EX16` `4,1×` lent) · `PyTorch` en 3D (`470–1375×` lent) |

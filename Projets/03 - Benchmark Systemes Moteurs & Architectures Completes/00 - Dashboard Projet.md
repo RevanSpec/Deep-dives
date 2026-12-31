@@ -29,8 +29,8 @@ tags:
 
 > [!abstract] Objectif du projet & Sollicitation GPU
 > Après avoir évalué les algorithmes CPU (`LAB-01` & `LAB-01+`) puis les kernels GPU isolés (`LAB-02`), **LAB-03** passe à l'échelle des **moteurs et architectures complètes** où interagissent **GPU, CPU, mémoire hôte/VRAM et noyau Linux**.
-> - **Sollicitation GPU** : **Oui — 3 pistes sur 4 (`A`, `C`, `D` — 12 exercices sur 16) sollicitent fortement le GPU** (`NVIDIA RTX 3070 8GB` & `RTX A1000 6GB` + portabilité `Intel UHD` en `wgpu`), avec désormais **`Rattle-CUDA proved-o3` sur `12/12` exercices GPU (`25` modes sur `RTX 3070`)**, le plus souvent en **co-exécution hybride CPU ↔ GPU** (tokenisation, *batching*, *BVH*, *culling*, boucles `60 FPS`).
-> - **Sollicitation CPU / OS (`Piste B`, 4 exercices)** : pousse le noyau Linux (`io_uring`, zéro-copie, `10 000` connexions réseau, sérialisation) avec **`Rattle proved-o3` (`4/4` sur `i5` & `i7`)** → **couverture Rattle `16 / 16` complète sur `i5 + RTX 3070`**.
+> - **Sollicitation GPU** : **Oui — 3 pistes sur 4 (`A`, `C`, `D` — 12 exercices sur 16) sollicitent fortement le GPU** (`NVIDIA RTX 3070 8GB` & `RTX A1000 6GB` + portabilité `Intel UHD` en `wgpu`), avec désormais **`Rattle-CUDA proved-o3` sur `12/12` exercices GPU (`25` modes sur chacun des `2` GPU)**, le plus souvent en **co-exécution hybride CPU ↔ GPU** (tokenisation, *batching*, *BVH*, *culling*, boucles `60 FPS`).
+> - **Sollicitation CPU / OS (`Piste B`, 4 exercices)** : pousse le noyau Linux (`io_uring`, zéro-copie, `10 000` connexions réseau, sérialisation) avec **`Rattle proved-o3` (`4/4` sur `i5` & `i7`)** → **couverture Rattle `16 / 16` complète sur les `2` machines (`29` modes Rattle chacun)**.
 
 ---
 

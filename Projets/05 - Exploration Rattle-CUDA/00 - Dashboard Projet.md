@@ -8,7 +8,7 @@ categorie: gpu-preuve-formelle
 avancement: 100
 date_creation: 2026-12-29
 date_maj: 2026-12-31
-resume: "Portage expérimental de Rattle (proved-o3, AnTT) sur GPU NVIDIA RTX 3070 via la CUDA Driver API (libcuda.so.1, Voie A directe), duel hôte pur face à Rust/CUDA sur les mêmes kernels .ptx sm_86 (EX02, EX10, EX11) et preuve formelle statique Host <-> GPU (DeviceBuf<T>, bornes de grille, H2D/D2H exact, anti-aliasing) avec 3 tests négatifs rejetés à la compilation."
+resume: "Portage expérimental de Rattle (proved-o3, AnTT) sur 2 GPU NVIDIA (RTX 3070 WSL2 & RTX A1000 Fedora 44 natif) via la CUDA Driver API (libcuda.so.1, Voie A directe), duel hôte pur face à Rust/CUDA sur les mêmes kernels .ptx sm_86 (EX02, EX10, EX11) et preuve formelle statique Host <-> GPU (DeviceBuf<T>, bornes de grille, H2D/D2H exact, anti-aliasing) avec 3 tests négatifs rejetés à la compilation sur les 2 machines."
 tags:
   - cat/dashboard
   - lab
@@ -26,15 +26,15 @@ tags:
 
 ← Retour au [[00 - Dashboard Lab|Dashboard Général du Lab]] | [[Synthese - LAB-05 - i5-10600KF + RTX 3070 + 32 Go DDR4|Fiche i5 + RTX 3070]] | [[Synthese - LAB-05 - i7-13700H + RTX A1000 + 32 Go DDR5|Fiche i7 + RTX A1000]] | [[02 - Protocole & Verification Phase 0 - LAB-05|Protocole & Phase 0]]
 
-> [!summary] 🏆 Verdict `LAB-05` — **4/4 Phase 0 (`Voie A Directe`) · 100 % `proved-o3` sur RTX 3070 · 3/3 tests négatifs rejetés à la compilation**
-> - **Phase 0 (`Go / No-Go`)** : **OUI sur les 4 critères** — Rattle supporte nativement `unsafe extern "C"`, `cc_deps` (`cc_library` + `-ldl` + `dlopen("/usr/lib/wsl/lib/libcuda.so.1")`) et les **verdicts formels conditionnels `AnTT` en `proved-o3`** (`axioms = ["rcuda_sys"]`).
-> - **`J1` (`vector_add.ptx`, $1\,048\,576$ `f32`)** : validation **100 % bit-à-bit (`fnv:923326817ae22325`)**, **`TTFK = 199,96 ms`** vs Rust `207,75 ms` (`-3,7 %`), **`Max RSS = 1,89 Mo`** avant `cuCtxCreate` → **`110,34 Mo`** après contexte (`114,06 Mo` pic OS vs **`146,28 Mo`** Rust, soit **`-32,2 Mo` / `-22 %`**).
+> [!summary] 🏆 Verdict `LAB-05` — **4/4 Phase 0 (`Voie A Directe`) · 100 % `proved-o3` validé sur `2` GPU `sm_86` (`RTX 3070` WSL2 & `RTX A1000` Fedora 44) · 3/3 rejets `AnTT` à la compilation**
+> - **Phase 0 (`Go / No-Go`)** : **OUI sur les 4 critères** — Rattle supporte nativement `unsafe extern "C"`, `cc_deps` (`cc_library` + `-ldl` + `dlopen("libcuda.so.1")` WSL2 & Linux natif) et les **verdicts formels conditionnels `AnTT` en `proved-o3`** (`axioms = ["rcuda_sys"]`).
+> - **`J1` (`vector_add.ptx`, $1\,048\,576$ `f32`)** : bit-exact (`fnv:923326817ae22325`) sur les 2 GPU · **`TTFK`** : **`199,96` vs `207,75 ms`** (`-3,7 %`, `RTX 3070` WSL2) et **`105,60` vs `124,75 ms`** (**`-15,4 %`**, `RTX A1000` Fedora 44) · **`Max RSS`** : **`-32,2 Mo`** (`114,1` vs `146,3 Mo`, `3070`) et **`-34,0 Mo`** (`191,7` vs `225,7 Mo`, `A1000`).
 > - **`J2` (Duel Hôte Pur sur les mêmes `.ptx` `sm_86`, `proved-o3`)** :
->   - `EX02` Direct (`10k` lancements) : `134,08 ms` Rattle (`102,4 Mo`) vs `127,11 ms` Rust (`134,5 Mo`) → taxe FFI mesurée **`+697 ns/launch` (`+5,5 %`)**.
->   - `EX02` `cuGraph` (`10k` nœuds) : **`10,147 ms` (`1 014,7 ns/node`)** vs Rust `10,116 ms` (`1 011,6 ns/node`, **`1,003×`**, `P99` **Rattle `10,18 ms`** < Rust `10,54 ms`, `-32,1 Mo` RAM).
->   - `EX10` *PagedAttention* (`24L`, GQA 4:1) : **Rattle `2 087,1 tok/s`** (`sched 1,60 µs`, `129,9 Mo`) devant Rust `2 071,7 tok/s` (`sched 1,10 µs`, `162,1 Mo`).
->   - `EX11` Décodeur `Q4_0 + cuGraph` (`12L ~352M`) : **Rattle `736,4 tok/s`** (`1,358 ms/tok`, **`105,0 Mo` RAM**) devant Rust `733,5 tok/s` (`137,1 Mo`) — checksum `tok_hash = 2333683852` **100 % identique**.
-> - **`J3` (Contrats Formels `AnTT` `proved-o3`)** : façade `DeviceBuf<T>` en Rattle natif prouvée en **`8,5 s`**, exécutée sur la RTX 3070 (`mismatches = 0`), et **rejet à la compilation des 3 bugs volontaires** (`grid_x * block_x > out.len`, `src.len != dev.len` H2D, et aliasing `&d_a` / `&mut d_a`).
+>   - `EX02` Direct (`10k` lancements) : `+697 ns/call` sous WSL2 (`134,1` vs `127,1 ms`), mais tombe à **`+0,7 ns/call` (`+0,05 %`, `15,31` vs `15,30 ms`) sur Linux natif Fedora 44** — preuve que la taxe FFI `Rattle ↔ C` est quasi nulle hors WDDM !
+>   - `EX02` `cuGraph` (`10k` nœuds) : `10,15 ms` (`P99 10,18` < Rust `10,54 ms`, `3070`) & `10,54 ms` (`P99 10,55` < Rust `11,08 ms`, `stdev 90×` plus bas, `A1000`).
+>   - `EX10` *PagedAttention* (`24L`, GQA 4:1) : **`2 087,1`** vs `2 071,7 tok/s` (`3070`, `-32,2 Mo`) & **`1 018,3`** vs `1 020,3 tok/s` (`A1000`, `sched 0,25 µs`, `-33,9 Mo`).
+>   - `EX11` Décodeur `Q4_0 + cuGraph` (`12L ~352M`) : **`736,4`** vs `733,5 tok/s` (`3070`, `105,0 Mo`) & **`399,1`** vs `399,3 tok/s` (`A1000`, **`13,28 tok/J`**, `182,4 Mo` vs `747,3 Mo` `LAB-03`) — `tok_hash = 2333683852` **100 % bit-exact**.
+> - **`J3` (Contrats Formels `AnTT` `proved-o3`)** : façade `DeviceBuf<T>` prouvée et exécutée (`mismatches = 0`) + **`3/3` bugs volontaires rejetés à la compilation sur les 2 plateformes** (`grid_x * block_x > out.len`, `src.len != dev.len` H2D, aliasing `&d_a` / `&mut d_a`).
 
 ---
 

@@ -29,7 +29,7 @@ tags:
 ← Retour au [[00 - Dashboard Lab|Dashboard Général du Lab]] | [[02 - Cartographie & Protocole LAB-02|02 - Cartographie & Protocole]] | [[03 - Synthese Globale LAB-02|03 - Synthèse Globale LAB-02]]
 
 > [!abstract] Objectif du projet
-> Mesurer rigoureusement les performances GPU (**temps kernel pur `kernel_ms`**, **temps bout-en-bout `e2e_ms`**, **débit Roofline `GB/s` / `TFLOP/s`**, **temps de démarrage/JIT**, **VRAM & RAM hôte**, **efficacité énergétique `W`**) entre **Python (`PyTorch` + `Triton`)**, **Rust (`CUDA` natif via `cudarc`/`cuBLAS` + `wgpu` Vulkan/WGSL portable)**, **`Rattle-CUDA` (`proved-o3`, réintégré `16/16` sur `RTX 3070` grâce au portage Driver/cuBLAS de `LAB-05`)** et une **baseline `Rust CPU` multi-thread** sur **16 exercices répartis en 4 séries** (Fondamentaux & Roofline, Physique & Irrégulier, Deep Learning/LLM/`INT4`, et 4 Angles Morts GPU).  
+> Mesurer rigoureusement les performances GPU (**temps kernel pur `kernel_ms`**, **temps bout-en-bout `e2e_ms`**, **débit Roofline `GB/s` / `TFLOP/s`**, **temps de démarrage/JIT**, **VRAM & RAM hôte**, **efficacité énergétique `W`**) entre **Python (`PyTorch` + `Triton`)**, **Rust (`CUDA` natif via `cudarc`/`cuBLAS` + `wgpu` Vulkan/WGSL portable)**, **`Rattle-CUDA` (`proved-o3`, réintégré `16/16` sur les `2` GPU grâce au portage Driver/cuBLAS de `LAB-05`)** et une **baseline `Rust CPU` multi-thread** sur **16 exercices répartis en 4 séries** (Fondamentaux & Roofline, Physique & Irrégulier, Deep Learning/LLM/`INT4`, et 4 Angles Morts GPU).  
 > *(Initialement disqualifié sur `LAB-02`, **Rattle** a été relancé sur les `16/16` exercices GPU sur les **2 machines** après le portage `LAB-05` : **`16/16` prouvés `proved-o3` & validés sur `RTX 3070`** (#1 GM Kernel `37,80×` / E2E `5,78×`) **et sur `RTX A1000` Fedora 44** (**#1 `7` victoires Kernel / `6` E2E**, **#1 GM `8,37×` / `2,94×`**, `16/16` devant `Rust/CUDA` en E2E, `-43` à `-211 Mo` RAM) — voir [[Synthese - LAB-02 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthèse RTX 3070]] & [[Synthese - LAB-02 - i7-13700H + RTX A1000 + 32 Go DDR5|Synthèse RTX A1000]].)*
 
 ---
@@ -111,8 +111,8 @@ xychart-beta
 
 > [!important] Fiches de Synthèse par Machine (`LAB-02`) & Méthodologie
 > - 🖥️ **Machine 1 (`i5-10600KF + RTX 3070 + 32 Go DDR4`)** : [[Synthese - LAB-02 - i5-10600KF + RTX 3070 + 32 Go DDR4|Synthèse LAB-02 — i5-10600KF + RTX 3070 (`16/16` ✅ · `6` piles dont **`Rattle-CUDA proved-o3`** `16/16` · `418 GB/s` · `wgpu 5 / CUDA 4 / Rattle-CUDA 3 [GM #1 37,80×] / Triton 2 / PyTorch 2`)]]
-> - 💻 **Machine 2 (`i7-13700H + RTX A1000 + 32 Go DDR5`)** : [[Synthese - LAB-02 - i7-13700H + RTX A1000 + 32 Go DDR5|Synthèse LAB-02 — i7-13700H + RTX A1000 (`16/16` ✅ · Dual-GPU UHD · `CUDA 8 / Triton 5 / wgpu 2 / PyTorch 1`)]]
-> - 🏆 **[[03 - Synthese Globale LAB-02|03 - Synthèse Globale LAB-02 (16 Exercices, 6 Piles avec Rattle-CUDA, 1 136 Runs & Matrice de Décision GPU)]]**
+> - 💻 **Machine 2 (`i7-13700H + RTX A1000 + 32 Go DDR5`)** : [[Synthese - LAB-02 - i7-13700H + RTX A1000 + 32 Go DDR5|Synthèse LAB-02 — i7-13700H + RTX A1000 (`16/16` ✅ · `6` piles dont **`Rattle-CUDA proved-o3`** `16/16` + Dual-GPU UHD · **`Rattle-CUDA` #1 `7` K / `6` E2E [GM `8,37×` / `2,94×`]** / `Triton 4` / `CUDA 3` / `wgpu 1` / `PyTorch 1`)]]
+> - 🏆 **[[03 - Synthese Globale LAB-02|03 - Synthèse Globale LAB-02 (16 Exercices, 6 Piles × 2 Machines avec Rattle-CUDA, 1 232 Runs & Matrice de Décision GPU)]]**
 > - 🗺️ **[[02 - Cartographie & Protocole LAB-02|02 - Cartographie des 16 Domaines GPU, 8 Cas Limites & Protocole de Mesure]]**
 
 ### 🔵 Série 1 — Fondamentaux GPU & Modèle Roofline (`EX01` → `EX04`) — *Complète (4/4 validés ✅)*
