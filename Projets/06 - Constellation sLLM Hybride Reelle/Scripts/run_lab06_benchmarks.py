@@ -48,37 +48,41 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--consolidate-only", action="store_true", help="Consolide les JSON déjà générés sans relancer.")
     ap.add_argument("--bitnet-layers", type=int, default=30)
+    ap.add_argument("--sub-dir", type=str, default="", help="Sous-dossier de Resultats/ pour les JSON par jalon (ex: i5_10600kf_rtx_3070).")
+    ap.add_argument("--target-name", type=str, default="results_lab06_i7_13700h_rtx_a1000.json", help="Nom du JSON consolidé cible dans Resultats/.")
     args = ap.parse_args()
 
     RES.mkdir(parents=True, exist_ok=True)
+    sub_res = (RES / args.sub_dir) if args.sub_dir else RES
+    sub_res.mkdir(parents=True, exist_ok=True)
 
     if not args.consolidate_only:
-        # Phase 0 V0.3 Dual-GPU
-        run_capture([str(RUST_BIN / "lab06_phase0_dualgpu"), "--ptx", str(PTX_PHASE0)], RES / "phase0_v03_dualgpu.json")
+        # Phase 0 V0.3 Dual-GPU (or CPU+dGPU on KF CPUs without iGPU)
+        run_capture([str(RUST_BIN / "lab06_phase0_dualgpu"), "--ptx", str(PTX_PHASE0)], sub_res / "phase0_v03_dualgpu.json")
         # J1 FFI + IPC
-        run_capture([str(RATTLE_BIN / "rattle_ipc_worker" / "rattle_ipc_worker"), "ffi", str(RUST_BIN / "liblab06_ffi_cdylib.so")], RES / "j1_rattle_ffi.json")
+        run_capture([str(RATTLE_BIN / "rattle_ipc_worker" / "rattle_ipc_worker"), "ffi", str(RUST_BIN / "liblab06_ffi_cdylib.so")], sub_res / "j1_rattle_ffi.json")
         run_capture([
             str(RUST_BIN / "lab06_ipc_bench"), "--mode", "bench",
             "--rattle-shm-bin", str(RATTLE_BIN / "rattle_ipc_worker" / "rattle_ipc_worker"),
             "--rattle-uds-bin", str(RATTLE_BIN / "rattle_ipc_worker" / "rattle_ipc_worker"),
-        ], RES / "j1_ipc_boundaries.json")
+        ], sub_res / "j1_ipc_boundaries.json")
         # J2 Full 4-model mmap + inference + Rattle Router/Verifier + Rattle-CUDA Qwen
-        run_capture([str(RUST_BIN / "lab06_j2_mmap_infer"), "--ptx", str(PTX_LLM)], RES / "j2_full_4models.json")
+        run_capture([str(RUST_BIN / "lab06_j2_mmap_infer"), "--ptx", str(PTX_LLM)], sub_res / "j2_full_4models.json")
         run_capture([
             str(RATTLE_BIN / "rattle_router_verif" / "rattle_router_verif"), "bench",
             str(MODELS / "router_verifier" / "router_verifier.safetensors"),
             str(MODELS / "router_verifier" / "calib_embeddings_36x384.bin"),
-        ], RES / "j2_rattle_router_verif.json")
+        ], sub_res / "j2_rattle_router_verif.json")
         # J3 + J4 Heterogeneous Placement + Concurrent Constellation
         run_capture([
             str(RUST_BIN / "lab06_j3_j4_constellation"),
             "--ptx", str(PTX_LLM),
-            "--out-dir", str(RES),
+            "--out-dir", str(sub_res),
             "--bitnet-layers", str(args.bitnet_layers),
         ])
 
     def maybe(fname: str):
-        p = RES / fname
+        p = sub_res / fname
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
     manifest_p = MODELS / "manifest.json"
@@ -116,7 +120,7 @@ def main() -> None:
             "rejection_score": "3/3",
         },
     }
-    target_json = RES / "results_lab06_i7_13700h_rtx_a1000.json"
+    target_json = RES / args.target_name
     latest_json = RES / "latest_results.json"
     txt = json.dumps(consolidated, indent=2)
     target_json.write_text(txt, encoding="utf-8")

@@ -65,7 +65,7 @@ struct IgpuState {
 }
 
 impl IgpuState {
-    fn init(w_host: &[f32], x_host: &[f32], rows: u32, cols: u32, repeats: u32) -> Self {
+    fn try_init(w_host: &[f32], x_host: &[f32], rows: u32, cols: u32, repeats: u32) -> Result<Self, String> {
         pollster::block_on(async {
             let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
                 backends: wgpu::Backends::VULKAN,
@@ -75,7 +75,7 @@ impl IgpuState {
             let adapter = adapters
                 .into_iter()
                 .find(|a| a.get_info().device_type == wgpu::DeviceType::IntegratedGpu)
-                .expect("Aucun iGPU Vulkan (Intel UHD) trouvé");
+                .ok_or_else(|| "Aucun iGPU Vulkan (IntegratedGpu) trouvé".to_string())?;
             let info = adapter.get_info();
             let adapter_name = format!("{} ({:?}, {:?})", info.name, info.device_type, info.backend);
 
@@ -92,7 +92,7 @@ impl IgpuState {
                     ..Default::default()
                 })
                 .await
-                .expect("request_device iGPU failed");
+                .map_err(|e| format!("request_device iGPU failed: {e}"))?;
 
             let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
                 label: Some("igpu_gemv"),
@@ -149,7 +149,7 @@ impl IgpuState {
                 ],
             });
 
-            Self { adapter_name, device, queue, pipeline, bind_group, out_buf, read_buf, rows }
+            Ok(Self { adapter_name, device, queue, pipeline, bind_group, out_buf, read_buf, rows })
         })
     }
 
@@ -227,14 +227,22 @@ fn main() {
     let mut d_y = stream.alloc_zeros::<f32>(rows).expect("alloc y");
     let cuda_init_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    // 2. Init iGPU wgpu Vulkan (Intel UHD RPL-P)
+    // 2. Init iGPU wgpu Vulkan (optional — desktop KF/F CPUs have no iGPU)
     let t1 = Instant::now();
-    let igpu = Arc::new(IgpuState::init(&w_host, &x_host, rows as u32, cols as u32, igpu_repeats));
-    let igpu_init_ms = t1.elapsed().as_secs_f64() * 1000.0;
+    let igpu_opt = match IgpuState::try_init(&w_host, &x_host, rows as u32, cols as u32, igpu_repeats) {
+        Ok(st) => Some(Arc::new(st)),
+        Err(err) => {
+            eprintln!("[Phase 0 V0.3] No IntegratedGpu detected ({err}); running 2-way CPU + dGPU CUDA validation.");
+            None
+        }
+    };
+    let igpu_init_ms = if igpu_opt.is_some() { t1.elapsed().as_secs_f64() * 1000.0 } else { 0.0 };
 
     // Warmups
     let _ = cpu_gemv_ddr5(&w_host, &x_host, rows, cols, 1);
-    let _ = igpu.run_once();
+    if let Some(ref igpu) = igpu_opt {
+        let _ = igpu.run_once();
+    }
     let run_dgpu = |d_y_buf: &mut cudarc::driver::CudaSlice<f32>| -> Vec<f32> {
         let r_i32 = rows as i32;
         let c_i32 = cols as i32;
@@ -260,7 +268,7 @@ fn main() {
     };
     let _ = run_dgpu(&mut d_y);
 
-    // 3. Isolated baselines (3 runs each, median)
+    // 3. Isolated baselines (5 runs each, median)
     let mut cpu_iso = Vec::new();
     let mut y_cpu = Vec::new();
     for _ in 0..5 {
@@ -271,15 +279,19 @@ fn main() {
     cpu_iso.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let cpu_iso_ms = cpu_iso[2];
 
-    let mut igpu_iso = Vec::new();
-    let mut y_igpu = Vec::new();
-    for _ in 0..5 {
-        let t = Instant::now();
-        y_igpu = igpu.run_once();
-        igpu_iso.push(t.elapsed().as_secs_f64() * 1000.0);
-    }
-    igpu_iso.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    let igpu_iso_ms = igpu_iso[2];
+    let (igpu_iso_ms_opt, y_igpu_opt) = if let Some(ref igpu) = igpu_opt {
+        let mut igpu_iso = Vec::new();
+        let mut y_igpu = Vec::new();
+        for _ in 0..5 {
+            let t = Instant::now();
+            y_igpu = igpu.run_once();
+            igpu_iso.push(t.elapsed().as_secs_f64() * 1000.0);
+        }
+        igpu_iso.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        (Some(igpu_iso[2]), Some(y_igpu))
+    } else {
+        (None, None)
+    };
 
     let mut dgpu_iso = Vec::new();
     let mut y_dgpu = Vec::new();
@@ -291,15 +303,16 @@ fn main() {
     dgpu_iso.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let dgpu_iso_ms = dgpu_iso[2];
 
-    // Check numerical agreement across ALL 3 processors!
-    let max_diff_igpu = y_cpu.iter().zip(y_igpu.iter()).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
+    // Check numerical agreement across active processors!
+    let max_diff_igpu_opt = y_igpu_opt
+        .as_ref()
+        .map(|y_i| y_cpu.iter().zip(y_i.iter()).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max));
     let max_diff_dgpu = y_cpu.iter().zip(y_dgpu.iter()).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
     let h_cpu = hash_f32_q4(&y_cpu[..256]);
-    let h_igpu = hash_f32_q4(&y_igpu[..256]);
+    let h_igpu_opt = y_igpu_opt.as_ref().map(|y_i| format!("{:016x}", hash_f32_q4(&y_i[..256])));
     let h_dgpu = hash_f32_q4(&y_dgpu[..256]);
 
-    // 4. Simultaneous 3-way execution (CPU DDR5 + iGPU Intel UHD + dGPU RTX A1000)
-    // Run 5 bursts in parallel on 3 threads with Barrier
+    // 4. Simultaneous execution (CPU + dGPU, plus iGPU when present)
     let mut cpu_sim = Vec::new();
     let mut igpu_sim = Vec::new();
     let mut dgpu_sim = Vec::new();
@@ -307,7 +320,8 @@ fn main() {
     let mut snap_under_load = None;
 
     for run_idx in 0..5 {
-        let barrier = Arc::new(Barrier::new(3));
+        let n_parties = if igpu_opt.is_some() { 3 } else { 2 };
+        let barrier = Arc::new(Barrier::new(n_parties));
         let b1 = barrier.clone();
         let w1 = w_host.clone();
         let x1 = x_host.clone();
@@ -318,13 +332,15 @@ fn main() {
             (t.elapsed().as_secs_f64() * 1000.0, out[0])
         });
 
-        let b2 = barrier.clone();
-        let ig2 = igpu.clone();
-        let t_igpu = thread::spawn(move || {
-            b2.wait();
-            let t = Instant::now();
-            let out = ig2.run_once();
-            (t.elapsed().as_secs_f64() * 1000.0, out[0])
+        let t_igpu = igpu_opt.as_ref().map(|ig| {
+            let b2 = barrier.clone();
+            let ig2 = ig.clone();
+            thread::spawn(move || {
+                b2.wait();
+                let t = Instant::now();
+                let out = ig2.run_once();
+                (t.elapsed().as_secs_f64() * 1000.0, out[0])
+            })
         });
 
         barrier.wait();
@@ -336,11 +352,13 @@ fn main() {
             snap_under_load = Some(sample_hardware());
         }
         let (c_ms, _) = t_cpu.join().unwrap();
-        let (i_ms, _) = t_igpu.join().unwrap();
+        if let Some(ti) = t_igpu {
+            let (i_ms, _) = ti.join().unwrap();
+            igpu_sim.push(i_ms);
+        }
         let w_ms = t_wall.elapsed().as_secs_f64() * 1000.0;
 
         cpu_sim.push(c_ms);
-        igpu_sim.push(i_ms);
         dgpu_sim.push(d_ms);
         wall_sim.push(w_ms);
     }
@@ -350,41 +368,47 @@ fn main() {
     dgpu_sim.sort_by(|a, b| a.partial_cmp(b).unwrap());
     wall_sim.sort_by(|a, b| a.partial_cmp(b).unwrap());
 
-    let seq_sum_ms = cpu_iso_ms + igpu_iso_ms + dgpu_iso_ms;
+    let seq_sum_ms = cpu_iso_ms + igpu_iso_ms_opt.unwrap_or(0.0) + dgpu_iso_ms;
     let par_wall_ms = wall_sim[2];
     let hw = snap_under_load.unwrap_or_else(sample_hardware);
+    let igpu_sim_ms_opt = if igpu_sim.len() >= 3 { Some(igpu_sim[2]) } else { None };
+    let igpu_slowdown_opt = match (igpu_sim_ms_opt, igpu_iso_ms_opt) {
+        (Some(s), Some(i)) if i > 0.0 => Some(s / i),
+        _ => None,
+    };
 
     let report = serde_json::json!({
-        "test": "phase0_v03_dual_gpu_simultaneous",
+        "test": if igpu_opt.is_some() { "phase0_v03_dual_gpu_simultaneous" } else { "phase0_v03_cpu_dgpu_simultaneous_no_igpu" },
+        "igpu_available": igpu_opt.is_some(),
         "matrix_mib": (rows * cols * 4) as f64 / (1024.0 * 1024.0),
         "cuda_init_ms": cuda_init_ms,
         "igpu_init_ms": igpu_init_ms,
-        "igpu_adapter": igpu.adapter_name,
+        "igpu_adapter": igpu_opt.as_ref().map(|i| i.adapter_name.clone()).unwrap_or_else(|| "None (CPU without iGPU)".to_string()),
         "isolated_ms": {
             "cpu_ddr5": cpu_iso_ms,
-            "igpu_uhd": igpu_iso_ms,
+            "igpu_uhd": igpu_iso_ms_opt,
             "dgpu_rtx": dgpu_iso_ms,
             "sequential_sum": seq_sum_ms
         },
         "simultaneous_ms": {
             "cpu_ddr5": cpu_sim[2],
-            "igpu_uhd": igpu_sim[2],
+            "igpu_uhd": igpu_sim_ms_opt,
             "dgpu_rtx": dgpu_sim[2],
             "wall_3way": par_wall_ms
         },
         "contention_ratio": {
             "cpu_slowdown": cpu_sim[2] / cpu_iso_ms,
-            "igpu_slowdown": igpu_sim[2] / igpu_iso_ms,
+            "igpu_slowdown": igpu_slowdown_opt,
             "dgpu_slowdown": dgpu_sim[2] / dgpu_iso_ms,
             "net_3way_speedup_vs_seq": seq_sum_ms / par_wall_ms
         },
         "validation": {
-            "max_abs_diff_cpu_vs_igpu": max_diff_igpu,
+            "max_abs_diff_cpu_vs_igpu": max_diff_igpu_opt,
             "max_abs_diff_cpu_vs_dgpu": max_diff_dgpu,
             "hash_cpu": format!("{h_cpu:016x}"),
-            "hash_igpu": format!("{h_igpu:016x}"),
+            "hash_igpu": h_igpu_opt,
             "hash_dgpu": format!("{h_dgpu:016x}"),
-            "ok": max_diff_igpu < 1e-3 && max_diff_dgpu < 1e-3
+            "ok": max_diff_igpu_opt.map(|d| d < 1e-3).unwrap_or(true) && max_diff_dgpu < 1e-3
         },
         "telemetry": hw
     });

@@ -1,0 +1,157 @@
+{
+  "benchmark": "lab06_v02_j1_rattle_ffi",
+  "rattle_mode": "proved-o3",
+  "axioms": [
+    "lab06_sys"
+  ],
+  "ffi_noop_ns_per_call": 4.768,
+  "ffi_noop_acc": "93b0c4af44ceb1e5",
+  "ffi_dot_diff": 0.0,
+  "ffi_dot_ok": true,
+  "cases": [
+    {
+      "case": "transport_1.5KiB_minilm_emb",
+      "n_floats": 384,
+      "work_iters": 0,
+      "checksum_mono_rattle": "6296c4c3a04aee78",
+      "checksum_ffi_rust": "6296c4c3a04aee78",
+      "match": true,
+      "mono_rattle": {
+        "p50_us": 0.1,
+        "p95_us": 0.1,
+        "p99_us": 0.1,
+        "min_us": 0.0
+      },
+      "ffi_rattle_to_rust": {
+        "p50_us": 0.1,
+        "p95_us": 0.1,
+        "p99_us": 0.1,
+        "min_us": 0.0
+      }
+    },
+    {
+      "case": "transport_3.5KiB_qwen_hidden",
+      "n_floats": 896,
+      "work_iters": 0,
+      "checksum_mono_rattle": "f2f647f2a93dee98",
+      "checksum_ffi_rust": "f2f647f2a93dee98",
+      "match": true,
+      "mono_rattle": {
+        "p50_us": 0.1,
+        "p95_us": 0.1,
+        "p99_us": 0.1,
+        "min_us": 0.0
+      },
+      "ffi_rattle_to_rust": {
+        "p50_us": 0.1,
+        "p95_us": 0.1,
+        "p99_us": 0.1,
+        "min_us": 0.0
+      }
+    },
+    {
+      "case": "transport_384KiB_seq128x768",
+      "n_floats": 98304,
+      "work_iters": 0,
+      "checksum_mono_rattle": "f8795148f11c298c",
+      "checksum_ffi_rust": "f8795148f11c298c",
+      "match": true,
+      "mono_rattle": {
+        "p50_us": 14.9,
+        "p95_us": 16.3,
+        "p99_us": 17.0,
+        "min_us": 14.7
+      },
+      "ffi_rattle_to_rust": {
+        "p50_us": 11.9,
+        "p95_us": 14.2,
+        "p99_us": 28.2,
+        "min_us": 11.8
+      }
+    },
+    {
+      "case": "transport_2MiB_kv_slice",
+      "n_floats": 524288,
+      "work_iters": 0,
+      "checksum_mono_rattle": "f9f4199d4d9245ce",
+      "checksum_ffi_rust": "f9f4199d4d9245ce",
+      "match": true,
+      "mono_rattle": {
+        "p50_us": 79.3,
+        "p95_us": 91.8,
+        "p99_us": 112.6,
+        "min_us": 78.8
+      },
+      "ffi_rattle_to_rust": {
+        "p50_us": 66.4,
+        "p95_us": 84.3,
+        "p99_us": 119.1,
+        "min_us": 64.5
+      }
+    },
+    {
+      "case": "stage_router_1.5KiB_~50us",
+      "n_floats": 384,
+      "work_iters": 80,
+      "checksum_mono_rattle": "37b718caf6c54ae7",
+      "checksum_ffi_rust": "37b718caf6c54ae7",
+      "match": true,
+      "mono_rattle": {
+        "p50_us": 61.6,
+        "p95_us": 72.1,
+        "p99_us": 125.8,
+        "min_us": 61.5
+      },
+      "ffi_rattle_to_rust": {
+        "p50_us": 59.5,
+        "p95_us": 70.3,
+        "p99_us": 87.9,
+        "min_us": 59.4
+      }
+    },
+    {
+      "case": "stage_bitnet_3.5KiB_~500us",
+      "n_floats": 896,
+      "work_iters": 350,
+      "checksum_mono_rattle": "ec6db1c3dd20f35a",
+      "checksum_ffi_rust": "ec6db1c3dd20f35a",
+      "match": true,
+      "mono_rattle": {
+        "p50_us": 634.6,
+        "p95_us": 767.0,
+        "p99_us": 877.3,
+        "min_us": 622.6
+      },
+      "ffi_rattle_to_rust": {
+        "p50_us": 620.2,
+        "p95_us": 688.0,
+        "p99_us": 734.4,
+        "min_us": 609.7
+      }
+    },
+    {
+      "case": "stage_mamba_3.5KiB_~5ms",
+      "n_floats": 896,
+      "work_iters": 3500,
+      "checksum_mono_rattle": "40f041c894e4771a",
+      "checksum_ffi_rust": "40f041c894e4771a",
+      "match": true,
+      "mono_rattle": {
+        "p50_us": 6328.7,
+        "p95_us": 6568.1,
+        "p99_us": 7028.5,
+        "min_us": 6263.7
+      },
+      "ffi_rattle_to_rust": {
+        "p50_us": 6333.9,
+        "p95_us": 6760.3,
+        "p99_us": 7173.0,
+        "min_us": 6169.0
+      }
+    }
+  ],
+  "mem_mb": {
+    "rss": 9.38,
+    "hwm": 9.63
+  }
+}

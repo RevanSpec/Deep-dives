@@ -1,0 +1,48 @@
+{
+  "contention_ratio": {
+    "cpu_slowdown": 1.1827961155018338,
+    "dgpu_slowdown": 1.0018225499130147,
+    "igpu_slowdown": null,
+    "net_3way_speedup_vs_seq": 1.5220097364583118
+  },
+  "cuda_init_ms": 784.848402,
+  "igpu_adapter": "None (CPU without iGPU)",
+  "igpu_available": false,
+  "igpu_init_ms": 0.0,
+  "isolated_ms": {
+    "cpu_ddr5": 7.7436,
+    "dgpu_rtx": 14.4852,
+    "igpu_uhd": null,
+    "sequential_sum": 22.2288
+  },
+  "matrix_mib": 32.0,
+  "simultaneous_ms": {
+    "cpu_ddr5": 9.1591,
+    "dgpu_rtx": 14.5116,
+    "igpu_uhd": null,
+    "wall_3way": 14.6049
+  },
+  "telemetry": {
+    "cpu_mhz": 0.0,
+    "cpu_temp_c": 0.0,
+    "ddr5_temp_c": 0.0,
+    "dgpu_power_w": 55.87,
+    "dgpu_sm_mhz": 1815.0,
+    "dgpu_temp_c": 32.5,
+    "dgpu_vram_total_mib": 8192.0,
+    "dgpu_vram_used_mib": 2067.0,
+    "igpu_mhz": 0.0,
+    "proc_hwm_mb": 257.01953125,
+    "proc_pss_mb": 240.94140625,
+    "proc_rss_mb": 245.09375
+  },
+  "test": "phase0_v03_cpu_dgpu_simultaneous_no_igpu",
+  "validation": {
+    "hash_cpu": "cc6423d7f5688331",
+    "hash_dgpu": "7fd91751e66d5a77",
+    "hash_igpu": null,
+    "max_abs_diff_cpu_vs_dgpu": 4.57763671875e-05,
+    "max_abs_diff_cpu_vs_igpu": null,
+    "ok": true
+  }
+}

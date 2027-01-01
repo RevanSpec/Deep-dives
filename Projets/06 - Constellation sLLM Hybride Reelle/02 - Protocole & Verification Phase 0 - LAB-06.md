@@ -3,10 +3,10 @@ type: protocole-projet
 projet: LAB-06
 titre: Protocole & Vérification Phase 0 — Constellation sLLM Hybride Réelle (CPU + GPU + iGPU + IPC + GGUF/SafeTensors)
 date_creation: 2026-12-31
-date_maj: 2026-12-31
+date_maj: 2027-01-01
 statut: termine
-machine: i7-13700H + Intel UHD RPL-P + RTX A1000 6GB + 32 Go DDR5
-os: Fedora 44 Linux natif
+machine: i7-13700H + Intel UHD + RTX A1000 6GB (Fedora 44) & i5-10600KF + RTX 3070 8GB (WSL2 Ubuntu-26.04)
+os: Fedora 44 Linux natif & WSL2 Ubuntu-26.04
 tags:
   - cat/documentation
   - lab
@@ -45,24 +45,31 @@ Dans **LAB-04 (`EX24`)**, l'orchestration analytique d'une constellation hybride
 
 ---
 
-## 2. Environnement Matériel Mesuré (Station 1 — Linux Natif)
+## 2. Environnements Matériels Mesurés (`2 / 2` Stations)
 
+### Station 1 — Nomade Linux Natif (`Fedora 44`)
 - **CPU** : `Intel Core i7-13700H` (`14C/20T` : 6 P-cores + 8 E-cores, AVX2 + AVX-VNNI, 24 MiB L3)
 - **RAM** : `32 Go DDR5` (partagée entre CPU et iGPU Intel UHD)
 - **iGPU** : `Intel Graphics (RPL-P)` (Vulkan `1.4.363` Mesa `26.3.2`, fréquence dynamique `0–1500 MHz` via `/sys/class/drm/card1/gt_act_freq_mhz`)
 - **dGPU** : `NVIDIA RTX A1000 6GB Laptop GPU` (`GA107GLM`, `sm_86`, `6 144 MiB GDDR6`, TDP `35 W`, Driver `620.85.02` / CUDA UMD `13.5`)
 - **Compilateurs** : `rustc 1.99.1` (`-O3`, `target-cpu=native`), `Rattle` local bootstrappé (`~/rattle`, `Bazel 9.3.1`, `AnTT proved-o3`), `libnvrtc.so.13` + `libcublas.so.13`.
 
+### Station 2 — Fixe Desktop (`WSL2 Ubuntu-26.04`)
+- **CPU** : `Intel Core i5-10600KF` (`6C/12T @ 4,10 GHz`, AVX2, **sans iGPU** — mode 2-tiers `CPU + dGPU` détecté automatiquement)
+- **RAM** : `32 Go DDR4-2400`
+- **dGPU** : `NVIDIA GeForce RTX 3070 8 Go` (`GA104`, `sm_86`, `8 192 MiB GDDR6` 256-bit `448 GB/s`, TDP `270 W`, PCIe Gen3 x16, Driver `621.47` / CUDA UMD `13.5` via `/usr/lib/wsl/lib/libcuda.so.1`, `~2 GiB` réservés par le bureau WDDM Windows)
+- **Compilateurs** : `rustc 1.100.1` (`-O3 fat-LTO`, `target-cpu=native`), `Rattle` local bootstrappé (`~/rattle`, `Bazel 9.3.1`, `AnTT proved-o3`) exécutant **octet pour octet les mêmes `.ptx` `sm_86`**.
+
 ---
 
-## 3. Phase 0 — Checklist d'Audit Go / No-Go (`V0.1` → `V0.4`)
+## 3. Phase 0 — Checklist d'Audit Go / No-Go (`V0.1` → `V0.4` sur les `2` Stations)
 
-| ID | Vérification Critique | Résultat Empirique (`i7-13700H + Intel UHD + RTX A1000`) | Statut |
-|---|---|---|---|
-| **V0.1** | **Modèles Réels & Formats Binaires (`GGUF v3` + `SafeTensors`)** | **OUI** — 4 vrais modèles HuggingFace *ungated* (~2,2 Go) + `router_verifier.safetensors` (`149 Ko`, `36/36` exactitude sur vrais embeddings `all-MiniLM-L6-v2`). `Qwen2.5-0.5B-Instruct` (`Q4_0`/`Q8_0`/`F32`, 291 tenseurs), `BitNet-b1.58-2B-4T` (`I2_S` 2-bit ternaire + scale `f32`, 332 tenseurs), `mamba-130m-hf` (`F32`, 242 tenseurs), `all-MiniLM-L6-v2` (`F32`, 104 tenseurs). | ✅ Validé |
-| **V0.2** | **Frontière FFI In-Process `Rust ↔ Rattle proved-o3`** | **OUI (Voie A directe)** — Asymétrie confirmée dans `THREAT_MODEL_DETAILS.md` : `rattle_join` (Rust appelant Rattle) est toujours `--unproved`, mais **`rattle_binary proved-o3` appelant un `cdylib` Rust (`liblab06_ffi_cdylib.so`) via `dlopen` obtient un verdict formel `AnTT proved-o3` conditionnel (`axioms = ["lab06_sys"]`)** avec un coût pur de **`1,496 ns / call`**, zéro copie (`0,035 µs` sur `1,5 KiB`), `dot_diff = 0,0` et `Max RSS = 9,29 Mo`. | ✅ Validé |
-| **V0.3** | **Exécution Simultanée Dual-GPU (`RTX A1000 CUDA` + `Intel UHD wgpu`)** | **OUI** — Exécution simultanée 3-tiers dans le même processus (`CUDA RTX A1000` + `wgpu Vulkan Intel(R) Graphics RPL-P` + `CPU DDR5 Rayon`) sans conflit driver (`max_abs_diff = 4,58e-5` dGPU / `1,91e-5` iGPU). **Premier signal de contention DDR5 mesuré** (`phase0_v03_dualgpu.json`) : `dGPU slowdown = 0,999×` (GDDR6 dédiée immune), **`CPU = 1,257×`** (+25,7 %), **`iGPU = 1,348×`** (+34,8 %), gain net 3-tiers = **`1,271×`** vs séquentiel (`49,84` vs `63,36 ms`). | ✅ Validé |
-| **V0.4** | **Chaîne PTX `sm_86` & Piles IPC Complètes** | **OUI** — Compilation NVRTC `13.2` (`libnvrtc.so.13`) vers `.target sm_86` (`lab06_llm_kernels.ptx`, 72,8 Ko, 9 kernels : `Q4_0`, `Q8_0`, `I2_S`, `F32`, `RMSNorm`, `RoPE`, `GQA`, `SwiGLU`, `ReLU²`, `Argmax`) partagés à l'identique par `Rust/CUDA` et `Rattle-CUDA proved-o3` + 6 transports IPC (`Mono`, `FFI`, `POSIX SHM`, `UDS Bin/JSON`, `gRPC HTTP/2 Protobuf`, `HTTP/1.1 JSON`). | ✅ Validé |
+| ID | Vérification Critique | Station 1 (`i7 + UHD + RTX A1000` Fedora) | Station 2 (`i5 + RTX 3070` WSL2) | Statut |
+|---|---|---|---|---|
+| **V0.1** | **Modèles Réels & Formats Binaires (`GGUF v3` + `SafeTensors`)** | **OUI** — 5 vrais modèles ouverts (`~3,29 Go`) + `router_verifier.safetensors` (`36/36` exactitude). | **OUI** — **9 / 9 fichiers SHA-256 bit-exact**, `router_verifier` `36/36`, hash `6cd73d28...` identique. | ✅ Validé |
+| **V0.2** | **Frontière FFI In-Process `Rust ↔ Rattle proved-o3`** | **OUI (Voie A)** — `rattle_binary proved-o3` → `dlopen` `cdylib` Rust : **`1,496 ns / call`**, `dot_diff = 0,0`, `Max RSS = 9,29 Mo`. | **OUI (Voie A)** — même binaire `proved-o3` : **`4,768 ns / call`**, `0,100 µs` sur `1,5 KiB`, `dot_diff = 0,0`. | ✅ Validé |
+| **V0.3** | **Exécution Simultanée Multi-Tiers (`CUDA` + `CPU` + `wgpu` optionnel)** | **OUI (3-tiers)** — `dGPU = 0,999×`, `CPU = 1,257×`, `iGPU = 1,348×`, gain net **`1,271×`**, `max_diff = 4,58e-5`. | **OUI (2-tiers, sans iGPU)** — `dGPU RTX 3070 = 1,002×` (`14,5 ms`, `3,44×` > A1000), `CPU = 1,183×`, gain net **`1,522×`**, `max_diff = 4,58e-5`. | ✅ Validé |
+| **V0.4** | **Chaîne PTX `sm_86` & Piles IPC Complètes** | **OUI** — `.ptx sm_86` (`72,8 Ko`, 12 kernels) partagés `Rust/CUDA` ↔ `Rattle-CUDA` + 6 IPC + `3/3` rejets `AnTT`. | **OUI** — **mêmes `.ptx sm_86`** chargés nativement par Driver `621.47` (`CUDA 13.5`) + 6 IPC + **`3/3` rejets `AnTT`**. | ✅ Validé |
 
 ---
 

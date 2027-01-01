@@ -398,7 +398,7 @@ struct ConstellationBundle {
     qwen_gpu: Qwen2CudaEngine,
     bitnet_dgpu: BitNetCudaEngine,
     mamba_dgpu: MambaCudaEngine,
-    bitnet_igpu: IntelUhdBitNetEngine,
+    bitnet_igpu: Option<IntelUhdBitNetEngine>,
     bitnet_layers: usize,
     prompt_qwen_ids: Vec<usize>,
     // Pre-locked CPU specialist mutexes so concurrent CPU queries don't oversubscribe Rayon
@@ -462,7 +462,8 @@ impl ConstellationBundle {
                             let _ = self.bitnet_dgpu.forward_token(&self.bitnet_gguf, tid, pos, cache).unwrap();
                         }
                         Placement::P3HybridCpuIgpuDgpu => {
-                            let _ = self.bitnet_igpu.forward_token(&self.bitnet_gguf, tid, pos, cache).unwrap();
+                            let igpu = self.bitnet_igpu.as_ref().expect("P3 requires an IntegratedGpu");
+                            let _ = igpu.forward_token(&self.bitnet_gguf, tid, pos, cache).unwrap();
                         }
                     }
                 };
@@ -701,18 +702,28 @@ fn main() {
     let mamba_st = SafeTensorsFile::load(&models_dir.join("mamba_130m/model.safetensors"), LoadMode::MmapWarm).expect("load mamba");
     let bitnet_gguf = GgufFile::load(&models_dir.join("bitnet_2b/ggml-model-i2_s.gguf"), LoadMode::MmapWarm, false).expect("load bitnet");
 
-    eprintln!("[LAB-06 J3/J4] Initializing RTX A1000 CUDA (Qwen2.5 + BitNet I2_S + Mamba F32 <= 6 GiB) + Intel UHD wgpu...");
+    eprintln!("[LAB-06 J3/J4] Initializing CUDA dGPU (Qwen2.5 + BitNet I2_S + Mamba F32) + optional iGPU wgpu...");
     let cuda_ctx = CudaContext::new(0).expect("CudaContext");
     let qwen_gpu = Qwen2CudaEngine::load(cuda_ctx.clone(), &qwen_gguf, &ptx_path, 16, 64).expect("Qwen2CudaEngine");
     let bitnet_dgpu = BitNetCudaEngine::load(cuda_ctx.clone(), &bitnet_gguf, &ptx_path, bitnet_layers).expect("BitNetCudaEngine");
     let mamba_dgpu = MambaCudaEngine::load(cuda_ctx.clone(), &mamba_st, &ptx_path).expect("MambaCudaEngine");
-    let bitnet_igpu = IntelUhdBitNetEngine::load(&bitnet_gguf, bitnet_layers).expect("IntelUhdBitNetEngine");
+    let bitnet_igpu = match IntelUhdBitNetEngine::load(&bitnet_gguf, bitnet_layers) {
+        Ok(eng) => Some(eng),
+        Err(err) => {
+            eprintln!("[LAB-06 J3/J4] No IntegratedGpu detected ({err}); skipping iGPU/P3 3-tier steps.");
+            None
+        }
+    };
     let boot_ms = t_boot.elapsed().as_secs_f64() * 1000.0;
 
     let total_model_vram_mib = qwen_gpu.vram_allocated_mib + bitnet_dgpu.vram_allocated_mib + mamba_dgpu.vram_allocated_mib;
+    let igpu_adapter_name = bitnet_igpu
+        .as_ref()
+        .map(|g| g.adapter_name.clone())
+        .unwrap_or_else(|| "None (CPU without iGPU)".to_string());
     eprintln!(
         "[LAB-06 J3/J4] Ready in {:.1} ms | dGPU VRAM weights+KV: Qwen={:.1} + BitNet({}L)={:.1} + Mamba={:.1} = {:.1} MiB / 6144 MiB | iGPU={}",
-        boot_ms, qwen_gpu.vram_allocated_mib, bitnet_layers, bitnet_dgpu.vram_allocated_mib, mamba_dgpu.vram_allocated_mib, total_model_vram_mib, bitnet_igpu.adapter_name
+        boot_ms, qwen_gpu.vram_allocated_mib, bitnet_layers, bitnet_dgpu.vram_allocated_mib, mamba_dgpu.vram_allocated_mib, total_model_vram_mib, igpu_adapter_name
     );
 
     // Standard 8-token prompt for Qwen2.5
@@ -744,21 +755,28 @@ fn main() {
     let mut c_bn_igpu = BitNetKvCache::new(8);
     let mut c_bn_dgpu = BitNetKvCache::new(8);
 
-    // Warmup + measure BitNet 2B I2_S on ALL 3 silicon tiers!
+    // Warmup + measure BitNet 2B I2_S on active silicon tiers!
     let y_bn_cpu = bitnet_cpu_model.forward_token(128000, 0, &mut c_bn_cpu, bitnet_layers).unwrap();
-    let y_bn_igpu = bundle.bitnet_igpu.forward_token(&bundle.bitnet_gguf, 128000, 0, &mut c_bn_igpu).unwrap();
+    let y_bn_igpu_opt = bundle
+        .bitnet_igpu
+        .as_ref()
+        .map(|ig| ig.forward_token(&bundle.bitnet_gguf, 128000, 0, &mut c_bn_igpu).unwrap());
     let y_bn_dgpu = bundle.bitnet_dgpu.forward_token(&bundle.bitnet_gguf, 128000, 0, &mut c_bn_dgpu).unwrap();
 
-    let bn_diff_igpu = y_bn_cpu.iter().zip(y_bn_igpu.iter()).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
+    let bn_diff_igpu_opt = y_bn_igpu_opt
+        .as_ref()
+        .map(|yi| y_bn_cpu.iter().zip(yi.iter()).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max));
     let bn_diff_dgpu = y_bn_cpu.iter().zip(y_bn_dgpu.iter()).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
 
     let t = Instant::now();
     for p in 1..=3 { let _ = bitnet_cpu_model.forward_token(100 + p, p, &mut c_bn_cpu, bitnet_layers).unwrap(); }
     let bn_cpu_tok_ms = t.elapsed().as_secs_f64() * 1000.0 / 3.0;
 
-    let t = Instant::now();
-    for p in 1..=3 { let _ = bundle.bitnet_igpu.forward_token(&bundle.bitnet_gguf, 100 + p, p, &mut c_bn_igpu).unwrap(); }
-    let bn_igpu_tok_ms = t.elapsed().as_secs_f64() * 1000.0 / 3.0;
+    let bn_igpu_tok_ms_opt = bundle.bitnet_igpu.as_ref().map(|ig| {
+        let t = Instant::now();
+        for p in 1..=3 { let _ = ig.forward_token(&bundle.bitnet_gguf, 100 + p, p, &mut c_bn_igpu).unwrap(); }
+        t.elapsed().as_secs_f64() * 1000.0 / 3.0
+    });
 
     let t = Instant::now();
     for p in 1..=3 { let _ = bundle.bitnet_dgpu.forward_token(&bundle.bitnet_gguf, 100 + p, p, &mut c_bn_dgpu).unwrap(); }
@@ -780,47 +798,95 @@ fn main() {
     for p in 0..4 { let _ = bundle.mamba_dgpu.step_token(&bundle.mamba_st, 1000 + p, &mut s_mb_dgpu).unwrap(); }
     let mb_dgpu_tok_ms = t.elapsed().as_secs_f64() * 1000.0 / 4.0;
 
-    // Direct DDR5 contention probe on REAL models: Mamba-130M CPU alone vs Mamba-130M CPU WHILE BitNet-2B runs on Intel UHD iGPU!
-    eprintln!("[J3] Probing real DDR5 contention (Mamba-130M CPU + BitNet-2B Intel UHD simultaneous)...");
-    let b_cpu = bundle.clone();
-    let b_igpu = bundle.clone();
-    let t_sim_cpu = thread::spawn(move || {
-        let m = Mamba130MCpu::new(&b_cpu.mamba_st);
-        let mut st = MambaState::new();
-        let t0 = Instant::now();
-        for p in 0..6 { let _ = m.step_token(1000 + p, &mut st, false).unwrap(); }
-        t0.elapsed().as_secs_f64() * 1000.0 / 6.0
-    });
-    let t_sim_igpu = thread::spawn(move || {
-        let mut c = BitNetKvCache::new(8);
-        let t0 = Instant::now();
-        for p in 0..3 { let _ = b_igpu.bitnet_igpu.forward_token(&b_igpu.bitnet_gguf, 100 + p, p, &mut c).unwrap(); }
-        t0.elapsed().as_secs_f64() * 1000.0 / 3.0
-    });
-    let mb_cpu_under_igpu_ms = t_sim_cpu.join().unwrap();
-    let bn_igpu_under_cpu_ms = t_sim_igpu.join().unwrap();
+    // Direct contention probe: CPU Mamba + iGPU BitNet (if iGPU present) OR CPU Mamba + dGPU BitNet (desktop no-iGPU)
+    let contention_json = if bundle.bitnet_igpu.is_some() {
+        eprintln!("[J3] Probing real DDR5 contention (Mamba-130M CPU + BitNet-2B Intel UHD simultaneous)...");
+        let b_cpu = bundle.clone();
+        let b_igpu = bundle.clone();
+        let t_sim_cpu = thread::spawn(move || {
+            let m = Mamba130MCpu::new(&b_cpu.mamba_st);
+            let mut st = MambaState::new();
+            let t0 = Instant::now();
+            for p in 0..6 { let _ = m.step_token(1000 + p, &mut st, false).unwrap(); }
+            t0.elapsed().as_secs_f64() * 1000.0 / 6.0
+        });
+        let t_sim_igpu = thread::spawn(move || {
+            let mut c = BitNetKvCache::new(8);
+            let ig = b_igpu.bitnet_igpu.as_ref().unwrap();
+            let t0 = Instant::now();
+            for p in 0..3 { let _ = ig.forward_token(&b_igpu.bitnet_gguf, 100 + p, p, &mut c).unwrap(); }
+            t0.elapsed().as_secs_f64() * 1000.0 / 3.0
+        });
+        let mb_cpu_under_igpu_ms = t_sim_cpu.join().unwrap();
+        let bn_igpu_under_cpu_ms = t_sim_igpu.join().unwrap();
+        let bn_igpu_alone = bn_igpu_tok_ms_opt.unwrap();
+        serde_json::json!({
+            "mode": "cpu_vs_igpu_shared_ddr",
+            "mamba_cpu_alone_ms": mb_cpu_tok_ms,
+            "mamba_cpu_with_igpu_bitnet_ms": mb_cpu_under_igpu_ms,
+            "cpu_slowdown_factor": mb_cpu_under_igpu_ms / mb_cpu_tok_ms,
+            "bitnet_igpu_alone_ms": bn_igpu_alone,
+            "bitnet_igpu_with_cpu_mamba_ms": bn_igpu_under_cpu_ms,
+            "igpu_slowdown_factor": bn_igpu_under_cpu_ms / bn_igpu_alone
+        })
+    } else {
+        eprintln!("[J3] Probing real CPU+dGPU simultaneous contention (Mamba-130M CPU || BitNet-2B dGPU RTX)...");
+        let b_cpu = bundle.clone();
+        let b_dgpu = bundle.clone();
+        let t_sim_cpu = thread::spawn(move || {
+            let m = Mamba130MCpu::new(&b_cpu.mamba_st);
+            let mut st = MambaState::new();
+            let t0 = Instant::now();
+            for p in 0..6 { let _ = m.step_token(1000 + p, &mut st, false).unwrap(); }
+            t0.elapsed().as_secs_f64() * 1000.0 / 6.0
+        });
+        let t_sim_dgpu = thread::spawn(move || {
+            let mut c = BitNetKvCache::new(8);
+            let t0 = Instant::now();
+            for p in 0..12 { let _ = b_dgpu.bitnet_dgpu.forward_token(&b_dgpu.bitnet_gguf, 100 + p, p % 8, &mut c).unwrap(); }
+            t0.elapsed().as_secs_f64() * 1000.0 / 12.0
+        });
+        let mb_cpu_under_dgpu_ms = t_sim_cpu.join().unwrap();
+        let bn_dgpu_under_cpu_ms = t_sim_dgpu.join().unwrap();
+        serde_json::json!({
+            "mode": "cpu_vs_dgpu_dedicated_vram_no_igpu",
+            "mamba_cpu_alone_ms": mb_cpu_tok_ms,
+            "mamba_cpu_with_dgpu_bitnet_ms": mb_cpu_under_dgpu_ms,
+            "cpu_slowdown_factor": mb_cpu_under_dgpu_ms / mb_cpu_tok_ms,
+            "bitnet_dgpu_alone_ms": bn_dgpu_tok_ms,
+            "bitnet_dgpu_with_cpu_mamba_ms": bn_dgpu_under_cpu_ms,
+            "dgpu_slowdown_factor": bn_dgpu_under_cpu_ms / bn_dgpu_tok_ms,
+            "bitnet_igpu_alone_ms": serde_json::Value::Null,
+            "igpu_slowdown_factor": serde_json::Value::Null
+        })
+    };
 
     // ========================================================================
-    // J3 PART B: 5 Real Heterogeneous Placements on same 36-query batch (12/expert, 4 gen tok)
+    // J3 PART B: Real Heterogeneous Placements on same 36-query batch (12/expert, 4 gen tok)
     // ========================================================================
     let j3_n = 36usize;
     let j3_gen = 4usize;
 
     eprintln!("[J3] Running P0_all_cpu (36 real heterogeneous queries, 4 gen toks)...");
     let p0 = run_batch_concurrent(&bundle, j3_n, 4, Placement::P0AllCpu, j3_gen, None, None, None, 0);
-    eprintln!("[J3] Running P1_all_dgpu_rtx (36 real heterogeneous queries on single RTX A1000 <= 6 GiB)...");
+    eprintln!("[J3] Running P1_all_dgpu_rtx (36 real heterogeneous queries on single RTX dGPU <= 6 GiB)...");
     let p1 = run_batch_concurrent(&bundle, j3_n, 6, Placement::P1AllDgpu, j3_gen, None, None, None, 0);
-    eprintln!("[J3] Running P2_hybrid_cpu_dgpu (naive CPU DDR5 BitNet+Mamba + dGPU RTX Qwen2.5)...");
+    eprintln!("[J3] Running P2_hybrid_cpu_dgpu (naive CPU BitNet+Mamba + dGPU RTX Qwen2.5)...");
     let p2 = run_batch_concurrent(&bundle, j3_n, 6, Placement::P2HybridCpuDgpu, j3_gen, None, None, None, 0);
-    eprintln!("[J3] Running P3_hybrid_cpu_igpu_dgpu (CPU Mamba + iGPU Intel UHD BitNet + dGPU RTX Qwen2.5 3-tier)...");
-    let p3 = run_batch_concurrent(&bundle, j3_n, 6, Placement::P3HybridCpuIgpuDgpu, j3_gen, None, None, None, 0);
-    eprintln!("[J3] Running P4_smart_hybrid_cpu_dgpu (CPU DDR5 MiniLM+Router+Mamba || dGPU RTX Qwen2.5+BitNet 851 MiB)...");
+    let p3 = if bundle.bitnet_igpu.is_some() {
+        eprintln!("[J3] Running P3_hybrid_cpu_igpu_dgpu (CPU Mamba + iGPU BitNet + dGPU RTX Qwen2.5 3-tier)...");
+        run_batch_concurrent(&bundle, j3_n, 6, Placement::P3HybridCpuIgpuDgpu, j3_gen, None, None, None, 0)
+    } else {
+        serde_json::json!({"skipped": true, "reason": "No IntegratedGpu on CPU"})
+    };
+    eprintln!("[J3] Running P4_smart_hybrid_cpu_dgpu (CPU MiniLM+Router+Mamba || dGPU RTX Qwen2.5+BitNet 851 MiB)...");
     let p4 = run_batch_concurrent(&bundle, j3_n, 6, Placement::P4SmartHybridCpuDgpu, j3_gen, None, None, None, 0);
 
     let j3_report = serde_json::json!({
         "benchmark": "lab06_j3_heterogeneous_placement",
         "boot_all_4_models_ms": boot_ms,
-        "igpu_adapter": bundle.bitnet_igpu.adapter_name,
+        "igpu_available": bundle.bitnet_igpu.is_some(),
+        "igpu_adapter": igpu_adapter_name,
         "vram_alloc_mib": {
             "qwen25_05b_q4_plus_16kv": bundle.qwen_gpu.vram_allocated_mib,
             "bitnet_2b_i2s": bundle.bitnet_dgpu.vram_allocated_mib,
@@ -831,25 +897,18 @@ fn main() {
         },
         "isolated_per_token_ms": {
             "bitnet_2b_i2s_cpu_ddr5": bn_cpu_tok_ms,
-            "bitnet_2b_i2s_igpu_uhd_wgpu": bn_igpu_tok_ms,
+            "bitnet_2b_i2s_igpu_uhd_wgpu": bn_igpu_tok_ms_opt,
             "bitnet_2b_i2s_dgpu_rtx_cuda": bn_dgpu_tok_ms,
             "mamba_130m_cpu_ddr5": mb_cpu_tok_ms,
             "mamba_130m_dgpu_rtx_cuda": mb_dgpu_tok_ms,
-            "validation_bitnet_cpu_vs_igpu_max_diff": bn_diff_igpu,
+            "validation_bitnet_cpu_vs_igpu_max_diff": bn_diff_igpu_opt,
             "validation_bitnet_cpu_vs_dgpu_max_diff": bn_diff_dgpu,
             "validation_mamba_cpu_vs_dgpu_max_diff": mb_diff_dgpu,
             "validation_bitnet_hash_cpu": format!("{:016x}", hash_f32_q4(&y_bn_cpu[..64])),
-            "validation_bitnet_hash_igpu": format!("{:016x}", hash_f32_q4(&y_bn_igpu[..64])),
+            "validation_bitnet_hash_igpu": y_bn_igpu_opt.as_ref().map(|yi| format!("{:016x}", hash_f32_q4(&yi[..64]))),
             "validation_bitnet_hash_dgpu": format!("{:016x}", hash_f32_q4(&y_bn_dgpu[..64]))
         },
-        "real_ddr5_contention": {
-            "mamba_cpu_alone_ms": mb_cpu_tok_ms,
-            "mamba_cpu_with_igpu_bitnet_ms": mb_cpu_under_igpu_ms,
-            "cpu_slowdown_factor": mb_cpu_under_igpu_ms / mb_cpu_tok_ms,
-            "bitnet_igpu_alone_ms": bn_igpu_tok_ms,
-            "bitnet_igpu_with_cpu_mamba_ms": bn_igpu_under_cpu_ms,
-            "igpu_slowdown_factor": bn_igpu_under_cpu_ms / bn_igpu_tok_ms
-        },
+        "real_ddr5_contention": contention_json,
         "placements_36_real_queries": {
             "P0_all_cpu": p0,
             "P1_all_dgpu_rtx": p1,
@@ -865,7 +924,7 @@ fn main() {
     // ========================================================================
     // J4: Concurrent Load Sweep (N = 1, 4, 16, 32, 64) + All 6 Real IPC Boundaries End-to-End
     // ========================================================================
-    eprintln!("[J4] Running concurrent load sweep N = 1, 4, 16, 32, 64 (P1 Tout-dGPU vs P2 Naive Hyb vs P3 3-Tiers vs P4 Smart Hyb)...");
+    eprintln!("[J4] Running concurrent load sweep N = 1, 4, 16, 32, 64...");
     let j4_gen = 4usize;
     let mut sweep_p1 = Vec::new();
     let mut sweep_p2 = Vec::new();
@@ -878,7 +937,9 @@ fn main() {
         sweep_p1.push(run_batch_concurrent(&bundle, n, conc, Placement::P1AllDgpu, j4_gen, None, None, None, 0));
         sweep_p4.push(run_batch_concurrent(&bundle, n, conc, Placement::P4SmartHybridCpuDgpu, j4_gen, None, None, None, 0));
         sweep_p2.push(run_batch_concurrent(&bundle, n, conc, Placement::P2HybridCpuDgpu, j4_gen, None, None, None, 0));
-        sweep_p3.push(run_batch_concurrent(&bundle, n, conc, Placement::P3HybridCpuIgpuDgpu, j4_gen, None, None, None, 0));
+        if bundle.bitnet_igpu.is_some() {
+            sweep_p3.push(run_batch_concurrent(&bundle, n, conc, Placement::P3HybridCpuIgpuDgpu, j4_gen, None, None, None, 0));
+        }
     }
 
     // End-to-End Comparison of ALL 6 Multi-Language Boundaries LIVE on N=36 real queries (P4 Smart Hybrid!)

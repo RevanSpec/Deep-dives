@@ -1,0 +1,10 @@
+{
+  "model": "mamba-130m-hf",
+  "lang": "rattle_proved_o3_simd8",
+  "threads": 1,
+  "step_ms": 36.267,
+  "tok_per_s": 27.57,
+  "hidden_hash": "e3dfeecef52e75b8",
+  "rss_mb": 711.69,
+  "hwm_mb": 711.94
+}

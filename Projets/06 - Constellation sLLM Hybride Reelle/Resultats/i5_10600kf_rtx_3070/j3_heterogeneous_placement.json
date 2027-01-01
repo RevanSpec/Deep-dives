@@ -1,0 +1,228 @@
+{
+  "benchmark": "lab06_j3_heterogeneous_placement",
+  "boot_all_4_models_ms": 737.292407,
+  "igpu_adapter": "None (CPU without iGPU)",
+  "igpu_available": false,
+  "isolated_per_token_ms": {
+    "bitnet_2b_i2s_cpu_ddr5": 400.0306366666667,
+    "bitnet_2b_i2s_dgpu_rtx_cuda": 21.628933666666665,
+    "bitnet_2b_i2s_igpu_uhd_wgpu": null,
+    "mamba_130m_cpu_ddr5": 130.1171515,
+    "mamba_130m_dgpu_rtx_cuda": 16.690375,
+    "validation_bitnet_cpu_vs_dgpu_max_diff": 2.086162567138672e-7,
+    "validation_bitnet_cpu_vs_igpu_max_diff": null,
+    "validation_bitnet_hash_cpu": "23b934358877c9a6",
+    "validation_bitnet_hash_dgpu": "23b934358877c9a6",
+    "validation_bitnet_hash_igpu": null,
+    "validation_mamba_cpu_vs_dgpu_max_diff": 0.00007152557373046875
+  },
+  "placements_36_real_queries": {
+    "P0_all_cpu": {
+      "concurrency": 4,
+      "dgpu_avg_power_w": 33.28024390243905,
+      "e2e_req_ms": {
+        "p50": 3825.551838,
+        "p95": 8005.700108,
+        "p99": 9354.962775
+      },
+      "n_reqs": 36,
+      "req_per_s": 0.9497432664620757,
+      "route_counts_bitnet_mamba_qwen": [
+        12,
+        12,
+        12
+      ],
+      "telemetry": {
+        "cpu_mhz": 0.0,
+        "cpu_temp_c": 0.0,
+        "ddr5_temp_c": 0.0,
+        "dgpu_power_w": 26.1,
+        "dgpu_sm_mhz": 210.0,
+        "dgpu_temp_c": 31.2,
+        "dgpu_vram_total_mib": 8192.0,
+        "dgpu_vram_used_mib": 3190.0,
+        "igpu_mhz": 0.0,
+        "proc_hwm_mb": 1491.03515625,
+        "proc_pss_mb": 1486.6953125,
+        "proc_rss_mb": 1491.03515625
+      },
+      "tok_per_joule_dgpu": 0.11415099832155627,
+      "tok_per_s": 3.798973065848303,
+      "total_tokens": 144,
+      "tpot_ms": {
+        "p50": 297.479141,
+        "p95": 823.454649,
+        "p99": 2073.316964
+      },
+      "ttft_ms": {
+        "p50": 2512.824424,
+        "p95": 6340.108403,
+        "p99": 7662.347806
+      },
+      "vram_budget_ok_6gib": true,
+      "vram_peak_mib": 3195.0,
+      "wall_ms": 37904.980505
+    },
+    "P1_all_dgpu_rtx": {
+      "concurrency": 6,
+      "dgpu_avg_power_w": 53.197,
+      "e2e_req_ms": {
+        "p50": 672.233506,
+        "p95": 1316.658213,
+        "p99": 1408.8616140000001
+      },
+      "n_reqs": 36,
+      "req_per_s": 8.576325367335807,
+      "route_counts_bitnet_mamba_qwen": [
+        12,
+        12,
+        12
+      ],
+      "telemetry": {
+        "cpu_mhz": 0.0,
+        "cpu_temp_c": 0.0,
+        "ddr5_temp_c": 0.0,
+        "dgpu_power_w": 48.25,
+        "dgpu_sm_mhz": 1125.0,
+        "dgpu_temp_c": 32.8,
+        "dgpu_vram_total_mib": 8192.0,
+        "dgpu_vram_used_mib": 3182.0,
+        "igpu_mhz": 0.0,
+        "proc_hwm_mb": 1497.28125,
+        "proc_pss_mb": 1492.94140625,
+        "proc_rss_mb": 1497.28125
+      },
+      "tok_per_joule_dgpu": 0.6448728587954814,
+      "tok_per_s": 34.30530146934323,
+      "total_tokens": 144,
+      "tpot_ms": {
+        "p50": 47.273666,
+        "p95": 143.075768,
+        "p99": 261.553469
+      },
+      "ttft_ms": {
+        "p50": 493.139804,
+        "p95": 1009.557108,
+        "p99": 1312.595513
+      },
+      "vram_budget_ok_6gib": true,
+      "vram_peak_mib": 3190.0,
+      "wall_ms": 4197.6019400000005
+    },
+    "P2_hybrid_cpu_dgpu": {
+      "concurrency": 6,
+      "dgpu_avg_power_w": 39.553290322580665,
+      "e2e_req_ms": {
+        "p50": 2310.399835,
+        "p95": 17110.65366,
+        "p99": 22238.667149999997
+      },
+      "n_reqs": 36,
+      "req_per_s": 1.2125490974673905,
+      "route_counts_bitnet_mamba_qwen": [
+        12,
+        12,
+        12
+      ],
+      "telemetry": {
+        "cpu_mhz": 0.0,
+        "cpu_temp_c": 0.0,
+        "ddr5_temp_c": 0.0,
+        "dgpu_power_w": 26.31,
+        "dgpu_sm_mhz": 210.0,
+        "dgpu_temp_c": 31.5,
+        "dgpu_vram_total_mib": 8192.0,
+        "dgpu_vram_used_mib": 3184.0,
+        "igpu_mhz": 0.0,
+        "proc_hwm_mb": 1497.3046875,
+        "proc_pss_mb": 1493.0703125,
+        "proc_rss_mb": 1497.3046875
+      },
+      "tok_per_joule_dgpu": 0.12262434680688557,
+      "tok_per_s": 4.850196389869562,
+      "total_tokens": 144,
+      "tpot_ms": {
+        "p50": 211.336801,
+        "p95": 913.373787,
+        "p99": 4359.901926
+      },
+      "ttft_ms": {
+        "p50": 1805.654517,
+        "p95": 10600.449836,
+        "p99": 16289.576041999999
+      },
+      "vram_budget_ok_6gib": true,
+      "vram_peak_mib": 3195.0,
+      "wall_ms": 29689.519439
+    },
+    "P3_hybrid_cpu_igpu_dgpu": {
+      "reason": "No IntegratedGpu on CPU",
+      "skipped": true
+    },
+    "P4_smart_hybrid_cpu_dgpu": {
+      "concurrency": 6,
+      "dgpu_avg_power_w": 42.94489795918367,
+      "e2e_req_ms": {
+        "p50": 250.658804,
+        "p95": 6407.220093999999,
+        "p99": 7501.810514000001
+      },
+      "n_reqs": 36,
+      "req_per_s": 4.016130280346121,
+      "route_counts_bitnet_mamba_qwen": [
+        12,
+        12,
+        12
+      ],
+      "telemetry": {
+        "cpu_mhz": 0.0,
+        "cpu_temp_c": 0.0,
+        "ddr5_temp_c": 0.0,
+        "dgpu_power_w": 27.91,
+        "dgpu_sm_mhz": 255.0,
+        "dgpu_temp_c": 31.9,
+        "dgpu_vram_total_mib": 8192.0,
+        "dgpu_vram_used_mib": 3188.0,
+        "igpu_mhz": 0.0,
+        "proc_hwm_mb": 1497.32421875,
+        "proc_pss_mb": 1493.09375,
+        "proc_rss_mb": 1497.32421875
+      },
+      "tok_per_joule_dgpu": 0.37407286743707635,
+      "tok_per_s": 16.064521121384484,
+      "total_tokens": 144,
+      "tpot_ms": {
+        "p50": 26.333299999999998,
+        "p95": 93.854568,
+        "p99": 183.814469
+      },
+      "ttft_ms": {
+        "p50": 171.658902,
+        "p95": 6153.547189,
+        "p99": 7244.202007
+      },
+      "vram_budget_ok_6gib": true,
+      "vram_peak_mib": 3188.0,
+      "wall_ms": 8963.852636
+    }
+  },
+  "real_ddr5_contention": {
+    "bitnet_dgpu_alone_ms": 21.628933666666665,
+    "bitnet_dgpu_with_cpu_mamba_ms": 22.451983583333334,
+    "bitnet_igpu_alone_ms": null,
+    "cpu_slowdown_factor": 0.9492178131489452,
+    "dgpu_slowdown_factor": 1.03805318973885,
+    "igpu_slowdown_factor": null,
+    "mamba_cpu_alone_ms": 130.1171515,
+    "mamba_cpu_with_dgpu_bitnet_ms": 123.509518,
+    "mode": "cpu_vs_dgpu_dedicated_vram_no_igpu"
+  },
+  "vram_alloc_mib": {
+    "bitnet_2b_i2s": 496.875,
+    "budget_6gib_ok": true,
+    "mamba_130m_f32": 342.140625,
+    "p4_smart_hybrid_dgpu_mib": 851.04345703125,
+    "qwen25_05b_q4_plus_16kv": 354.16845703125,
+    "total_all_dgpu_mib": 1193.18408203125
+  }
+}

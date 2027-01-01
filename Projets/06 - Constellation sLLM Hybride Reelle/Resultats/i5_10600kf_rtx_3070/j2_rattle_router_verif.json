@@ -1,0 +1,21 @@
+{
+  "component": "rattle_router_verif",
+  "mode": "proved-o3",
+  "mmap_cold_ms": 1.1553,
+  "mmap_warm_ms": 0.0834,
+  "routing_accuracy": "36/36",
+  "verified_ok": "36/36",
+  "route_hash": "6cd73d2822e0795d",
+  "vram_admitted_qwen": 12,
+  "vram_committed_mib": 1280,
+  "vram_budget_mib": 6144,
+  "latency_b1_us": {
+    "p50": 36.3,
+    "p95": 49.5,
+    "p99": 81.9
+  },
+  "mem_mb": {
+    "rss": 2.41,
+    "hwm": 2.66
+  }
+}
